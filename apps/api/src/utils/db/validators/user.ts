@@ -1,7 +1,10 @@
-import type { JSONSchema4 } from "json-schema"
-
-const validationSchema: JSONSchema4 = {
+const validationSchema = {
   type: "object",
-  hello: "asd"
+  required: ["name", "email", "password"],
+  properties: {
+    name: { type: "string" },
+    email: { type: "string" },
+    password: { type: "string" }
+  }
 }
 console.log(validationSchema)
