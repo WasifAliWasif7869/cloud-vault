@@ -1,5 +1,5 @@
 import type { Request, Response } from "express"
-import { getRedirectUrl, getToken } from "../../utils/google/auth.js"
+import { getRedirectUrl, getToken } from "../utils/google/auth.js"
 
 const FRONTEND_BASE_URL = process.env.FRONTEND_BASE_URL
 

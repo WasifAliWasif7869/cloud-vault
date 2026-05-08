@@ -1,5 +1,5 @@
 import type { Request, Response } from "express"
-import { getGoogleDriveFiles } from "../../utils/google/drive.js"
+import { getGoogleDriveFiles } from "../utils/google/drive.js"
 
 export const listGoogleDriveFiles = async (req: Request, res: Response) => {
   const files = await getGoogleDriveFiles()
