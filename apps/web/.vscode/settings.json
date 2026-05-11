@@ -18,5 +18,11 @@
         "titleBar.inactiveBackground": "#59bed299",
         "titleBar.inactiveForeground": "#15202b99"
     },
-    "peacock.color": "#59bed2"
+    "peacock.color": "#59bed2",
+    "tailwindCSS.experimental.classRegex": [
+        ["cva\\(([^)]*)\\)", "[\"'`]([^\"'`]*).*?[\"'`]"],
+        ["cx\\(([^)]*)\\)", "(?:'|\"|`)([^']*)(?:'|\"|`)"],
+        ["clsx\\(([^)]*)\\)", "(?:'|\"|`)([^']*)(?:'|\"|`)"],
+        ["cn\\(([^)]*)\\)", "(?:'|\"|`)([^']*)(?:'|\"|`)"]
+    ]
 }
