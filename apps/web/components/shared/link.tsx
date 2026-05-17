@@ -2,6 +2,7 @@ import { cn } from "@/lib/utils";
 import { cva, VariantProps } from "class-variance-authority";
 import { LinkProps as BaseProps, default as NextLink } from "next/link";
 import { HTMLProps } from "react";
+import { buttonVariants } from "../ui/button";
 
 interface LinkProps
   extends
@@ -12,25 +13,24 @@ interface LinkProps
   size?: VariantProps<typeof linkVariants>["size"];
 }
 
-const linkVariants = cva(
-  "text-foreground hover:underline transition-colors duration-150",
-  {
-    variants: {
-      variant: {
-        link: "hover:text-accent-hover",
-      },
-      size: {
-        lg: "h1",
-        md: "h2",
-        sm: "h3",
-      },
+const linkVariants = cva("text-foreground hover:underline", {
+  variants: {
+    variant: {
+      link: "hover:text-accent-hover",
+      "button-ghost": buttonVariants({ variant: "ghost", size: "icon-lg" }),
+      none: "",
     },
-    defaultVariants: {
-      variant: "link",
-      size: "md",
+    size: {
+      lg: "h1",
+      md: "h2",
+      sm: "h3",
     },
   },
-);
+  defaultVariants: {
+    variant: "link",
+    size: "md",
+  },
+});
 
 export default function Link({
   href,

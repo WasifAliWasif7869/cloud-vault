@@ -1,28 +1,8 @@
 {
-    "workbench.colorCustomizations": {
-        "activityBar.activeBackground": "#81cedd",
-        "activityBar.background": "#81cedd",
-        "activityBar.foreground": "#15202b",
-        "activityBar.inactiveForeground": "#15202b99",
-        "activityBarBadge.background": "#d04fbb",
-        "activityBarBadge.foreground": "#15202b",
-        "commandCenter.border": "#15202b99",
-        "sash.hoverBorder": "#81cedd",
-        "statusBar.background": "#59bed2",
-        "statusBar.foreground": "#15202b",
-        "statusBarItem.hoverBackground": "#35acc3",
-        "statusBarItem.remoteBackground": "#59bed2",
-        "statusBarItem.remoteForeground": "#15202b",
-        "titleBar.activeBackground": "#59bed2",
-        "titleBar.activeForeground": "#15202b",
-        "titleBar.inactiveBackground": "#59bed299",
-        "titleBar.inactiveForeground": "#15202b99"
-    },
-    "peacock.color": "#59bed2",
-    "tailwindCSS.experimental.classRegex": [
-        ["cva\\(([^)]*)\\)", "[\"'`]([^\"'`]*).*?[\"'`]"],
-        ["cx\\(([^)]*)\\)", "(?:'|\"|`)([^']*)(?:'|\"|`)"],
-        ["clsx\\(([^)]*)\\)", "(?:'|\"|`)([^']*)(?:'|\"|`)"],
-        ["cn\\(([^)]*)\\)", "(?:'|\"|`)([^']*)(?:'|\"|`)"]
-    ]
+  "tailwindCSS.experimental.classRegex": [
+    ["cva\\(([^)]*)\\)", "[\"'`]([^\"'`]*).*?[\"'`]"],
+    ["cx\\(([^)]*)\\)", "(?:'|\"|`)([^']*)(?:'|\"|`)"],
+    ["clsx\\(([^)]*)\\)", "(?:'|\"|`)([^']*)(?:'|\"|`)"],
+    ["cn\\(([^)]*)\\)", "(?:'|\"|`)([^']*)(?:'|\"|`)"]
+  ]
 }
