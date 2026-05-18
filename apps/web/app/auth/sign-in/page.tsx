@@ -1,10 +1,9 @@
 import ContinueWithGoogleButton from "@/app/features/auth/components/continue-with-google";
-import SignInForm from "@/app/features/auth/sign-in/sign-in-form";
-import React from "react";
+import SignInForm from "@/app/features/auth/sign-in/components/sign-in-form";
 
 export default function SignInPage() {
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 w-[75%] lg:w-[70%] mx-auto">
       <div className="space-y-1">
         <h2 className="h2">Welcome back</h2>
         <span className="description">

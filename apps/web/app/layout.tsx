@@ -1,8 +1,9 @@
+import { cn } from "@/lib/utils";
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Inter } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import NuqsProvider from "./providers/nuqs-provider";
-import { cn } from "@/lib/utils";
+import ReactQueryProvider from "./providers/react-query-provider";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
 
@@ -39,7 +40,9 @@ export default function RootLayout({
       )}
     >
       <body className="min-h-full flex flex-col bg-background">
-        <NuqsProvider>{children}</NuqsProvider>
+        <NuqsProvider>
+          <ReactQueryProvider>{children}</ReactQueryProvider>
+        </NuqsProvider>
       </body>
     </html>
   );

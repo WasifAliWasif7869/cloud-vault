@@ -18,7 +18,7 @@ const data = [
 
 export default function AuthLeftDetails() {
   return (
-    <div className="basis-1/2 bg-auth-gradient p-10 pb-20 flex flex-col justify-between">
+    <div className="basis-1/2 bg-auth-gradient p-10 pb-20 flex-col justify-between hidden md:flex">
       <div className="flex gap-4 items-center">
         <Logo className="size-10" />
         <Link href="/" variant="link" size="lg">

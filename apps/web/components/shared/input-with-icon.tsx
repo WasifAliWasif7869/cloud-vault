@@ -1,0 +1,74 @@
+"use client";
+
+import React, { useState } from "react";
+import { useFormContext, type RegisterOptions } from "react-hook-form";
+import { Eye, EyeOff } from "lucide-react";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+  InputGroupText,
+} from "@/components/ui/input-group";
+
+interface InputWithIconProps {
+  name: string;
+  icon: React.ReactNode;
+  placeholder?: string;
+  type?: HTMLInputElement["type"];
+  rules?: RegisterOptions;
+  disabled?: boolean;
+  className?: string;
+}
+
+export default function InputWithIcon({
+  name,
+  icon,
+  placeholder,
+  type = "text",
+  rules,
+  disabled,
+  className,
+}: InputWithIconProps) {
+  const [showPassword, setShowPassword] = useState(false);
+  const { register, formState: { errors } } = useFormContext();
+
+  const isPassword = type === "password";
+  const resolvedType = isPassword ? (showPassword ? "text" : "password") : type;
+  const error = errors[name];
+  const errorMessage = error?.message as string | undefined;
+
+  return (
+    <div className="flex flex-col gap-1">
+      <InputGroup className={className} aria-invalid={!!error || undefined}>
+        <InputGroupAddon align="inline-start">
+          <InputGroupText>{icon}</InputGroupText>
+        </InputGroupAddon>
+
+        <InputGroupInput
+          {...register(name, rules)}
+          type={resolvedType}
+          placeholder={placeholder}
+          disabled={disabled}
+          aria-invalid={!!error || undefined}
+        />
+
+        {isPassword && (
+          <InputGroupAddon align="inline-end">
+            <InputGroupButton
+              type="button"
+              onClick={() => setShowPassword((prev) => !prev)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+            >
+              {showPassword ? <EyeOff /> : <Eye />}
+            </InputGroupButton>
+          </InputGroupAddon>
+        )}
+      </InputGroup>
+
+      {errorMessage && (
+        <p className="text-xs text-destructive">{errorMessage}</p>
+      )}
+    </div>
+  );
+}
