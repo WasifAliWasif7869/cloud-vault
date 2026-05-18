@@ -1,6 +1,6 @@
 import { Router } from "express"
 import {
-  googleAuthCallback,
+  googleAuthLoginCallback,
   logInWithGoogle
 } from "./controllers/google-auth.js"
 import { listGoogleDriveFiles } from "./controllers/google-drive.js"
@@ -8,10 +8,10 @@ import { listGoogleDriveFiles } from "./controllers/google-drive.js"
 const router: Router = Router()
 
 // Google Auth
-router.route("/auth/google").post(logInWithGoogle)
-router.route("/auth/google/callback").get(googleAuthCallback)
+router.post("/auth/google/login", logInWithGoogle)
+router.get("/auth/google/login/callback", googleAuthLoginCallback)
 
 // Google Drive
-router.route("/drive").get(listGoogleDriveFiles)
+router.get("/drive/files/list", listGoogleDriveFiles)
 
 export default router

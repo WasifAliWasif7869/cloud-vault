@@ -3,17 +3,14 @@ import { type GenerateAuthUrlOpts, OAuth2Client } from "google-auth-library"
 export const googleOAuthClient = new OAuth2Client({
   clientId: process.env.GOOGLE_CLIENT_ID!,
   clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
-  redirectUri: `${process.env.BASE_URL}/api/v1/auth/google/callback`
+  redirectUri: `${process.env.BASE_URL}/api/v1/auth/google/login/callback`
 })
+
+//  "https://www.googleapis.com/auth/drive",
 
 export const getRedirectUrl = (options?: GenerateAuthUrlOpts) => {
   const url = googleOAuthClient.generateAuthUrl({
-    scope: [
-      "https://www.googleapis.com/auth/drive",
-      "openid",
-      "email",
-      "profile"
-    ],
+    scope: ["openid", "email", "profile"],
     access_type: "offline",
     prompt: "consent",
     response_type: "code",
