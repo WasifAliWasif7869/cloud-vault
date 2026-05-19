@@ -1,5 +1,5 @@
 import React from "react";
-import AuthLeftDetails from "../features/auth/components/auth-left-details";
+import AuthLeftDetails from "../../features/auth/components/auth-left-details";
 import Link from "@/components/shared/link";
 import { ArrowLeft } from "lucide-react";
 

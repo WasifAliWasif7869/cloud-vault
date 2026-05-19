@@ -1,5 +1,5 @@
-import ContinueWithGoogleButton from "@/app/features/auth/components/continue-with-google";
-import SignInForm from "@/app/features/auth/sign-in/components/sign-in-form";
+import ContinueWithGoogleButton from "@/features/auth/components/continue-with-google";
+import SignInForm from "@/features/auth/sign-in/components/sign-in-form";
 
 export default function SignInPage() {
   return (

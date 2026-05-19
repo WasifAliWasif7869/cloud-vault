@@ -2,8 +2,8 @@ import { cn } from "@/lib/utils";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import NuqsProvider from "./providers/nuqs-provider";
-import ReactQueryProvider from "./providers/react-query-provider";
+import NuqsProvider from "../providers/nuqs-provider";
+import ReactQueryProvider from "../providers/react-query-provider";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
 
