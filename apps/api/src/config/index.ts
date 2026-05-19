@@ -1,0 +1,18 @@
+const requireEnv = (key: string): string => {
+  const value = process.env[key]
+  if (!value) throw new Error(`Missing required environment variable: ${key}`)
+  return value
+}
+
+export const config = {
+  port: process.env["PORT"] ?? "4000",
+  mongodbUri: requireEnv("MONGODB_URI"),
+  bcryptRounds: Number(process.env["BCRYPT_ROUNDS"] ?? "10"),
+  frontendBaseUrl: requireEnv("FRONTEND_BASE_URL"),
+  baseUrl: requireEnv("BASE_URL"),
+  google: {
+    clientId: requireEnv("GOOGLE_CLIENT_ID"),
+    clientSecret: requireEnv("GOOGLE_CLIENT_SECRET")
+  },
+  cookieParserSecret: requireEnv("COOKIE_PARSER_SECRET")
+} as const

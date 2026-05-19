@@ -1,17 +1,11 @@
-import express from "express"
-import router from "./router.js"
-import connectToDB from "./utils/db/connect-db.js"
+import { connectToDB } from "./db/connection.js"
+import { createApp } from "./app.js"
+import { config } from "./config/index.js"
 
-const app = express()
-const PORT = process.env.PORT || 4000
+const app = createApp()
 
 await connectToDB()
 
-app.get("/", (req, res) => {
-  return res.end(`Hello World`)
-})
-app.use("/api/v1", router)
-
-app.listen(PORT, () => {
-  console.log(`Server is running on http://localhost:${PORT}`)
+app.listen(config.port, () => {
+  console.log(`Server running on http://localhost:${config.port}`)
 })
