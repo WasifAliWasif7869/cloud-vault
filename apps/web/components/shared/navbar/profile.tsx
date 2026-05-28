@@ -1,26 +1,24 @@
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+  ActionMenu,
+  ActionMenuContent,
+  ActionMenuItem,
+  ActionMenuSeparator,
+  ActionMenuTrigger,
+} from "@/components/shared/action-menu";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Sparkles, User } from "lucide-react";
-import Link from "../link";
-import { buttonVariants } from "@/components/ui/button";
 import SignOut from "./sign-out";
 
 export default function Profile() {
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger>
+    <ActionMenu>
+      <ActionMenuTrigger>
         <Avatar className="cursor-pointer">
           <AvatarImage src="" />
           <AvatarFallback>AC</AvatarFallback>
         </Avatar>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
+      </ActionMenuTrigger>
+      <ActionMenuContent
         alignOffset={10}
         sideOffset={12}
         className="w-64 p-2"
@@ -39,38 +37,24 @@ export default function Profile() {
             </span>
           </div>
         </div>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem className="p-0">
-          <Link
-            href="/dashboard/settings?section=profile"
-            variant="none"
-            className={buttonVariants({
-              variant: "ghost",
-              size: "lg",
-              className: "w-full justify-start",
-            })}
-          >
-            <User />
-            <span>Profile settings</span>
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem className="p-0">
-          <Link
-            href="/dashboard/settings?section=billing"
-            variant="none"
-            className={buttonVariants({
-              variant: "ghost",
-              size: "lg",
-              className: "w-full justify-start",
-            })}
-          >
-            <Sparkles />
-            <span>Plans & billing</span>
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
+        <ActionMenuSeparator />
+        <ActionMenuItem
+          component="link"
+          href="/dashboard/settings?section=profile"
+        >
+          <User />
+          <span>Profile settings</span>
+        </ActionMenuItem>
+        <ActionMenuItem
+          component="link"
+          href="/dashboard/settings?section=billing"
+        >
+          <Sparkles />
+          <span>Plans & billing</span>
+        </ActionMenuItem>
+        <ActionMenuSeparator />
         <SignOut />
-      </DropdownMenuContent>
-    </DropdownMenu>
+      </ActionMenuContent>
+    </ActionMenu>
   );
 }
