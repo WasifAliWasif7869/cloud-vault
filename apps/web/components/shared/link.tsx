@@ -13,9 +13,9 @@ interface LinkProps<T extends string> extends BaseProps<T> {
 const linkVariants = cva("text-foreground hover:underline", {
   variants: {
     variant: {
-      link: "hover:text-accent-hover",
+      link: "hover:text-color-accent-hover",
       icon: `${buttonVariants({ variant: "ghost", size: "icon-lg" })} [&_svg]:size-5`,
-      "hover-underline": "text-accent-hover",
+      "hover-underline": "text-color-accent-hover",
       none: "",
     },
     size: {

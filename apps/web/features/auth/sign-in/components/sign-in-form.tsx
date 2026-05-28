@@ -41,7 +41,7 @@ export default function SignInForm() {
         type="password"
       />
 
-      <FormButton type="submit" className="w-full" variant="default">
+      <FormButton type="submit" className="w-full" variant="brand">
         Login
       </FormButton>
     </FormProvider>
