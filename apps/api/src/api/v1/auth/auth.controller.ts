@@ -1,13 +1,20 @@
 import type { Request, Response } from "express"
+import {
+  PROVIDERS,
+  SESSION_EXPIRY_TIME,
+  SESSION_ID_COOKIE_KEY
+} from "../../../config/constants.js"
 import { config } from "../../../config/index.js"
+import userModel, { type UserModelType } from "../../../db/models/user.model.js"
 import {
   getRedirectUrl,
   getToken,
   verifyAndGetDetails
 } from "../../../lib/google-auth.js"
-import userModel, { type UserModelType } from "../../../db/models/user.model.js"
-import { PROVIDERS, SESSION_ID_COOKIE_KEY } from "../../../config/constants.js"
 import { generateSessionId } from "../../../lib/session.js"
+import { signInSchema, signUpSchema } from "./auth.schemas.js"
+import bcrypt from "bcrypt"
+import { createSession } from "../../../redis/auth-session.js"
 
 export const googleLoginHandler = (_req: Request, res: Response): void => {
   const url = getRedirectUrl()
@@ -37,18 +44,72 @@ export const googleLoginCallbackHandler = async (
     name: userInfo.name || "",
     email: userInfo?.email,
     providerUserId: userInfo.sub,
-    provider: PROVIDERS.GOOGLE
+    provider: PROVIDERS.GOOGLE,
+    isVerified: userInfo.email_verified ?? false
   }
   const user = await userModel.findOneAndUpdate(
     { email: userInfo.email },
     { $setOnInsert: newUserObj },
-    { upsert: true, new: true, lean: true }
+    { upsert: true, new: true }
   )
-  const sessionId = generateSessionId(user?._id.toString() || "")
+  const sessionId = generateSessionId(user?.id || "")
 
   res.cookie(SESSION_ID_COOKIE_KEY, sessionId, {
     httpOnly: true,
-    sameSite: "strict"
+    sameSite: "strict",
+    maxAge: SESSION_EXPIRY_TIME
   })
   res.redirect(`${config.frontendBaseUrl}/`)
+}
+
+export const signInHandler = async (req: Request, res: Response) => {
+  const { data: values, success, error } = signInSchema.safeParse(req.body)
+  if (!success) {
+    const errorMessage = error.issues[0]?.message || "Invalid Payload"
+    return res.badRequest(`Bad Request: ${errorMessage}`)
+  }
+  const user = await userModel.findOne({
+    email: values.email
+  })
+  if (!user) {
+    return res.badRequest("Invalid Credentials")
+  }
+  const isValidPassword = await bcrypt.compare(
+    values.password,
+    user.password || ""
+  )
+  if (!isValidPassword) {
+    return res.badRequest("Invalid Credentials")
+  }
+
+  const sessionId = generateSessionId(user?.id || "")
+  await createSession(user.id, sessionId)
+
+  res.cookie(SESSION_ID_COOKIE_KEY, sessionId, {
+    httpOnly: true,
+    sameSite: "strict",
+    maxAge: SESSION_EXPIRY_TIME
+  })
+  return res.ok({ message: "Sign in Successfully" })
+}
+
+export const signUpHandler = async (req: Request, res: Response) => {
+  const { data: values, success, error } = signUpSchema.safeParse(req.body)
+  if (!success) {
+    const errorMessage = error.issues[0]?.message || "Invalid Payload"
+    return res.badRequest(`Bad Request: ${errorMessage}`)
+  }
+  const alreadyExists = await userModel.exists({ email: values.email })
+  if (alreadyExists) {
+    return res.badRequest("User with this email already exists")
+  }
+  const newUser = await userModel.create(values)
+  const sessionId = generateSessionId(newUser?.id || "")
+  await createSession(newUser.id, sessionId)
+  res.cookie(SESSION_ID_COOKIE_KEY, sessionId, {
+    httpOnly: true,
+    sameSite: "strict",
+    maxAge: SESSION_EXPIRY_TIME
+  })
+  return res.ok({ message: "Sign up Successfully" })
 }

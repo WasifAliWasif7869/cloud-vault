@@ -12,9 +12,11 @@ const schemaConfigObject = {
       return !this.provider
     }
   },
+  isVerified: { type: Boolean, required: false, default: false },
   tokens: {
     accessToken: { type: String, required: false, default: "" },
-    refreshToken: { type: String, required: false, default: "" }
+    refreshToken: { type: String, required: false, default: "" },
+    token_expires_in: { type: String, required: false, default: "" }
   },
   provider: {
     type: String,
@@ -23,19 +25,18 @@ const schemaConfigObject = {
       return !this.password
     }
   },
-  providerUserId: { type: String, required: false, default: null },
-  token_expires_in: { type: String, required: false, default: null }
+  providerUserId: { type: String, required: false, default: null }
 }
+
 const userSchema = new mongoose.Schema(schemaConfigObject, { timestamps: true })
 
+export type UserModelType = InferRawDocType<typeof schemaConfigObject>
+
 userSchema.pre("save", async function () {
-  const password = this.password
-  if (password && this.isModified("password")) {
-    this.password = await bcrypt.hash(password, config.bcryptRounds)
+  if (this.isModified("password") && this.password) {
+    this.password = await bcrypt.hash(this.password, config.bcryptRounds)
   }
 })
-
-export type UserModelType = InferRawDocType<typeof schemaConfigObject>
 
 export default (mongoose.models["User"] as mongoose.Model<UserModelType>) ??
   mongoose.model<UserModelType>("User", userSchema)

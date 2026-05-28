@@ -4,6 +4,7 @@ declare global {
       unauthorized: (message: string) => void
       badRequest: (message: string) => void
       forbidden: (message: string) => void
+      ok: (data: Record<"message", string> & Record<string, unknown>) => void
     }
   }
 }
