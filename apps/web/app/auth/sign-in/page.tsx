@@ -1,6 +1,6 @@
 import Link from "@/components/shared/link";
 import ContinueWithGoogleButton from "@/features/auth/components/continue-with-google";
-import SignInForm from "@/features/auth/sign-in/components/sign-in-form";
+import SignInForm from "@/features/auth/components/sign-in-form";
 
 export default function SignInPage() {
   return (

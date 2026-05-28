@@ -7,12 +7,16 @@ import {
   useFormContext as useReactHookFormContext,
 } from "react-hook-form";
 
-const DisabledContext = createContext(false);
+const DisabledContext = createContext({
+  disabled: false,
+  isPending: false,
+});
 
 interface FormProviderProps<T extends FieldValues> {
   form: ReturnType<typeof useForm<T>>;
   children: React.ReactNode;
   disabled?: boolean;
+  isPending?: boolean;
   onSubmit: () => void;
   className?: HTMLElement["className"];
 }
@@ -21,13 +25,14 @@ const FormProvider = <T extends FieldValues>({
   form,
   children,
   disabled = false,
+  isPending = false,
   onSubmit,
   className,
 }: FormProviderProps<T>) => {
   return (
     <ReactHookFormProvider {...form}>
       <form onSubmit={onSubmit} className={className}>
-        <DisabledContext.Provider value={disabled}>
+        <DisabledContext.Provider value={{ disabled, isPending }}>
           {children}
         </DisabledContext.Provider>
       </form>
@@ -36,9 +41,9 @@ const FormProvider = <T extends FieldValues>({
 };
 
 const useFormContext = <T extends FieldValues>() => {
-  const disabled = useContext(DisabledContext);
+  const { disabled, isPending } = useContext(DisabledContext);
   const form = useReactHookFormContext<T>();
-  return { ...form, disabled: disabled };
+  return { ...form, disabled, isPending };
 };
 
 export { FormProvider, useFormContext };
