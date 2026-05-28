@@ -1,19 +1,18 @@
 import Logo from "@/components/icons/logo";
 import { SidebarHeader } from "@/components/ui/sidebar";
-import React from "react";
 import Link from "../link";
 
 export default function Header() {
   return (
-    <SidebarHeader>
+    <SidebarHeader className="border-b">
       <Link
-        href="/dashboard"
+        href="/dashboard/overview"
         variant="link"
         size="sm"
-        className="flex gap-2 items-center p-4"
+        className="flex gap-2 items-center px-4 py-2 group-data-[collapsible=icon]:p-1"
       >
-        <Logo className="size-6" />
-        DataNest
+        <Logo className="size-6 shrink-0" />
+        <span className="group-data-[collapsible=icon]:hidden">DataNest</span>
       </Link>
     </SidebarHeader>
   );

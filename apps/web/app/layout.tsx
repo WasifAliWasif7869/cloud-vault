@@ -5,6 +5,7 @@ import "./globals.css";
 import NuqsProvider from "../providers/nuqs-provider";
 import ReactQueryProvider from "../providers/react-query-provider";
 import ToasterProvider from "@/providers/toaster-provider";
+import NextThemeProvider from "@/providers/next-theme-provider";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
 
@@ -31,6 +32,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={cn(
         "h-full",
         "antialiased",
@@ -42,8 +44,10 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col bg-background">
         <NuqsProvider>
-          <ToasterProvider />
-          <ReactQueryProvider>{children}</ReactQueryProvider>
+          <NextThemeProvider>
+            <ToasterProvider />
+            <ReactQueryProvider>{children}</ReactQueryProvider>
+          </NextThemeProvider>
         </NuqsProvider>
       </body>
     </html>

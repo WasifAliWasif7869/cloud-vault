@@ -1,5 +1,5 @@
 import AppSidebar from "@/components/shared/sidebar";
-import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { SidebarProvider } from "@/components/ui/sidebar";
 import React from "react";
 
 export default function DashboardLayout({
@@ -10,7 +10,6 @@ export default function DashboardLayout({
   return (
     <SidebarProvider>
       <AppSidebar />
-      <SidebarTrigger />
       <main>{children}</main>
     </SidebarProvider>
   );

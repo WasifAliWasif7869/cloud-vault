@@ -1,13 +1,14 @@
-import { Sidebar, SidebarFooter } from "@/components/ui/sidebar";
+import { Sidebar } from "@/components/ui/sidebar";
 import Header from "./header";
 import SidebarContent from "./sidebar-content";
+import SidebarFooter from "./sidebar-footer";
 
 export default function AppSidebar() {
   return (
-    <Sidebar>
+    <Sidebar collapsible="icon">
       <Header />
       <SidebarContent />
-      <SidebarFooter>Footer Here</SidebarFooter>
+      <SidebarFooter />
     </Sidebar>
   );
 }
