@@ -4,7 +4,7 @@ import Link from "../link";
 
 export default function Header() {
   return (
-    <SidebarHeader className="border-b">
+    <SidebarHeader className="border-b h-15">
       <Link
         href="/dashboard/overview"
         variant="link"

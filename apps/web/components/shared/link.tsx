@@ -16,7 +16,7 @@ const linkVariants = cva("text-foreground hover:underline", {
       link: "hover:text-color-accent-hover",
       icon: `${buttonVariants({ variant: "ghost", size: "icon-lg" })} [&_svg]:size-5`,
       "hover-underline": "text-color-accent-hover",
-      none: "",
+      none: "hover:no-underline",
     },
     size: {
       lg: "h1",
