@@ -1,3 +1,4 @@
+import Link from "@/components/shared/link";
 import ContinueWithGoogleButton from "@/features/auth/components/continue-with-google";
 import SignInForm from "@/features/auth/sign-in/components/sign-in-form";
 
@@ -17,6 +18,12 @@ export default function SignInPage() {
         <hr className="grow" /> or <hr className="grow" />
       </div>
       <SignInForm />
+      <div className="flex gap-1 text-sm justify-center">
+        <span className="text-muted-foreground">New to DataNest?</span>
+        <Link href="/auth/sign-up" variant="hover-underline">
+          Create an account
+        </Link>
+      </div>
     </div>
   );
 }

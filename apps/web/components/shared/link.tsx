@@ -1,16 +1,13 @@
 import { cn } from "@/lib/utils";
 import { cva, VariantProps } from "class-variance-authority";
 import { LinkProps as BaseProps, default as NextLink } from "next/link";
-import { HTMLProps } from "react";
 import { buttonVariants } from "../ui/button";
 
-interface LinkProps
-  extends
-    BaseProps,
-    Omit<HTMLProps<HTMLAnchorElement>, "as" | "href" | "size"> {
+interface LinkProps<T extends string> extends BaseProps<T> {
   children: React.ReactNode;
   variant?: VariantProps<typeof linkVariants>["variant"];
   size?: VariantProps<typeof linkVariants>["size"];
+  className?: string;
 }
 
 const linkVariants = cva("text-foreground hover:underline", {
@@ -18,27 +15,29 @@ const linkVariants = cva("text-foreground hover:underline", {
     variant: {
       link: "hover:text-accent-hover",
       icon: `${buttonVariants({ variant: "ghost", size: "icon-lg" })} [&_svg]:size-5`,
+      "hover-underline": "text-accent-hover",
       none: "",
     },
     size: {
       lg: "h1",
       md: "h2",
       sm: "h3",
+      none: "none",
     },
   },
   defaultVariants: {
     variant: "link",
-    size: "md",
+    size: "none",
   },
 });
 
-export default function Link({
+export default function Link<T extends string>({
   href,
   children,
   variant = "link",
   className,
-  size = "md",
-}: LinkProps) {
+  size = "none",
+}: LinkProps<T>) {
   return (
     <NextLink
       href={href}

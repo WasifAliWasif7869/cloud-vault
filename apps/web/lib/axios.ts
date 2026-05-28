@@ -8,8 +8,8 @@ const axiosApi = axios.create({
 export const get = (url: string, options?: AxiosRequestConfig) =>
   axiosApi.get(url, { ...options });
 
-export const post = async <T>(
+export const post = async <Response, PayloadStructure = unknown>(
   url: string,
-  data?: T,
+  data?: PayloadStructure,
   options?: AxiosRequestConfig,
-) => axiosApi.post(url, data, { ...options });
+) => axiosApi.post<Response>(url, data, { ...options });

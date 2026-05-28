@@ -4,6 +4,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import NuqsProvider from "../providers/nuqs-provider";
 import ReactQueryProvider from "../providers/react-query-provider";
+import ToasterProvider from "@/providers/toaster-provider";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
 
@@ -41,6 +42,7 @@ export default function RootLayout({
     >
       <body className="min-h-full flex flex-col bg-background">
         <NuqsProvider>
+          <ToasterProvider />
           <ReactQueryProvider>{children}</ReactQueryProvider>
         </NuqsProvider>
       </body>

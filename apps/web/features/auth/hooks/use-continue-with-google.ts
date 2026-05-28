@@ -1,6 +1,5 @@
 import { post } from "@/lib/axios";
 import { useMutation } from "@tanstack/react-query";
-import { AxiosResponse } from "axios";
 
 interface LoginWithGoogleApiResponse {
   success: boolean;
@@ -9,9 +8,9 @@ interface LoginWithGoogleApiResponse {
 }
 
 export default function useContinueWithGoogle() {
-  return useMutation<AxiosResponse<LoginWithGoogleApiResponse>>({
+  return useMutation({
     mutationFn: () => {
-      return post("/auth/google/login");
+      return post<LoginWithGoogleApiResponse>("/auth/google/login");
     },
     onSuccess: ({ data }) => {
       window.location.href = data.url;

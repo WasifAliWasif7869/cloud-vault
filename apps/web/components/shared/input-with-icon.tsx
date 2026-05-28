@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { useFormContext, type RegisterOptions } from "react-hook-form";
+import { type RegisterOptions } from "react-hook-form";
 import { Eye, EyeOff } from "lucide-react";
 import {
   InputGroup,
@@ -10,6 +10,7 @@ import {
   InputGroupInput,
   InputGroupText,
 } from "@/components/ui/input-group";
+import { useFormContext } from "./form";
 
 interface InputWithIconProps {
   name: string;
@@ -17,7 +18,6 @@ interface InputWithIconProps {
   placeholder?: string;
   type?: HTMLInputElement["type"];
   rules?: RegisterOptions;
-  disabled?: boolean;
   className?: string;
 }
 
@@ -27,11 +27,14 @@ export default function InputWithIcon({
   placeholder,
   type = "text",
   rules,
-  disabled,
   className,
 }: InputWithIconProps) {
   const [showPassword, setShowPassword] = useState(false);
-  const { register, formState: { errors } } = useFormContext();
+  const {
+    disabled,
+    register,
+    formState: { errors },
+  } = useFormContext();
 
   const isPassword = type === "password";
   const resolvedType = isPassword ? (showPassword ? "text" : "password") : type;
@@ -58,6 +61,7 @@ export default function InputWithIcon({
             <InputGroupButton
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
+              disabled={disabled}
               aria-label={showPassword ? "Hide password" : "Show password"}
             >
               {showPassword ? <EyeOff /> : <Eye />}
