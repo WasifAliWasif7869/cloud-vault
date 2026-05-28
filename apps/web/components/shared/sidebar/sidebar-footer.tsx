@@ -12,7 +12,7 @@ export default function SidebarFooter() {
     <Footer>
       <Button
         variant="outline"
-        size="sm"
+        size="lg"
         onClick={toggleSidebar}
         aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
         className="w-full group-data-[collapsible=icon]:px-0 justify-center"

@@ -1,4 +1,4 @@
-import { FolderUp, LayoutDashboard } from "lucide-react";
+import { FolderUp, LayoutDashboard, SettingsIcon } from "lucide-react";
 import { LinkProps } from "next/link";
 
 interface SidebarItemsType {
@@ -6,7 +6,7 @@ interface SidebarItemsType {
   href: LinkProps<string>["href"];
   icon: React.ReactNode;
   activeLink?: string;
-  groupName?: string;
+  groupName?: "Account";
 }
 
 export const sidebarItems: SidebarItemsType[] = [
@@ -21,5 +21,12 @@ export const sidebarItems: SidebarItemsType[] = [
     href: "/dashboard/my-uploads",
     activeLink: "/dashboard/my-uploads",
     icon: <FolderUp />,
+  },
+  {
+    title: "Settings",
+    href: "/dashboard/settings",
+    activeLink: "/dashboard/settings",
+    icon: <SettingsIcon />,
+    groupName: "Account",
   },
 ];
