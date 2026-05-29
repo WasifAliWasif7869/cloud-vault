@@ -11,9 +11,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useGetProfile } from "@/hooks/use-get-profile";
-import { PLAN_BADGE_CLASS } from "@/lib/plans";
+import { PLAN_BADGE_VARIANT } from "@/lib/plans";
 import { ROUTES } from "@/lib/routes";
-import { cn } from "@/lib/utils";
 import { Sparkles, User } from "lucide-react";
 import SignOut from "./sign-out";
 
@@ -57,10 +56,8 @@ export default function Profile() {
               </span>
               {user?.subscription?.name && (
                 <Badge
-                  className={cn(
-                    "shrink-0",
-                    PLAN_BADGE_CLASS[user.subscription.id],
-                  )}
+                  variant={PLAN_BADGE_VARIANT[user.subscription.id]}
+                  className="shrink-0"
                 >
                   {user.subscription.name}
                 </Badge>

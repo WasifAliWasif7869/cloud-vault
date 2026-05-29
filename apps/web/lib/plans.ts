@@ -29,9 +29,8 @@ export const PLANS = {
 
 export type PlanId = (typeof PLANS)[keyof typeof PLANS]["id"];
 
-export const PLAN_BADGE_CLASS: Record<PlanId, string> = {
-  free: "bg-muted text-muted-foreground",
-  pro: "bg-sky-500/15 text-sky-700 dark:bg-sky-400/15 dark:text-sky-300",
-  premium:
-    "bg-amber-500/15 text-amber-700 dark:bg-amber-400/15 dark:text-amber-300",
-};
+export const PLAN_BADGE_VARIANT = {
+  free: "neutral",
+  pro: "sky",
+  premium: "amber",
+} as const satisfies Record<PlanId, "neutral" | "sky" | "amber">;
