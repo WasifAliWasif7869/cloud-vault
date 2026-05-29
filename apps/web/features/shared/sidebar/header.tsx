@@ -1,7 +1,7 @@
 import Logo from "@/components/icons/logo";
 import { SidebarHeader } from "@/components/ui/sidebar";
 import { ROUTES } from "@/lib/routes";
-import Link from "../link";
+import Link from "../../../components/shared/link";
 
 export default function Header() {
   return (

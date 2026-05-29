@@ -5,8 +5,8 @@ const axiosApi = axios.create({
   withCredentials: true,
 });
 
-export const get = (url: string, options?: AxiosRequestConfig) =>
-  axiosApi.get(url, { ...options });
+export const get = <Response>(url: string, options?: AxiosRequestConfig) =>
+  axiosApi.get<Response>(url, { ...options });
 
 export const post = async <Response, PayloadStructure = unknown>(
   url: string,

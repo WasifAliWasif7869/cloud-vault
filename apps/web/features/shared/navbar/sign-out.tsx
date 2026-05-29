@@ -1,17 +1,17 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { useLogout } from "@/hooks/use-logout";
 import { LogOut } from "lucide-react";
 
 export default function SignOut() {
-  const handleSignOut = () => {
-    // TODO: wire up sign-out mutation
-  };
+  const { mutate: logout, isPending } = useLogout();
 
   return (
     <Button
       type="button"
-      onClick={handleSignOut}
+      onClick={() => logout()}
+      disabled={isPending}
       size="lg"
       variant="hover-destructive"
       className="w-full justify-start px-2.5"
