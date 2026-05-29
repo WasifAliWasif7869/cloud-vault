@@ -1,6 +1,7 @@
 import Link from "@/components/shared/link";
 import ContinueWithGoogleButton from "@/features/auth/components/continue-with-google";
 import SignUpForm from "@/features/auth/components/sign-up-form";
+import { ROUTES } from "@/lib/routes";
 
 export default function SignUpPage() {
   return (
@@ -19,7 +20,7 @@ export default function SignUpPage() {
       <SignUpForm />
       <div className="flex gap-1 text-sm justify-center">
         <span className="text-muted-foreground">Already have an account?</span>
-        <Link href="/auth/sign-in" variant="hover-underline">
+        <Link href={ROUTES.AUTH_SIGN_IN} variant="hover-underline">
           Sign in
         </Link>
       </div>

@@ -1,31 +1,31 @@
+import { ROUTES, type AppRoute } from "@/lib/routes";
 import { FolderUp, LayoutDashboard, SettingsIcon } from "lucide-react";
-import { LinkProps } from "next/link";
 
 interface SidebarItemsType {
   title: string;
-  href: LinkProps<string>["href"];
+  href: AppRoute;
   icon: React.ReactNode;
-  activeLink?: string;
+  activeLink?: AppRoute;
   groupName?: "Account";
 }
 
 export const sidebarItems: SidebarItemsType[] = [
   {
     title: "Dashboard",
-    href: "/dashboard/overview",
-    activeLink: "/dashboard/overview",
+    href: ROUTES.DASHBOARD_OVERVIEW,
+    activeLink: ROUTES.DASHBOARD_OVERVIEW,
     icon: <LayoutDashboard />,
   },
   {
     title: "My Uploads",
-    href: "/dashboard/my-uploads",
-    activeLink: "/dashboard/my-uploads",
+    href: ROUTES.DASHBOARD_MY_UPLOADS,
+    activeLink: ROUTES.DASHBOARD_MY_UPLOADS,
     icon: <FolderUp />,
   },
   {
     title: "Settings",
-    href: "/dashboard/settings",
-    activeLink: "/dashboard/settings",
+    href: ROUTES.DASHBOARD_SETTINGS,
+    activeLink: ROUTES.DASHBOARD_SETTINGS,
     icon: <SettingsIcon />,
     groupName: "Account",
   },

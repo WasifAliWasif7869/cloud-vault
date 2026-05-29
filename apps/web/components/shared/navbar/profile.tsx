@@ -6,6 +6,7 @@ import {
   ActionMenuTrigger,
 } from "@/components/shared/action-menu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { ROUTES } from "@/lib/routes";
 import { Sparkles, User } from "lucide-react";
 import SignOut from "./sign-out";
 
@@ -40,14 +41,14 @@ export default function Profile() {
         <ActionMenuSeparator />
         <ActionMenuItem
           component="link"
-          href="/dashboard/settings?section=profile"
+          href={ROUTES.DASHBOARD_SETTINGS_PROFILE}
         >
           <User />
           <span>Profile settings</span>
         </ActionMenuItem>
         <ActionMenuItem
           component="link"
-          href="/dashboard/settings?section=billing"
+          href={ROUTES.DASHBOARD_SETTINGS_BILLING}
         >
           <Sparkles />
           <span>Plans & billing</span>
