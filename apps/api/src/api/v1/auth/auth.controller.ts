@@ -14,7 +14,8 @@ import {
 import { generateSessionId } from "../../../lib/session.js"
 import { signInSchema, signUpSchema } from "./auth.schemas.js"
 import bcrypt from "bcrypt"
-import { createSession } from "../../../redis/auth-session.js"
+import { createRedisSession } from "../../../redis/auth-session.js"
+import type { AgentDetails } from "express-useragent"
 
 export const googleLoginHandler = (_req: Request, res: Response): void => {
   const url = getRedirectUrl()
@@ -53,6 +54,14 @@ export const googleLoginCallbackHandler = async (
     { upsert: true, new: true }
   )
   const sessionId = generateSessionId(user?.id || "")
+  const plainUserObject = user.toObject()
+  delete plainUserObject.password
+  delete plainUserObject.tokens
+  await createRedisSession({
+    sessionId,
+    user: plainUserObject,
+    deviceDetails: req.useragent as AgentDetails
+  })
 
   res.cookie(SESSION_ID_COOKIE_KEY, sessionId, {
     httpOnly: true,
@@ -81,9 +90,15 @@ export const signInHandler = async (req: Request, res: Response) => {
   if (!isValidPassword) {
     return res.badRequest("Invalid Credentials")
   }
-
   const sessionId = generateSessionId(user?.id || "")
-  await createSession(user.id, sessionId)
+  const plainUserObject = user.toObject()
+  delete plainUserObject.password
+  delete plainUserObject.tokens
+  await createRedisSession({
+    sessionId,
+    user: plainUserObject,
+    deviceDetails: req.useragent as AgentDetails
+  })
 
   res.cookie(SESSION_ID_COOKIE_KEY, sessionId, {
     httpOnly: true,
@@ -105,7 +120,14 @@ export const signUpHandler = async (req: Request, res: Response) => {
   }
   const newUser = await userModel.create(values)
   const sessionId = generateSessionId(newUser?.id || "")
-  await createSession(newUser.id, sessionId)
+  const plainUserObject = newUser.toObject()
+  delete plainUserObject.password
+  delete plainUserObject.tokens
+  await createRedisSession({
+    sessionId,
+    user: plainUserObject,
+    deviceDetails: req.useragent as AgentDetails
+  })
   res.cookie(SESSION_ID_COOKIE_KEY, sessionId, {
     httpOnly: true,
     sameSite: "strict",

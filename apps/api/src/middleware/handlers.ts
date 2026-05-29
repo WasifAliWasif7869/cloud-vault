@@ -19,6 +19,7 @@ export const AttachHandlers = (
   res.ok = function (
     data: Record<"message", string> & Record<string, unknown>
   ) {
+    console.log(data)
     this.status(200).json({ success: true, ...data })
   }
   next()
