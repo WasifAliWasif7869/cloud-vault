@@ -1,5 +1,15 @@
 import { get } from "@/lib/axios";
+import type { PlanId } from "@/lib/plans";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+
+export interface Subscription {
+  id: PlanId;
+  name: string;
+  price: number;
+  billingPeriod: string;
+  storageBytes: number;
+  usage: number;
+}
 
 export interface User {
   _id: string;
@@ -8,6 +18,10 @@ export interface User {
   isVerified: boolean;
   provider: string | null;
   providerUserId: string | null;
+  profileImage: string | null;
+  subscription: Subscription;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface GetProfileApiResponse extends BaseApiResponse {
