@@ -48,7 +48,7 @@ export default function InputWithIcon({
   const resolvedType = isPassword ? (showPassword ? "text" : "password") : type;
   const error = errors[name];
   const errorMessage = error?.message as string | undefined;
-  const isDisabled = parentDisabled || disabled;
+  const isDisabled = !!(parentDisabled || disabled);
   return (
     <div className="flex flex-col gap-2">
       {label && (
@@ -71,7 +71,7 @@ export default function InputWithIcon({
           {...register(name, rules)}
           type={resolvedType}
           placeholder={placeholder}
-          disabled={isDisabled}
+          disabled={!!isDisabled}
           required={required}
           aria-invalid={!!error || undefined}
         />
