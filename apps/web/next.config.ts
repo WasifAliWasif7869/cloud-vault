@@ -9,6 +9,9 @@ const nextConfig: NextConfig = {
         hostname:
           "data-nest.6bbd5fbd35dc2699d3e65ea22cb48ead.r2.cloudflarestorage.com",
       },
+      {
+        hostname: "*.googleusercontent.com",
+      },
     ],
   },
 };
