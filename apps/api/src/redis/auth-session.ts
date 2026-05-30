@@ -1,4 +1,5 @@
 import { SESSION_EXPIRY_TIME } from "../config/constants.js"
+import { getGeoLocation } from "../lib/geo-location.js"
 import { tryFn } from "../lib/global-functions.js"
 import { redisClient } from "./index.js"
 
@@ -8,13 +9,14 @@ export const createRedisSession = async ({
   sessionId,
   user,
   deviceDetails
-}: SessionType) => {
+}: Omit<SessionType, "geo">) => {
   const key = generateSessionKey(sessionId)
   const userSessionsKey = generateUserSessionsKey(user._id.toString())
+  const geo = await getGeoLocation(deviceDetails.ip)
   const [err] = await tryFn(async () => {
     return await redisClient
       .multi()
-      .set(key, JSON.stringify({ sessionId, user, deviceDetails }), {
+      .set(key, JSON.stringify({ sessionId, user, deviceDetails, geo }), {
         expiration: { type: "PX", value: SESSION_EXPIRY_TIME }
       })
       .sAdd(userSessionsKey, key)

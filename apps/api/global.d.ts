@@ -1,12 +1,14 @@
 import type { Document } from "mongoose"
 import type { UserModelType } from "./src/db/models/user.model.ts"
 import type { DeviceDetails } from "./src/middleware/device.middleware.ts"
+import type { GeoLocation } from "./src/lib/geo-location.ts"
 
 declare global {
   interface SessionType {
     sessionId: string
     user: UserModelType & Omit<UserModelType, keyof Document | "password">
     deviceDetails: DeviceDetails
+    geo: GeoLocation | null
   }
   namespace Express {
     export interface Response {
