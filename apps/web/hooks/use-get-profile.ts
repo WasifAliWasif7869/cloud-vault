@@ -15,7 +15,6 @@ export interface User {
   _id: string;
   name: string;
   email: string;
-  isVerified: boolean;
   provider: string | null;
   providerUserId: string | null;
   profileImage: string | null;

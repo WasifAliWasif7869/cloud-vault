@@ -1,23 +1,29 @@
 "use client";
 
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
 import { User, Mail, Lock } from "lucide-react";
 import InputWithIcon from "@/components/shared/input-with-icon";
-import { useSignUp } from "../hooks/use-sign-up";
+import { useSendVerificationEmail } from "../hooks/use-send-verification-email";
 import { FormProvider } from "@/components/shared/form";
 import FormButton from "@/components/shared/form-button";
 import { SignUpFormValues, signUpSchema } from "../schemas/sign-up.schema";
+import SignUpVerificationModal from "./sign-up-verification-modal";
 
 export default function SignUpForm() {
-  const { mutate, isPending } = useSignUp();
+  const { mutate, isPending } = useSendVerificationEmail();
+  const [isVerifyOpen, setIsVerifyOpen] = useState(false);
   const form = useForm<SignUpFormValues>({
     resolver: standardSchemaResolver(signUpSchema),
     defaultValues: { name: "", email: "", password: "" },
   });
 
   function onSubmit(values: SignUpFormValues) {
-    mutate(values);
+    mutate(
+      { email: values.email },
+      { onSuccess: () => setIsVerifyOpen(true) },
+    );
   }
 
   return (
@@ -50,8 +56,13 @@ export default function SignUpForm() {
       />
 
       <FormButton type="submit" className="w-full" variant="brand">
-        Create account
+        Continue
       </FormButton>
+
+      <SignUpVerificationModal
+        open={isVerifyOpen}
+        setOpen={setIsVerifyOpen}
+      />
     </FormProvider>
   );
 }
