@@ -6,13 +6,20 @@ import { deviceMiddleware } from "./middleware/device.middleware.js"
 import { errorMiddleware } from "./middleware/error.middleware.js"
 import { AttachHandlers } from "./middleware/handlers.js"
 import { notFoundMiddleware } from "./middleware/not-found.middleware.js"
-
+import fileUpload from "express-fileupload"
+import { MAX_SIMPLE_FILES_SIZE } from "./config/constants.js"
 export const createApp: () => Express = () => {
   const app = express()
   app.use(cookieParser())
   app.use(cors({ origin: "http://localhost:3000", credentials: true }))
   app.use(AttachHandlers)
   app.use(express.json())
+  app.use(
+    fileUpload({
+      limits: { fileSize: MAX_SIMPLE_FILES_SIZE },
+      abortOnLimit: true
+    })
+  )
   app.use(deviceMiddleware)
 
   app.use(express.urlencoded({ extended: true }))

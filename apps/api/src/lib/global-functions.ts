@@ -1,3 +1,5 @@
+import crypto from "crypto"
+
 export const tryFn = async <T>(
   callback: () => Promise<T>
 ): Promise<[Error | null, Awaited<T> | null]> => {
@@ -9,3 +11,5 @@ export const tryFn = async <T>(
     return [new Error(String(err)), null]
   }
 }
+
+export const generateUUID = () => crypto.randomUUID()

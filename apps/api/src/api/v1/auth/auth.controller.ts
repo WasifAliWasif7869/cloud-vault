@@ -20,6 +20,7 @@ import {
   verifyEmailOTP
 } from "../../../redis/auth-session.js"
 import { PLANS } from "../../../config/plans.js"
+import { generateSignedUrl } from "../../../lib/storage.js"
 
 export const googleLoginHandler = (_req: Request, res: Response): void => {
   const url = getRedirectUrl()
@@ -60,6 +61,11 @@ export const googleLoginCallbackHandler = async (
   )
   const sessionId = generateSessionId(user?.id || "")
   const plainUserObject = user.toObject()
+  if (plainUserObject.profileImage?.includes("profile_pics")) {
+    plainUserObject.profileImage = await generateSignedUrl(
+      user.profileImage || ""
+    )
+  }
   delete plainUserObject.password
   delete plainUserObject.tokens
   await createRedisSession({
@@ -97,6 +103,11 @@ export const signInHandler = async (req: Request, res: Response) => {
   }
   const sessionId = generateSessionId(user?.id || "")
   const plainUserObject = user.toObject()
+  if (plainUserObject.profileImage?.includes("profile_pics")) {
+    plainUserObject.profileImage = await generateSignedUrl(
+      user.profileImage || ""
+    )
+  }
   delete plainUserObject.password
   delete plainUserObject.tokens
   await createRedisSession({

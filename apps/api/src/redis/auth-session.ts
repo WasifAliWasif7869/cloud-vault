@@ -74,3 +74,19 @@ export const verifyEmailOTP = async (email: string, otp: string) => {
   }
   return false
 }
+
+export const updateUserInRedis = async (
+  sessionId: string,
+  user: SessionType["user"]
+) => {
+  const currentSessionKey = generateSessionKey(sessionId)
+  const sessionString = await redisClient.get(currentSessionKey)
+  if (!sessionString) return null
+  const [error, result] = await tryFn(async () => {
+    const sessionJSON = JSON.parse(sessionString) as SessionType
+    sessionJSON.user = user
+    return await redisClient.set(currentSessionKey, JSON.stringify(sessionJSON))
+  })
+  if (error) return null
+  return result
+}

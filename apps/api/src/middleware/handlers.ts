@@ -17,6 +17,10 @@ export const AttachHandlers = (
     this.status(403).json({ success: false, message })
   }
 
+  res.notFound = function (message: string = "Resource not found") {
+    this.status(404).json({ success: false, message })
+  }
+
   res.internalServerError = function (
     message: string = "Something went wrong!!"
   ) {

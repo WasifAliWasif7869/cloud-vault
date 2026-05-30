@@ -15,6 +15,7 @@ declare global {
       badRequest: (message: string) => void
       unauthorized: (message: string) => void
       forbidden: (message: string) => void
+      notFound: (message?: string) => void
       internalServerError: (message?: string) => void
       ok: (data: Record<"message", string> & Record<string, unknown>) => void
     }
