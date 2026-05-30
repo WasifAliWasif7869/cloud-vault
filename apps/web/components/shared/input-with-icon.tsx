@@ -19,6 +19,7 @@ interface InputWithIconProps {
   type?: HTMLInputElement["type"];
   rules?: RegisterOptions;
   className?: string;
+  disabled?: boolean;
 }
 
 export default function InputWithIcon({
@@ -28,6 +29,7 @@ export default function InputWithIcon({
   type = "text",
   rules,
   className,
+  disabled: parentDisabled = false,
 }: InputWithIconProps) {
   const [showPassword, setShowPassword] = useState(false);
   const {
@@ -40,7 +42,7 @@ export default function InputWithIcon({
   const resolvedType = isPassword ? (showPassword ? "text" : "password") : type;
   const error = errors[name];
   const errorMessage = error?.message as string | undefined;
-
+  const isDisabled = parentDisabled || disabled;
   return (
     <div className="flex flex-col gap-1">
       <InputGroup className={className} aria-invalid={!!error || undefined}>
@@ -52,7 +54,7 @@ export default function InputWithIcon({
           {...register(name, rules)}
           type={resolvedType}
           placeholder={placeholder}
-          disabled={disabled}
+          disabled={isDisabled}
           aria-invalid={!!error || undefined}
         />
 
@@ -61,7 +63,7 @@ export default function InputWithIcon({
             <InputGroupButton
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
-              disabled={disabled}
+              disabled={isDisabled}
               aria-label={showPassword ? "Hide password" : "Show password"}
             >
               {showPassword ? <EyeOff /> : <Eye />}

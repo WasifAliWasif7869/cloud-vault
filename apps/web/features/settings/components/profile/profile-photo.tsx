@@ -4,7 +4,7 @@ import { Controller } from "react-hook-form";
 
 import AvatarUploader from "@/components/shared/avatar-uploader";
 import { useFormContext } from "@/components/shared/form";
-import type { ProfileFormValues } from "../schemas/profile.schema";
+import type { ProfileFormValues } from "../../schemas/profile.schema";
 
 function getInitials(name: string) {
   return (
@@ -28,7 +28,7 @@ export default function ProfilePhoto() {
       <h4 className="h4">Profile photo</h4>
       <Controller
         control={control}
-        name="photo"
+        name="profileImage"
         render={({ field }) => (
           <AvatarUploader
             value={field.value}

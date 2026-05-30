@@ -6,7 +6,7 @@ export const profileSchema = z.object({
     .min(1, "Display name is required")
     .max(50, "Display name must be 50 characters or fewer"),
   email: z.email("Enter a valid email"),
-  photo: z.union([z.instanceof(File), z.string()]).nullish(),
+  profileImage: z.union([z.instanceof(File), z.string()]).nullish(),
 });
 
 export type ProfileFormValues = z.infer<typeof profileSchema>;
