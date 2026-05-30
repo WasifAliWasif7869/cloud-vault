@@ -8,7 +8,7 @@ export const ROUTES = {
   DASHBOARD_MY_UPLOADS: "/dashboard/my-uploads",
   DASHBOARD_SETTINGS: "/dashboard/settings",
   DASHBOARD_SETTINGS_PROFILE: "/dashboard/settings?section=profile",
-  DASHBOARD_SETTINGS_BILLING: "/dashboard/settings?section=billing",
+  DASHBOARD_SETTINGS_BILLING: "/dashboard/settings?section=plan-billing",
 } as const satisfies Record<string, Route>;
 
 export const DASHBOARD_PATH_PREFIX = "/dashboard";
