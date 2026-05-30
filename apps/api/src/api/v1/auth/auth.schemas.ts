@@ -36,3 +36,9 @@ export const signUpSchema = signInSchema.extend({
     .min(OTP_LENGTH, `OTP must be of ${OTP_LENGTH} numbers`)
     .max(OTP_LENGTH, `OTP must be of ${OTP_LENGTH} numbers`)
 })
+
+export const verifyEmailSchema = signInSchema.omit({ password: true })
+
+export type SignInValues = z.infer<typeof signInSchema>
+export type SignUpValues = z.infer<typeof signUpSchema>
+export type VerifyEmailValues = z.infer<typeof verifyEmailSchema>

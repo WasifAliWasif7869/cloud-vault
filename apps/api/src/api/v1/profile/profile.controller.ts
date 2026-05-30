@@ -1,37 +1,41 @@
 import type { Request, Response } from "express"
 import {
   revokeRedisSession,
-  updateUserInRedis
+  updateUserInRedis,
+  verifyEmailOTP
 } from "../../../redis/auth-session.js"
 import { SESSION_ID_COOKIE_KEY } from "../../../config/constants.js"
-import { profileSchema } from "./profile.schema.js"
-import fileUpload from "express-fileupload"
-import { generateSignedUrl, uploadFileToBucket } from "../../../lib/storage.js"
+import type { ProfileFormValues } from "./profile.schema.js"
+import {
+  BUCKET_PATHS,
+  deleteFileFromBucket,
+  generateSignedUrl,
+  uploadFileToBucket
+} from "../../../lib/storage.js"
 import userModel from "../../../db/models/user.model.js"
+import { tryFn } from "../../../lib/global-functions.js"
 
 export const getUserInfo = async (req: Request, res: Response) => {
+  const user = req.user
+  if (
+    user.profileImage &&
+    BUCKET_PATHS.some((p) => user.profileImage?.startsWith(p))
+  ) {
+    user.profileImage = await generateSignedUrl(user.profileImage)
+  }
   return res.ok({
     message: "Profile Fetched Successfully!!",
-    user: req.user
+    user
   })
 }
 
 export const updateUserProfile = async (req: Request, res: Response) => {
-  const profileImageFile = req.files?.profileImage as
-    | fileUpload.UploadedFile
-    | undefined
-  const payload = {
-    profileImage: profileImageFile,
-    ...req.body
-  }
-  console.log(typeof profileImageFile)
-  const { success, data, error } = profileSchema.safeParse(payload)
-  if (!success) {
-    console.log(error)
-    const errorMessage = error.issues[0]?.message || "Invalid Payload"
-    return res.badRequest(`Bad Request: ${errorMessage}`)
-  }
+  const data = req.body as ProfileFormValues
   const { email, name, profileImage } = data
+  if (email !== req.user.email) {
+    const isValidOTP = await verifyEmailOTP(email, data.otp || "")
+    if (!isValidOTP) return res.badRequest("Invalid OTP")
+  }
   let path
   if (typeof profileImage === "object" && profileImage !== null) {
     const url = await uploadFileToBucket(profileImage)
@@ -50,9 +54,13 @@ export const updateUserProfile = async (req: Request, res: Response) => {
   if (!updatedUser) {
     return res.notFound("User not found")
   }
-  updatedUser.profileImage = await generateSignedUrl(
-    updatedUser.profileImage || ""
-  )
+  const currentImagePath = req.user.profileImage
+  if (
+    BUCKET_PATHS.some((p) => currentImagePath?.startsWith(p)) &&
+    currentImagePath
+  ) {
+    tryFn(() => deleteFileFromBucket(currentImagePath))
+  }
   await updateUserInRedis(req.sessionId, updatedUser)
   return res.ok({ message: "Profile updated Successfully" })
 }

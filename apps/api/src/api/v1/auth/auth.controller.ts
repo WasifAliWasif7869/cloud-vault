@@ -1,26 +1,24 @@
+import bcrypt from "bcrypt"
 import type { Request, Response } from "express"
-import {
-  PROVIDERS,
-  SESSION_EXPIRY_TIME,
-  SESSION_ID_COOKIE_KEY
-} from "../../../config/constants.js"
+import { PROVIDERS } from "../../../config/constants.js"
 import { config } from "../../../config/index.js"
+import { PLANS } from "../../../config/plans.js"
 import userModel, { type UserModelType } from "../../../db/models/user.model.js"
 import {
   getRedirectUrl,
   getToken,
   verifyAndGetDetails
 } from "../../../lib/google-auth.js"
-import { generateOTP, generateSessionId } from "../../../lib/session.js"
-import { signInSchema, signUpSchema } from "./auth.schemas.js"
-import bcrypt from "bcrypt"
+import { establishUserSession, generateOTP } from "../../../lib/session.js"
 import {
   createOTPInRedis,
-  createRedisSession,
   verifyEmailOTP
 } from "../../../redis/auth-session.js"
-import { PLANS } from "../../../config/plans.js"
-import { generateSignedUrl } from "../../../lib/storage.js"
+import type {
+  SignInValues,
+  SignUpValues,
+  VerifyEmailValues
+} from "./auth.schemas.js"
 
 export const googleLoginHandler = (_req: Request, res: Response): void => {
   const url = getRedirectUrl()
@@ -59,40 +57,23 @@ export const googleLoginCallbackHandler = async (
     { $setOnInsert: newUserObj },
     { upsert: true, new: true }
   )
-  const sessionId = generateSessionId(user?.id || "")
-  const plainUserObject = user.toObject()
-  if (plainUserObject.profileImage?.includes("profile_pics")) {
-    plainUserObject.profileImage = await generateSignedUrl(
-      user.profileImage || ""
-    )
-  }
-  delete plainUserObject.password
-  delete plainUserObject.tokens
-  await createRedisSession({
-    sessionId,
-    user: plainUserObject,
-    deviceDetails: req.deviceDetails
-  })
+  await establishUserSession(user.toObject(), req, res)
 
-  res.cookie(SESSION_ID_COOKIE_KEY, sessionId, {
-    httpOnly: true,
-    sameSite: "strict",
-    maxAge: SESSION_EXPIRY_TIME
-  })
   res.redirect(`${config.frontendBaseUrl}/`)
 }
 
 export const signInHandler = async (req: Request, res: Response) => {
-  const { data: values, success, error } = signInSchema.safeParse(req.body)
-  if (!success) {
-    const errorMessage = error.issues[0]?.message || "Invalid Payload"
-    return res.badRequest(`Bad Request: ${errorMessage}`)
-  }
+  const values = req.body as SignInValues
   const user = await userModel.findOne({
     email: values.email
   })
   if (!user) {
     return res.badRequest("Invalid Credentials")
+  }
+  if (!user.password) {
+    return res.badRequest(
+      "This account uses Google Sign-In. Please sign in with Google."
+    )
   }
   const isValidPassword = await bcrypt.compare(
     values.password,
@@ -101,35 +82,13 @@ export const signInHandler = async (req: Request, res: Response) => {
   if (!isValidPassword) {
     return res.badRequest("Invalid Credentials")
   }
-  const sessionId = generateSessionId(user?.id || "")
-  const plainUserObject = user.toObject()
-  if (plainUserObject.profileImage?.includes("profile_pics")) {
-    plainUserObject.profileImage = await generateSignedUrl(
-      user.profileImage || ""
-    )
-  }
-  delete plainUserObject.password
-  delete plainUserObject.tokens
-  await createRedisSession({
-    sessionId,
-    user: plainUserObject,
-    deviceDetails: req.deviceDetails
-  })
+  await establishUserSession(user.toObject(), req, res)
 
-  res.cookie(SESSION_ID_COOKIE_KEY, sessionId, {
-    httpOnly: true,
-    sameSite: "strict",
-    maxAge: SESSION_EXPIRY_TIME
-  })
   return res.ok({ message: "Sign in Successfully" })
 }
 
 export const signUpHandler = async (req: Request, res: Response) => {
-  const { data: values, success, error } = signUpSchema.safeParse(req.body)
-  if (!success) {
-    const errorMessage = error.issues[0]?.message || "Invalid Payload"
-    return res.badRequest(`Bad Request: ${errorMessage}`)
-  }
+  const values = req.body as SignUpValues
   const alreadyExists = await userModel.exists({ email: values.email })
   if (alreadyExists) {
     return res.badRequest("User with this email already exists")
@@ -138,36 +97,17 @@ export const signUpHandler = async (req: Request, res: Response) => {
   if (!isValidOTP) {
     return res.badRequest("Invalid OTP")
   }
-  const newUser = await userModel.create({
+  const user = await userModel.create({
     ...values,
     subscription: PLANS.FREE
   })
-  const sessionId = generateSessionId(newUser?.id || "")
-  const plainUserObject = newUser.toObject()
-  delete plainUserObject.password
-  delete plainUserObject.tokens
-  await createRedisSession({
-    sessionId,
-    user: plainUserObject,
-    deviceDetails: req.deviceDetails
-  })
-  res.cookie(SESSION_ID_COOKIE_KEY, sessionId, {
-    httpOnly: true,
-    sameSite: "strict",
-    maxAge: SESSION_EXPIRY_TIME
-  })
+  await establishUserSession(user.toObject(), req, res)
+
   return res.ok({ message: "Sign up Successfully" })
 }
 
 export const verifyEmail = async (req: Request, res: Response) => {
-  const { data, success, error } = signInSchema
-    .omit({ password: true })
-    .safeParse(req.body)
-  if (!success) {
-    const errorMessage = error.issues[0]?.message || "Invalid Payload"
-    return res.badRequest(`Bad Request: ${errorMessage}`)
-  }
-  const emailAddress = data?.email
+  const { email: emailAddress } = req.body as VerifyEmailValues
 
   const alreadyExists = await userModel.exists({ email: emailAddress })
   if (alreadyExists) {
