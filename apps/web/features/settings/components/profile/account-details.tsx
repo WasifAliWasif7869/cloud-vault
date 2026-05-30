@@ -7,7 +7,6 @@ import AvatarUploader from "@/components/shared/avatar-uploader";
 import FormButton from "@/components/shared/form-button";
 import InputWithIcon from "@/components/shared/input-with-icon";
 import { useFormContext } from "@/components/shared/form";
-import { Label } from "@/components/ui/label";
 import type { ProfileFormValues } from "../../schemas/profile.schema";
 
 function getInitials(name: string) {
@@ -43,14 +42,22 @@ export default function AccountDetails() {
         )}
       />
 
-      <div className="flex flex-col gap-2">
-        <Label>Display name</Label>
-        <InputWithIcon name="displayName" icon={<User />} type="text" />
-      </div>
+      <InputWithIcon
+        name="displayName"
+        icon={<User />}
+        type="text"
+        label="Display name"
+        required
+      />
 
-      <div className="flex flex-col gap-2">
-        <Label>Email</Label>
-        <InputWithIcon name="email" icon={<Mail />} type="email" />
+      <div className="flex flex-col gap-1">
+        <InputWithIcon
+          name="email"
+          icon={<Mail />}
+          type="email"
+          label="Email"
+          required
+        />
         <p className="text-xs text-muted-foreground">
           Changing your email requires re-verification.
         </p>
