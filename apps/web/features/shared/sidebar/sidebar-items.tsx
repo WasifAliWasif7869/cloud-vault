@@ -1,12 +1,17 @@
 import { ROUTES, type AppRoute } from "@/lib/routes";
-import { FolderUp, LayoutDashboard, SettingsIcon } from "lucide-react";
+import {
+  FolderUp,
+  LayoutDashboard,
+  Plug,
+  SettingsIcon,
+} from "lucide-react";
 
 interface SidebarItemsType {
   title: string;
   href: AppRoute;
   icon: React.ReactNode;
   activeLink?: AppRoute;
-  groupName?: "Account";
+  groupName?: "Account" | "Workspace";
 }
 
 export const sidebarItems: SidebarItemsType[] = [
@@ -21,6 +26,13 @@ export const sidebarItems: SidebarItemsType[] = [
     href: ROUTES.DASHBOARD_MY_UPLOADS,
     activeLink: ROUTES.DASHBOARD_MY_UPLOADS,
     icon: <FolderUp />,
+  },
+  {
+    title: "Integrations",
+    href: ROUTES.DASHBOARD_WORKSPACE_INTEGRATIONS,
+    activeLink: ROUTES.DASHBOARD_WORKSPACE_INTEGRATIONS,
+    icon: <Plug />,
+    groupName: "Workspace",
   },
   {
     title: "Settings",

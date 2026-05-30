@@ -7,13 +7,13 @@ import { toast } from "sonner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { MAX_SIMPLE_FILES_SIZE } from "@/lib/constants";
 
 const DEFAULT_ACCEPT: Accept = {
   "image/jpeg": [],
   "image/png": [],
   "image/gif": [],
 };
-const DEFAULT_MAX_SIZE = 4 * 1024 * 1024;
 
 export type AvatarUploaderValue = File | string | null | undefined;
 
@@ -33,7 +33,7 @@ export default function AvatarUploader({
   onChange,
   fallback,
   accept = DEFAULT_ACCEPT,
-  maxSizeBytes = DEFAULT_MAX_SIZE,
+  maxSizeBytes = MAX_SIMPLE_FILES_SIZE,
   description = "JPG, PNG or GIF. Max 4 MB.",
   buttonLabel = "Upload or Change",
   className,

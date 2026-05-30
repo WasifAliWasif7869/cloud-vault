@@ -24,7 +24,7 @@ export default function SidebarContent() {
   }
 
   return (
-    <Content>
+    <Content className="*:p-0 p-2">
       {Array.from(groups.entries()).map(([groupName, items]) => (
         <SidebarGroup key={groupName ?? "__default"}>
           {groupName && <SidebarGroupLabel>{groupName}</SidebarGroupLabel>}
