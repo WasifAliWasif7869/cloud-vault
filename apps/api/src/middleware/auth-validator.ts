@@ -21,6 +21,7 @@ export const authValidator = async (
     return res.unauthorized("Unauthorized")
   }
   req.user = result.user
+  req.sessionId = result.sessionId
   req.loggedDeviceDetails = result.deviceDetails
 
   next()

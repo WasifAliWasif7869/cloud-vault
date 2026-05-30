@@ -16,6 +16,7 @@ import { signInSchema, signUpSchema } from "./auth.schemas.js"
 import bcrypt from "bcrypt"
 import { createRedisSession } from "../../../redis/auth-session.js"
 import type { AgentDetails } from "express-useragent"
+import { PLANS } from "../../../config/plans.js"
 
 export const googleLoginHandler = (_req: Request, res: Response): void => {
   const url = getRedirectUrl()
@@ -25,7 +26,7 @@ export const googleLoginHandler = (_req: Request, res: Response): void => {
 export const googleLoginCallbackHandler = async (
   req: Request,
   res: Response
-): Promise<void> => {
+) => {
   const { code } = req.query as { code?: string }
   if (!code) {
     return res.badRequest("Missing authorization code")
@@ -46,7 +47,9 @@ export const googleLoginCallbackHandler = async (
     email: userInfo?.email,
     providerUserId: userInfo.sub,
     provider: PROVIDERS.GOOGLE,
-    isVerified: userInfo.email_verified ?? false
+    isVerified: userInfo.email_verified ?? false,
+    profileImage: userInfo.picture ?? null,
+    subscription: PLANS.FREE
   }
   const user = await userModel.findOneAndUpdate(
     { email: userInfo.email },
@@ -118,7 +121,10 @@ export const signUpHandler = async (req: Request, res: Response) => {
   if (alreadyExists) {
     return res.badRequest("User with this email already exists")
   }
-  const newUser = await userModel.create(values)
+  const newUser = await userModel.create({
+    ...values,
+    subscription: PLANS.FREE
+  })
   const sessionId = generateSessionId(newUser?.id || "")
   const plainUserObject = newUser.toObject()
   delete plainUserObject.password

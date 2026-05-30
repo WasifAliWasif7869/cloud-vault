@@ -1,10 +1,11 @@
-import mongoose, { type InferRawDocType } from "mongoose"
 import bcrypt from "bcrypt"
+import mongoose, { type InferRawDocType } from "mongoose"
 import { config } from "../../config/index.js"
 
 const schemaConfigObject = {
   name: { type: String, required: true },
   email: { type: String, required: true, unique: true },
+  profileImage: { type: String, required: false, default: null },
   password: {
     type: String,
     default: null,
@@ -25,12 +26,16 @@ const schemaConfigObject = {
       return !this.password
     }
   },
-  providerUserId: { type: String, required: false, default: null }
-}
+  providerUserId: { type: String, required: false, default: null },
+  subscription: { type: Object, required: true }
+} as const
 
 const userSchema = new mongoose.Schema(schemaConfigObject, { timestamps: true })
 
-export type UserModelType = InferRawDocType<typeof schemaConfigObject>
+type RawUserModelType = InferRawDocType<typeof schemaConfigObject>
+export type UserModelType = Omit<RawUserModelType, "profileImage"> & {
+  profileImage: string | null
+}
 
 userSchema.pre("save", async function () {
   if (this.isModified("password") && this.password) {

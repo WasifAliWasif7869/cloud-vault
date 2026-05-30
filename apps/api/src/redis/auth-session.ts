@@ -2,13 +2,15 @@ import { SESSION_EXPIRY_TIME } from "../config/constants.js"
 import { tryFn } from "../lib/global-functions.js"
 import { redisClient } from "./index.js"
 
+const generateSessionKey = (sessionId: string) => `user:session:${sessionId}`
+const generateUserSessionsKey = (userId: string) => `user:sessions:${userId}`
 export const createRedisSession = async ({
   sessionId,
   user,
   deviceDetails
 }: SessionType) => {
-  const key = `user:session:${sessionId}`
-  const userSessionsKey = `user:sessions:${user._id}`
+  const key = generateSessionKey(sessionId)
+  const userSessionsKey = generateUserSessionsKey(user._id.toString())
   const [err] = await tryFn(async () => {
     return await redisClient
       .multi()
@@ -16,17 +18,31 @@ export const createRedisSession = async ({
         expiration: { type: "PX", value: SESSION_EXPIRY_TIME }
       })
       .sAdd(userSessionsKey, key)
-      .expire(userSessionsKey, SESSION_EXPIRY_TIME)
+      .pExpire(userSessionsKey, SESSION_EXPIRY_TIME)
       .exec()
   })
   if (err) console.error(err)
 }
 
-export const createRedisSessionDeviceDetails = async (
-  userId: string,
-  deviceData: Record<string, string>
-) => {
-  return await redisClient.set(userId, JSON.stringify(deviceData))
+export const revokeRedisSession = async ({
+  sessionId,
+  userId
+}: {
+  sessionId: string
+  userId: string
+}) => {
+  const key = generateSessionKey(sessionId)
+  const userSessionsKey = generateUserSessionsKey(userId)
+  const [error, result] = await tryFn(async () => {
+    return await redisClient
+      .multi()
+      .del(key)
+      .sRem(userSessionsKey, generateSessionKey(sessionId))
+      .exec()
+  })
+  if (error) console.error(error)
+  console.log(result)
+  return result
 }
 
 export const getSessionDetails = async (sessionId: string) => {

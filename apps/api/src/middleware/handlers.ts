@@ -16,10 +16,16 @@ export const AttachHandlers = (
   res.forbidden = function (message: string = "User is not authorized") {
     this.status(403).json({ success: false, message })
   }
+
+  res.internalServerError = function (
+    message: string = "Something went wrong!!"
+  ) {
+    this.status(500).json({ success: false, message })
+  }
+
   res.ok = function (
     data: Record<"message", string> & Record<string, unknown>
   ) {
-    console.log(data)
     this.status(200).json({ success: true, ...data })
   }
   next()

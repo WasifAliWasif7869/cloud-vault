@@ -5,17 +5,19 @@ import type { AgentDetails } from "express-useragent"
 declare global {
   interface SessionType {
     sessionId: string
-    user: UserModelType & Omit<UserModelType, keyof Document, "password">
+    user: UserModelType & Omit<UserModelType, keyof Document | "password">
     deviceDetails: AgentDetails
   }
   namespace Express {
     export interface Response {
-      unauthorized: (message: string) => void
       badRequest: (message: string) => void
+      unauthorized: (message: string) => void
       forbidden: (message: string) => void
+      internalServerError: (message?: string) => void
       ok: (data: Record<"message", string> & Record<string, unknown>) => void
     }
     export interface Request {
+      sessionId: string
       user: SessionType["user"]
       loggedDeviceDetails: SessionType["deviceDetails"]
     }
