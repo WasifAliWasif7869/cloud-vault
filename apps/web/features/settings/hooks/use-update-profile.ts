@@ -2,7 +2,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { patch } from "@/lib/axios";
 import type { ProfileFormValues } from "../schemas/profile.schema";
 
-export type UpdateProfilePayload = Partial<ProfileFormValues>;
+export type UpdateProfilePayload = Partial<ProfileFormValues> & {
+  otp?: string;
+};
 
 export const useUpdateProfile = () => {
   const queryClient = useQueryClient();

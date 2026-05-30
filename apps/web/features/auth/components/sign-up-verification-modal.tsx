@@ -13,15 +13,16 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import {
+  EMAIL_OTP_EXPIRY_MINUTES,
+  EMAIL_OTP_LENGTH,
+  EMAIL_OTP_RESEND_SECONDS,
+} from "@/lib/constants";
 import { useFormContext } from "@/components/shared/form";
 import Timer from "@/components/shared/timer";
 import { useSignUp } from "../hooks/use-sign-up";
 import { useSendVerificationEmail } from "../hooks/use-send-verification-email";
 import type { SignUpFormValues } from "../schemas/sign-up.schema";
-
-const OTP_LENGTH = 6;
-const RESEND_SECONDS = 2 * 60;
-const OTP_EXPIRY_MINUTES = 5;
 
 interface SignUpVerificationModalProps {
   open: boolean;
@@ -50,7 +51,7 @@ export default function SignUpVerificationModal({
   }
 
   function handleCreateAccount() {
-    if (otp.length !== OTP_LENGTH) return;
+    if (otp.length !== EMAIL_OTP_LENGTH) return;
     mutate({ ...getValues(), otp });
   }
 
@@ -72,25 +73,25 @@ export default function SignUpVerificationModal({
         <DialogHeader>
           <DialogTitle>Verify your email</DialogTitle>
           <DialogDescription>
-            Enter the {OTP_LENGTH}-digit code we sent to{" "}
+            Enter the {EMAIL_OTP_LENGTH}-digit code we sent to{" "}
             <span className="font-medium text-foreground">{email}</span>. It
             will expire in{" "}
             <span className="font-medium text-foreground">
-              {OTP_EXPIRY_MINUTES} minutes
+              {EMAIL_OTP_EXPIRY_MINUTES} minutes
             </span>
             .
           </DialogDescription>
         </DialogHeader>
 
         <OTPField.Root
-          length={OTP_LENGTH}
+          length={EMAIL_OTP_LENGTH}
           value={otp}
           onValueChange={(value) => setOtp(value)}
           onValueComplete={handleCreateAccount}
           disabled={isPending}
         >
           <div className="flex justify-center gap-2 py-2">
-            {Array.from({ length: OTP_LENGTH }).map((_, index) => (
+            {Array.from({ length: EMAIL_OTP_LENGTH }).map((_, index) => (
               <OTPField.Input
                 key={index}
                 className={cn(
@@ -108,7 +109,7 @@ export default function SignUpVerificationModal({
           key={`resend-${timerKey}`}
           className="flex justify-center text-sm"
         >
-          <Timer seconds={RESEND_SECONDS}>
+          <Timer seconds={EMAIL_OTP_RESEND_SECONDS}>
             {({ isExpired, formatted }) =>
               isExpired ? (
                 <Button
@@ -145,7 +146,7 @@ export default function SignUpVerificationModal({
             type="button"
             variant="brand"
             onClick={handleCreateAccount}
-            disabled={otp.length !== OTP_LENGTH || isPending}
+            disabled={otp.length !== EMAIL_OTP_LENGTH || isPending}
           >
             {isPending ? "Creating…" : "Create account"}
           </Button>
