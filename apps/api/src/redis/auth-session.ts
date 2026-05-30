@@ -1,4 +1,4 @@
-import { SESSION_EXPIRY_TIME } from "../config/constants.js"
+import { OTP_EXPIRY_TIME, SESSION_EXPIRY_TIME } from "../config/constants.js"
 import { getGeoLocation } from "../lib/geo-location.js"
 import { tryFn } from "../lib/global-functions.js"
 import { redisClient } from "./index.js"
@@ -43,7 +43,6 @@ export const revokeRedisSession = async ({
       .exec()
   })
   if (error) console.error(error)
-  console.log(result)
   return result
 }
 
@@ -55,4 +54,23 @@ export const getSessionDetails = async (sessionId: string) => {
   })
   if (err) return null
   return result
+}
+
+export const createOTPInRedis = async (email: string, otp: string) => {
+  const key = `otp:${email}`
+  return await redisClient.set(key, otp, {
+    expiration: { type: "PX", value: OTP_EXPIRY_TIME }
+  })
+}
+
+export const verifyEmailOTP = async (email: string, otp: string) => {
+  const key = `otp:${email}`
+  const result = await redisClient.get(key)
+  if (!result) return false
+  const isValidOTP = result === otp
+  if (isValidOTP) {
+    await redisClient.del(key)
+    return true
+  }
+  return false
 }

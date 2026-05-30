@@ -1,4 +1,5 @@
 import z from "zod"
+import { OTP_LENGTH } from "../../../config/constants.js"
 
 export const signInSchema = z.object({
   email: z.email("Invalid Email"),
@@ -29,5 +30,9 @@ export const signUpSchema = signInSchema.extend({
   name: z
     .string()
     .min(2, "Name must be at least 2 characters")
-    .max(50, "Name must be at most 50 characters")
+    .max(50, "Name must be at most 50 characters"),
+  otp: z
+    .string()
+    .min(OTP_LENGTH, `OTP must be of ${OTP_LENGTH} numbers`)
+    .max(OTP_LENGTH, `OTP must be of ${OTP_LENGTH} numbers`)
 })

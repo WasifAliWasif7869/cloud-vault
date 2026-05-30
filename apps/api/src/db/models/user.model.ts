@@ -13,7 +13,6 @@ const schemaConfigObject = {
       return !this.provider
     }
   },
-  isVerified: { type: Boolean, required: false, default: false },
   tokens: {
     accessToken: { type: String, required: false, default: "" },
     refreshToken: { type: String, required: false, default: "" },

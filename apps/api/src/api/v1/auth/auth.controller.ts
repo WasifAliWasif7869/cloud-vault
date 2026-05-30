@@ -11,10 +11,14 @@ import {
   getToken,
   verifyAndGetDetails
 } from "../../../lib/google-auth.js"
-import { generateSessionId } from "../../../lib/session.js"
+import { generateOTP, generateSessionId } from "../../../lib/session.js"
 import { signInSchema, signUpSchema } from "./auth.schemas.js"
 import bcrypt from "bcrypt"
-import { createRedisSession } from "../../../redis/auth-session.js"
+import {
+  createOTPInRedis,
+  createRedisSession,
+  verifyEmailOTP
+} from "../../../redis/auth-session.js"
 import { PLANS } from "../../../config/plans.js"
 
 export const googleLoginHandler = (_req: Request, res: Response): void => {
@@ -46,7 +50,6 @@ export const googleLoginCallbackHandler = async (
     email: userInfo?.email,
     providerUserId: userInfo.sub,
     provider: PROVIDERS.GOOGLE,
-    isVerified: userInfo.email_verified ?? false,
     profileImage: userInfo.picture ?? null,
     subscription: PLANS.FREE
   }
@@ -120,6 +123,10 @@ export const signUpHandler = async (req: Request, res: Response) => {
   if (alreadyExists) {
     return res.badRequest("User with this email already exists")
   }
+  const isValidOTP = await verifyEmailOTP(values.email, values.otp)
+  if (!isValidOTP) {
+    return res.badRequest("Invalid OTP")
+  }
   const newUser = await userModel.create({
     ...values,
     subscription: PLANS.FREE
@@ -139,4 +146,24 @@ export const signUpHandler = async (req: Request, res: Response) => {
     maxAge: SESSION_EXPIRY_TIME
   })
   return res.ok({ message: "Sign up Successfully" })
+}
+
+export const verifyEmail = async (req: Request, res: Response) => {
+  const { data, success, error } = signInSchema
+    .omit({ password: true })
+    .safeParse(req.body)
+  if (!success) {
+    const errorMessage = error.issues[0]?.message || "Invalid Payload"
+    return res.badRequest(`Bad Request: ${errorMessage}`)
+  }
+  const emailAddress = data?.email
+
+  const alreadyExists = await userModel.exists({ email: emailAddress })
+  if (alreadyExists) {
+    return res.badRequest("User with this email already exists")
+  }
+  const otp = generateOTP()
+
+  await createOTPInRedis(emailAddress, otp)
+  return res.ok({ message: "OTP send Successfully" })
 }
