@@ -1,12 +1,12 @@
 import type { Document } from "mongoose"
 import type { UserModelType } from "./src/db/models/user.model.ts"
-import type { AgentDetails } from "express-useragent"
+import type { DeviceDetails } from "./src/middleware/device.middleware.ts"
 
 declare global {
   interface SessionType {
     sessionId: string
     user: UserModelType & Omit<UserModelType, keyof Document | "password">
-    deviceDetails: AgentDetails
+    deviceDetails: DeviceDetails
   }
   namespace Express {
     export interface Response {
@@ -19,6 +19,7 @@ declare global {
     export interface Request {
       sessionId: string
       user: SessionType["user"]
+      deviceDetails: DeviceDetails
       loggedDeviceDetails: SessionType["deviceDetails"]
     }
   }

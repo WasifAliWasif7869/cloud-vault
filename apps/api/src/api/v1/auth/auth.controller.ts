@@ -15,7 +15,6 @@ import { generateSessionId } from "../../../lib/session.js"
 import { signInSchema, signUpSchema } from "./auth.schemas.js"
 import bcrypt from "bcrypt"
 import { createRedisSession } from "../../../redis/auth-session.js"
-import type { AgentDetails } from "express-useragent"
 import { PLANS } from "../../../config/plans.js"
 
 export const googleLoginHandler = (_req: Request, res: Response): void => {
@@ -63,7 +62,7 @@ export const googleLoginCallbackHandler = async (
   await createRedisSession({
     sessionId,
     user: plainUserObject,
-    deviceDetails: req.useragent as AgentDetails
+    deviceDetails: req.deviceDetails
   })
 
   res.cookie(SESSION_ID_COOKIE_KEY, sessionId, {
@@ -100,7 +99,7 @@ export const signInHandler = async (req: Request, res: Response) => {
   await createRedisSession({
     sessionId,
     user: plainUserObject,
-    deviceDetails: req.useragent as AgentDetails
+    deviceDetails: req.deviceDetails
   })
 
   res.cookie(SESSION_ID_COOKIE_KEY, sessionId, {
@@ -132,7 +131,7 @@ export const signUpHandler = async (req: Request, res: Response) => {
   await createRedisSession({
     sessionId,
     user: plainUserObject,
-    deviceDetails: req.useragent as AgentDetails
+    deviceDetails: req.deviceDetails
   })
   res.cookie(SESSION_ID_COOKIE_KEY, sessionId, {
     httpOnly: true,

@@ -16,7 +16,7 @@ export const authValidator = async (
     res.clearCookie(SESSION_ID_COOKIE_KEY)
     return res.unauthorized("Unauthorized")
   }
-  if (req.useragent?.source !== result.deviceDetails?.source) {
+  if (req.deviceDetails?.ua !== result.deviceDetails?.ua) {
     res.clearCookie(SESSION_ID_COOKIE_KEY)
     return res.unauthorized("Unauthorized")
   }
