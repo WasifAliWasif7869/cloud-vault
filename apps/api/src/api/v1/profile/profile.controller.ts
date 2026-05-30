@@ -1,19 +1,18 @@
 import type { Request, Response } from "express"
+import { SESSION_ID_COOKIE_KEY } from "../../../config/constants.js"
+import userModel from "../../../db/models/user.model.js"
+import {
+  BUCKET_PATHS,
+  generateSignedUrl,
+  uploadFileToBucket
+} from "../../../lib/storage.js"
+import { bucketFileCleaner } from "../../../queues/bucket-file-cleaner.js"
 import {
   revokeRedisSession,
   updateUserInRedis,
   verifyEmailOTP
 } from "../../../redis/auth-session.js"
-import { SESSION_ID_COOKIE_KEY } from "../../../config/constants.js"
 import type { ProfileFormValues } from "./profile.schema.js"
-import {
-  BUCKET_PATHS,
-  deleteFileFromBucket,
-  generateSignedUrl,
-  uploadFileToBucket
-} from "../../../lib/storage.js"
-import userModel from "../../../db/models/user.model.js"
-import { tryFn } from "../../../lib/global-functions.js"
 
 export const getUserInfo = async (req: Request, res: Response) => {
   const user = req.user
@@ -59,7 +58,7 @@ export const updateUserProfile = async (req: Request, res: Response) => {
     BUCKET_PATHS.some((p) => currentImagePath?.startsWith(p)) &&
     currentImagePath
   ) {
-    tryFn(() => deleteFileFromBucket(currentImagePath))
+    await bucketFileCleaner.add("bucketFileCleaner", { key: currentImagePath })
   }
   await updateUserInRedis(req.sessionId, updatedUser)
   return res.ok({ message: "Profile updated Successfully" })

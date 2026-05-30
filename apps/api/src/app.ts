@@ -8,6 +8,8 @@ import { AttachHandlers } from "./middleware/handlers.js"
 import { notFoundMiddleware } from "./middleware/not-found.middleware.js"
 import fileUpload from "express-fileupload"
 import { MAX_SIMPLE_FILES_SIZE } from "./config/constants.js"
+import "./workers/worker-loader.js"
+
 export const createApp: () => Express = () => {
   const app = express()
   app.use(cookieParser())
