@@ -1,4 +1,5 @@
 import Settings from "@/features/settings";
+import { Suspense } from "react";
 
 export default function SettingsPage() {
   return (
@@ -8,7 +9,9 @@ export default function SettingsPage() {
         <span className="description">
           Profile, appearance, security, and your plan.
         </span>
-        <Settings />
+        <Suspense>
+          <Settings />
+        </Suspense>
       </div>
     </div>
   );

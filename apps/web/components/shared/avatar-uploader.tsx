@@ -4,7 +4,7 @@ import { useEffect, useMemo } from "react";
 import { useDropzone, type Accept, type FileRejection } from "react-dropzone";
 import { toast } from "sonner";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Image } from "@/components/shared/image";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { MAX_SIMPLE_FILES_SIZE } from "@/lib/constants";
@@ -80,18 +80,24 @@ export default function AvatarUploader({
         {...getRootProps()}
         aria-label="Upload avatar"
         className={cn(
-          "group relative size-16 shrink-0 cursor-pointer rounded-full outline-none transition",
+          "group relative size-16 shrink-0 cursor-pointer overflow-hidden rounded-full outline-none transition",
+          "after:pointer-events-none after:absolute after:inset-0 after:z-10 after:rounded-full after:border after:border-border after:mix-blend-darken dark:after:mix-blend-lighten",
           "focus-visible:ring-3 focus-visible:ring-ring/50",
           isDragActive && "ring-3 ring-ring/60",
         )}
       >
         <input {...getInputProps()} />
-        <Avatar className="size-16 bg-accent">
-          {previewUrl ? <AvatarImage src={previewUrl} alt="" /> : null}
-          <AvatarFallback className="bg-accent text-color-accent-fg text-lg font-semibold">
+        {previewUrl ? (
+          <Image src={previewUrl} alt="" sizes="64px" className="object-cover">
+            <span className="absolute inset-0 flex items-center justify-center text-lg font-semibold">
+              {fallback}
+            </span>
+          </Image>
+        ) : (
+          <span className="absolute inset-0 flex items-center justify-center text-lg font-semibold">
             {fallback}
-          </AvatarFallback>
-        </Avatar>
+          </span>
+        )}
       </div>
 
       <div className="flex flex-col gap-2">

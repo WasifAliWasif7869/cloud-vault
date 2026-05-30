@@ -1,11 +1,15 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
 import NextImage, { type ImageProps as NextImageProps } from "next/image";
 
 type ImageProps = Omit<
   NextImageProps,
-  "src" | "alt" | "fill" | "width" | "height"
+  "src" | "alt" | "fill" | "width" | "height" | "children"
 > & {
   src: string;
   alt?: string;
+  children?: ReactNode;
 };
 
 export function Image({
@@ -13,9 +17,15 @@ export function Image({
   alt = "",
   sizes = "100vw",
   unoptimized,
+  children,
+  onError,
   ...props
 }: ImageProps) {
+  const [erroredSrc, setErroredSrc] = useState<string | null>(null);
   const isBlobOrData = src.startsWith("blob:") || src.startsWith("data:");
+
+  if (erroredSrc === src && children !== undefined) return <>{children}</>;
+
   return (
     <NextImage
       src={src}
@@ -23,6 +33,10 @@ export function Image({
       fill
       sizes={sizes}
       unoptimized={unoptimized ?? isBlobOrData}
+      onError={(event) => {
+        setErroredSrc(src);
+        onError?.(event);
+      }}
       {...props}
     />
   );

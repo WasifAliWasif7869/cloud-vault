@@ -8,9 +8,10 @@ export default function FormButton(props: ButtonProps) {
   const { disabled, isPending, formState } = useFormContext();
   const isSubmitButton = props.type === "submit";
   const disableSubmit = isSubmitButton && !formState.isDirty;
+  const showSpinner = isPending && isSubmitButton;
   return (
     <Button disabled={disabled || disableSubmit} {...props}>
-      {isPending ? <Loader /> : props.children}
+      {showSpinner ? <Loader /> : props.children}
     </Button>
   );
 }
