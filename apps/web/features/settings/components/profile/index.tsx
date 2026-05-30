@@ -14,7 +14,6 @@ import {
 } from "../../schemas/profile.schema";
 import AccountDetails from "./account-details";
 import EmailVerificationModal from "./email-verification-modal";
-import ProfilePhoto from "./profile-photo";
 
 export default function Profile() {
   const { data, isPending } = useGetProfile();
@@ -53,7 +52,6 @@ export default function Profile() {
       isPending={isSaving || isSendingVerification}
       className="flex flex-col gap-5"
     >
-      <ProfilePhoto />
       <AccountDetails />
       <EmailVerificationModal
         open={isVerifyOpen}
