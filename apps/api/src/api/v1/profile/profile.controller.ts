@@ -32,7 +32,7 @@ export const updateUserProfile = async (req: Request, res: Response) => {
     return res.badRequest(`Bad Request: ${errorMessage}`)
   }
   const { email, name, profileImage } = data
-  let path = ""
+  let path
   if (typeof profileImage === "object" && profileImage !== null) {
     const url = await uploadFileToBucket(profileImage)
     if (!url) {
@@ -40,11 +40,10 @@ export const updateUserProfile = async (req: Request, res: Response) => {
     }
     path = url
   }
-  console.log(profileImage, email, name)
   const updatedUser = await userModel
     .findOneAndUpdate(
       { email: req.user.email },
-      { name, email, profileImage: path },
+      { name, email, ...(path ? { profileImage: path } : {}) },
       { new: true, lean: true }
     )
     .select("-password -tokens")
