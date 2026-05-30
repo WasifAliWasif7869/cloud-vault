@@ -34,7 +34,7 @@ export default function AvatarUploader({
   fallback,
   accept = DEFAULT_ACCEPT,
   maxSizeBytes = MAX_SIMPLE_FILES_SIZE,
-  description = "JPG, PNG or GIF. Max 4 MB.",
+  description = "JPG, JEPG, PNG or GIF. Max 4 MB.",
   buttonLabel = "Upload or Change",
   className,
 }: AvatarUploaderProps) {

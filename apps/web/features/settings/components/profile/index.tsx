@@ -23,7 +23,7 @@ export default function Profile() {
   const [isVerifyOpen, setIsVerifyOpen] = useState(false);
 
   const defaultValues = {
-    displayName: data?.user.name || "",
+    name: data?.user.name || "",
     email: data?.user.email || "",
     profileImage: data?.user.profileImage || null,
   };
@@ -53,10 +53,7 @@ export default function Profile() {
       className="flex flex-col gap-5"
     >
       <AccountDetails />
-      <EmailVerificationModal
-        open={isVerifyOpen}
-        setOpen={setIsVerifyOpen}
-      />
+      <EmailVerificationModal open={isVerifyOpen} setOpen={setIsVerifyOpen} />
     </FormProvider>
   );
 }

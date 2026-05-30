@@ -24,7 +24,7 @@ function getInitials(name: string) {
 
 export default function AccountDetails() {
   const { control, reset, watch } = useFormContext<ProfileFormValues>();
-  const initials = getInitials(watch("displayName") ?? "");
+  const initials = getInitials(watch("name") ?? "");
 
   return (
     <section className="rounded-section">
@@ -43,10 +43,10 @@ export default function AccountDetails() {
       />
 
       <InputWithIcon
-        name="displayName"
+        name="name"
         icon={<User />}
         type="text"
-        label="Display name"
+        label="Name"
         required
       />
 
