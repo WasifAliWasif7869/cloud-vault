@@ -6,17 +6,13 @@ const schemaConfigObject = {
   name: { type: String, required: true },
   email: { type: String, required: true, unique: true },
   profileImage: { type: String, required: false, default: null },
+  parentDirectoryId: { type: mongoose.Types.ObjectId, required: true },
   password: {
     type: String,
     default: null,
     required: function (this: { provider?: string }) {
       return !this.provider
     }
-  },
-  tokens: {
-    accessToken: { type: String, required: false, default: "" },
-    refreshToken: { type: String, required: false, default: "" },
-    token_expires_in: { type: String, required: false, default: "" }
   },
   provider: {
     type: String,
@@ -42,5 +38,8 @@ userSchema.pre("save", async function () {
   }
 })
 
-export default (mongoose.models["User"] as mongoose.Model<UserModelType>) ??
+const UserModel =
+  (mongoose.models["User"] as mongoose.Model<UserModelType>) ??
   mongoose.model<UserModelType>("User", userSchema)
+
+export default UserModel

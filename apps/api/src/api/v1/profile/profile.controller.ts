@@ -1,6 +1,6 @@
 import type { Request, Response } from "express"
 import { SESSION_ID_COOKIE_KEY } from "../../../config/constants.js"
-import userModel from "../../../db/models/user.model.js"
+import UserModel from "../../../db/models/user.model.js"
 import {
   BUCKET_PATHS,
   generateSignedUrl,
@@ -43,13 +43,11 @@ export const updateUserProfile = async (req: Request, res: Response) => {
     }
     path = url
   }
-  const updatedUser = await userModel
-    .findOneAndUpdate(
-      { email: req.user.email },
-      { name, email, ...(path ? { profileImage: path } : {}) },
-      { new: true, lean: true }
-    )
-    .select("-password -tokens")
+  const updatedUser = await UserModel.findOneAndUpdate(
+    { email: req.user.email },
+    { name, email, ...(path ? { profileImage: path } : {}) },
+    { new: true, lean: true }
+  ).select("-password -tokens")
   if (!updatedUser) {
     return res.notFound("User not found")
   }

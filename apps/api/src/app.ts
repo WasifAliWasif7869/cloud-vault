@@ -9,11 +9,12 @@ import { notFoundMiddleware } from "./middleware/not-found.middleware.js"
 import fileUpload from "express-fileupload"
 import { MAX_SIMPLE_FILES_SIZE } from "./config/constants.js"
 import "./workers/worker-loader.js"
+import { config } from "./config/index.js"
 
 export const createApp: () => Express = () => {
   const app = express()
   app.use(cookieParser())
-  app.use(cors({ origin: "http://localhost:3000", credentials: true }))
+  app.use(cors({ origin: config.frontendBaseUrl, credentials: true }))
   app.use(AttachHandlers)
   app.use(express.json())
   app.use(

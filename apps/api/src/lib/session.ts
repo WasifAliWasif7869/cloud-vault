@@ -33,7 +33,6 @@ export const establishUserSession = async (
   const sessionId = generateSessionId(user._id.toString() || "")
   const plainUser = { ...user }
   delete plainUser.password
-  delete plainUser.tokens
 
   await createRedisSession({
     sessionId,
