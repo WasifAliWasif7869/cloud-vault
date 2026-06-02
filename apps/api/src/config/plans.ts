@@ -1,4 +1,4 @@
-const GB = 1024 * 1024 * 1024
+const GB = 1024 * 1024 * 1024;
 
 export const PLANS = {
   FREE: {
@@ -7,7 +7,7 @@ export const PLANS = {
     price: 0,
     billingPeriod: "forever",
     storageBytes: 3 * GB,
-    usage: 0
+    usage: 0,
   },
   PRO: {
     id: "pro",
@@ -15,7 +15,7 @@ export const PLANS = {
     price: 7,
     billingPeriod: "month",
     storageBytes: 100 * GB,
-    usage: 0
+    usage: 0,
   },
   PREMIUM: {
     id: "premium",
@@ -23,8 +23,8 @@ export const PLANS = {
     price: 15,
     billingPeriod: "month",
     storageBytes: 1000 * GB,
-    usage: 0
-  }
-} as const
+    usage: 0,
+  },
+} as const;
 
-export type PlanId = (typeof PLANS)[keyof typeof PLANS]["id"]
+export type PlanId = (typeof PLANS)[keyof typeof PLANS]["id"];

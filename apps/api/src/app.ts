@@ -1,40 +1,40 @@
-import cookieParser from "cookie-parser"
-import cors from "cors"
-import express, { type Express } from "express"
-import { v1Router } from "./api/v1/index.js"
-import { deviceMiddleware } from "./middleware/device.middleware.js"
-import { errorMiddleware } from "./middleware/error.middleware.js"
-import { AttachHandlers } from "./middleware/handlers.js"
-import { notFoundMiddleware } from "./middleware/not-found.middleware.js"
-import fileUpload from "express-fileupload"
-import { MAX_SIMPLE_FILES_SIZE } from "./config/constants.js"
-import "./workers/worker-loader.js"
-import { config } from "./config/index.js"
+import cookieParser from "cookie-parser";
+import cors from "cors";
+import express, { type Express } from "express";
+import fileUpload from "express-fileupload";
+import { v1Router } from "./api/v1/index.js";
+import { MAX_SIMPLE_FILES_SIZE } from "./config/constants.js";
+import { deviceMiddleware } from "./middleware/device.middleware.js";
+import { errorMiddleware } from "./middleware/error.middleware.js";
+import { AttachHandlers } from "./middleware/handlers.js";
+import { notFoundMiddleware } from "./middleware/not-found.middleware.js";
+import "./workers/worker-loader.js";
+import { config } from "./config/index.js";
 
 export const createApp: () => Express = () => {
-  const app = express()
-  app.use(cookieParser())
-  app.use(cors({ origin: config.frontendBaseUrl, credentials: true }))
-  app.use(AttachHandlers)
-  app.use(express.json())
+  const app = express();
+  app.use(cookieParser());
+  app.use(cors({ origin: config.frontendBaseUrl, credentials: true }));
+  app.use(AttachHandlers);
+  app.use(express.json());
   app.use(
     fileUpload({
       limits: { fileSize: MAX_SIMPLE_FILES_SIZE },
-      abortOnLimit: true
-    })
-  )
-  app.use(deviceMiddleware)
+      abortOnLimit: true,
+    }),
+  );
+  app.use(deviceMiddleware);
 
-  app.use(express.urlencoded({ extended: true }))
+  app.use(express.urlencoded({ extended: true }));
 
   app.get("/", (_req, res) => {
-    res.send("OK")
-  })
+    res.send("OK");
+  });
 
-  app.use("/api/v1", v1Router)
+  app.use("/api/v1", v1Router);
 
-  app.use(notFoundMiddleware)
-  app.use(errorMiddleware)
+  app.use(notFoundMiddleware);
+  app.use(errorMiddleware);
 
-  return app
-}
+  return app;
+};

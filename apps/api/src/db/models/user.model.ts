@@ -1,6 +1,6 @@
-import bcrypt from "bcrypt"
-import mongoose, { type InferRawDocType } from "mongoose"
-import { config } from "../../config/index.js"
+import bcrypt from "bcrypt";
+import mongoose, { type InferRawDocType } from "mongoose";
+import { config } from "../../config/index.js";
 
 const schemaConfigObject = {
   name: { type: String, required: true },
@@ -11,35 +11,35 @@ const schemaConfigObject = {
     type: String,
     default: null,
     required: function (this: { provider?: string }) {
-      return !this.provider
-    }
+      return !this.provider;
+    },
   },
   provider: {
     type: String,
     default: null,
     required: function (this: { password?: string }) {
-      return !this.password
-    }
+      return !this.password;
+    },
   },
   providerUserId: { type: String, required: false, default: null },
-  subscription: { type: Object, required: true }
-} as const
+  subscription: { type: Object, required: true },
+} as const;
 
-const userSchema = new mongoose.Schema(schemaConfigObject, { timestamps: true })
+const userSchema = new mongoose.Schema(schemaConfigObject, { timestamps: true });
 
-type RawUserModelType = InferRawDocType<typeof schemaConfigObject>
+type RawUserModelType = InferRawDocType<typeof schemaConfigObject>;
 export type UserModelType = Omit<RawUserModelType, "profileImage"> & {
-  profileImage: string | null
-}
+  profileImage: string | null;
+};
 
 userSchema.pre("save", async function () {
   if (this.isModified("password") && this.password) {
-    this.password = await bcrypt.hash(this.password, config.bcryptRounds)
+    this.password = await bcrypt.hash(this.password, config.bcryptRounds);
   }
-})
+});
 
 const UserModel =
-  (mongoose.models["User"] as mongoose.Model<UserModelType>) ??
-  mongoose.model<UserModelType>("User", userSchema)
+  (mongoose.models.User as mongoose.Model<UserModelType>) ??
+  mongoose.model<UserModelType>("User", userSchema);
 
-export default UserModel
+export default UserModel;

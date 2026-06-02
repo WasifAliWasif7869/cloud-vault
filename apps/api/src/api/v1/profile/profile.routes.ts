@@ -1,14 +1,10 @@
-import { Router } from "express"
-import { validateSchema } from "../../../middleware/validator.js"
-import {
-  getUserInfo,
-  logoutUser,
-  updateUserProfile
-} from "./profile.controller.js"
-import { profileSchema } from "./profile.schema.js"
+import { Router } from "express";
+import { validateSchema } from "../../../middleware/validator.js";
+import { getUserInfo, logoutUser, updateUserProfile } from "./profile.controller.js";
+import { profileSchema } from "./profile.schema.js";
 
-export const profileRouter: Router = Router()
+export const profileRouter: Router = Router();
 
-profileRouter.get("/info", getUserInfo)
-profileRouter.patch("/info", validateSchema(profileSchema), updateUserProfile)
-profileRouter.post("/logout", logoutUser)
+profileRouter.get("/info", getUserInfo);
+profileRouter.patch("/info", validateSchema(profileSchema), updateUserProfile);
+profileRouter.post("/logout", logoutUser);

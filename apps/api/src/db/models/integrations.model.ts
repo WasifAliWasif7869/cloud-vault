@@ -1,41 +1,46 @@
-import type { InferRawDocType } from "mongoose"
-import mongoose from "mongoose"
-import { getIntegrationIds } from "../../config/integrations.js"
+import mongoose from "mongoose";
+import { getIntegrationIds } from "../../config/integrations.js";
 
-const GOOGLE_DRIVE_SCHEMA = {
-  credentials: {
+const googleDriveSchema = new mongoose.Schema({
+  details: {
     accessToken: { type: String, required: false, default: "" },
     refreshToken: { type: String, required: false, default: "" },
-    token_expires_in: { type: String, required: false, default: "" }
-  }
-}
-
-const integrationIds = getIntegrationIds()
-const IntegrationsConfig = {
-  integrationId: {
-    type: String,
-    enum: integrationIds,
-    required: true
+    expiryDate: { type: Number, required: false, default: undefined },
+    driveRootFolderId: { type: String, required: true },
+    nextPageToken: { type: String, required: false, default: "" },
+    syncActive: { type: Boolean, required: false, default: false },
+    errorMessage: { type: String, required: false, default: null },
   },
-  userId: { type: mongoose.Types.ObjectId, required: true }
-} as const
+});
 
-export type IntegrationModelType = InferRawDocType<typeof IntegrationsConfig>
+export type GoogleDriveSchemaType = mongoose.InferSchemaType<typeof googleDriveSchema>;
+
+const integrationIds = getIntegrationIds();
+
+const integrationSchema = new mongoose.Schema(
+  {
+    integrationId: {
+      type: String,
+      enum: integrationIds,
+      required: true,
+    },
+    userId: { type: mongoose.Types.ObjectId, required: true },
+  },
+  {
+    discriminatorKey: "integrationId",
+  },
+);
+
+export type IntegrationSchemaType = mongoose.InferSchemaType<typeof integrationSchema>;
+
+type GoogleDriveModelType = GoogleDriveSchemaType & IntegrationSchemaType;
 
 const IntegrationModel =
-  (mongoose.models["Integration"] as mongoose.Model<IntegrationModelType>) ||
-  mongoose.model<IntegrationModelType>(
-    "Integration",
-    new mongoose.Schema(IntegrationsConfig, {
-      discriminatorKey: "integrationId"
-    })
-  )
+  (mongoose.models.Integration as mongoose.Model<IntegrationSchemaType>) ||
+  mongoose.model<IntegrationSchemaType>("Integration", integrationSchema);
 
 export const GoogleDriveModel =
-  IntegrationModel.discriminators?.GoogleDrive ||
-  IntegrationModel.discriminator(
-    "GoogleDrive",
-    new mongoose.Schema(GOOGLE_DRIVE_SCHEMA)
-  )
+  (IntegrationModel.discriminators?.GoogleDrive as mongoose.Model<GoogleDriveModelType>) ||
+  IntegrationModel.discriminator<GoogleDriveModelType>("GoogleDrive", googleDriveSchema);
 
-export default IntegrationModel
+export default IntegrationModel;

@@ -1,91 +1,91 @@
-import { OAuth2Client, type GenerateAuthUrlOpts } from "google-auth-library"
-import { config } from "../config/index.js"
+import { drive } from "@googleapis/drive";
+import type { Credentials, OAuth2ClientOptions } from "google-auth-library";
+import { google } from "googleapis";
+import { config } from "../config/index.js";
 
-const createOAuthClient = () =>
-  new OAuth2Client({
+const REDIRECT_URIS = {
+  auth: `${config.baseUrl}/api/v1/auth/google/callback`,
+  googleDrive: `${config.baseUrl}/api/v1/integrations/google-drive/callback`,
+} as const;
+
+export const getBaseOauthClient = (options?: OAuth2ClientOptions) => {
+  return new google.auth.OAuth2({
     clientId: config.google.clientId,
     clientSecret: config.google.clientSecret,
-    redirectUri: `${config.baseUrl}/api/v1/auth/google/callback`
-  })
-const createGoogleDriveClient = () =>
-  new OAuth2Client({
-    clientId: config.google.clientId,
-    clientSecret: config.google.clientSecret,
-    redirectUri: `${config.baseUrl}/api/v1/integrations/google-drive/callback`
-  })
+    ...options,
+  });
+};
 
-export const googleOAuthClient = createOAuthClient()
+const googleClient = getBaseOauthClient();
 
-const googleDriveClient = createGoogleDriveClient()
-
-export const createAuthenticatedClient = (
-  accessToken: string,
-  refreshToken?: string
-) => {
-  const client = createOAuthClient()
-  if (refreshToken !== undefined) {
-    client.setCredentials({
-      access_token: accessToken,
-      refresh_token: refreshToken
-    })
-  } else {
-    client.setCredentials({ access_token: accessToken })
-  }
-  return client
-}
-
-export const getRedirectUrl = (options?: GenerateAuthUrlOpts): string => {
-  return googleOAuthClient.generateAuthUrl({
+export const getRedirectUrl = (): string => {
+  return googleClient.generateAuthUrl({
     scope: ["openid", "email", "profile"],
     response_type: "code",
-    redirect_uri: `${config.baseUrl}/api/v1/auth/google/callback`,
-    ...options
-  })
-}
+    redirect_uri: REDIRECT_URIS.auth,
+  });
+};
 
 export const getGoogleDriveAuthUrl = () => {
-  return googleDriveClient.generateAuthUrl({
-    scope: [
-      "openid",
-      "email",
-      "profile",
-      "https://www.googleapis.com/auth/drive"
-    ],
+  return googleClient.generateAuthUrl({
+    scope: ["openid", "email", "profile", "https://www.googleapis.com/auth/drive"],
     response_type: "code",
     access_type: "offline",
-    prompt: "consent"
-  })
-}
+    prompt: "consent",
+    redirect_uri: REDIRECT_URIS.googleDrive,
+  });
+};
 
 export const getGoogleAuthTokens = async (code: string) => {
   try {
-    const { tokens } = await googleOAuthClient.getToken(code)
-    return tokens
+    const { tokens } = await googleClient.getToken({
+      code,
+      redirect_uri: REDIRECT_URIS.auth,
+    });
+    return tokens;
   } catch (err) {
-    console.error("Failed to get Google token", err)
-    return null
+    console.error("Failed to get Google token", err);
+    return null;
   }
-}
+};
+
+export const getUserDriveClient = ({
+  tokens,
+  onTokensRefresh,
+}: {
+  tokens: Credentials;
+  onTokensRefresh?: (tokens: Credentials) => void;
+}) => {
+  const localClient = getBaseOauthClient({
+    redirectUri: REDIRECT_URIS.googleDrive,
+    credentials: tokens,
+  });
+  localClient.on("tokens", (tokens) => onTokensRefresh?.(tokens));
+  return drive({ version: "v3", auth: localClient });
+};
 
 export const getGoogleDriveTokens = async (code: string) => {
   try {
-    const { tokens } = await googleDriveClient.getToken(code)
-    return tokens
+    const { tokens } = await googleClient.getToken({
+      code,
+      redirect_uri: REDIRECT_URIS.googleDrive,
+    });
+    return tokens;
   } catch (err) {
-    console.error("Failed to get Google Drive tokens", err)
-    return null
+    console.error("Failed to get Google Drive tokens", err);
+    return null;
   }
-}
+};
 
 export const verifyAndGetDetails = async (idToken: string) => {
   try {
-    const userDetails = await googleOAuthClient.verifyIdToken({
+    const userDetails = await googleClient.verifyIdToken({
       idToken,
-      audience: config.google.clientId
-    })
-    return userDetails
+      audience: config.google.clientId,
+    });
+    return userDetails;
   } catch (err) {
-    console.error("Failed to user details", err)
-    return null
+    console.error("Failed to user details", err);
+    return null;
   }
-}
+};

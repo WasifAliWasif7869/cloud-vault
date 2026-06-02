@@ -1,3 +1,3 @@
-import { Queue } from "bullmq"
+import { Queue } from "bullmq";
 
-export const bucketFileCleaner = new Queue("bucketFileCleaner")
+export const bucketFileCleaner = new Queue("bucketFileCleaner");

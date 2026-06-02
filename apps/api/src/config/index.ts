@@ -1,24 +1,24 @@
 const requireEnv = (key: string): string => {
-  const value = process.env[key]
-  if (!value) throw new Error(`Missing required environment variable: ${key}`)
-  return value
-}
+  const value = process.env[key];
+  if (!value) throw new Error(`Missing required environment variable: ${key}`);
+  return value;
+};
 
 export const config = {
-  port: process.env["PORT"] ?? "4000",
+  port: process.env.PORT ?? "4000",
   mongodbUri: requireEnv("MONGODB_URI"),
-  bcryptRounds: Number(process.env["BCRYPT_ROUNDS"] ?? "10"),
+  bcryptRounds: Number(process.env.BCRYPT_ROUNDS ?? "10"),
   redisHost: requireEnv("REDIS_HOST"),
   redisPort: Number(requireEnv("REDIS_PORT")),
   frontendBaseUrl: requireEnv("FRONTEND_BASE_URL"),
   baseUrl: requireEnv("BASE_URL"),
   google: {
     clientId: requireEnv("GOOGLE_CLIENT_ID"),
-    clientSecret: requireEnv("GOOGLE_CLIENT_SECRET")
+    clientSecret: requireEnv("GOOGLE_CLIENT_SECRET"),
   },
   cookieParserSecret: requireEnv("COOKIE_PARSER_SECRET"),
   r2AccessKeyId: requireEnv("CLOUDFLARE_R2_ACCESS_KEY_ID"),
   r2SecretAccessKey: requireEnv("CLOUDFLARE_R2_SECRET_ACCESS_KEY"),
   r2Endpoint: requireEnv("CLOUDFLARE_R2_ENDPOINT"),
-  r2BucketName: requireEnv("CLOUDFLARE_R2_BUCKET_NAME")
-} as const
+  r2BucketName: requireEnv("CLOUDFLARE_R2_BUCKET_NAME"),
+} as const;
