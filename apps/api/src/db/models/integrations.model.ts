@@ -10,6 +10,16 @@ const googleDriveSchema = new mongoose.Schema({
     startPageToken: { type: String, required: false, default: "" },
     syncActive: { type: Boolean, required: false, default: false },
     errorMessage: { type: String, required: false, default: null },
+    webhook: {
+      type: {
+        id: { type: String, required: false },
+        resourceId: { type: String, required: false },
+        expiration: { type: Number, required: false },
+        token: { type: String, required: false },
+      },
+      required: false,
+      default: undefined,
+    },
   },
 });
 

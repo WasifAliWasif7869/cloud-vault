@@ -17,6 +17,7 @@ import IntegrationModel, {
 import { AppError } from "../../../lib/app-error.js";
 import { generateUUID, isGoogleDriveFolder, tryFn } from "../../../lib/global-functions.js";
 import { getGoogleDriveAuthUrl, getGoogleDriveTokens, getUserDriveClient } from "../../../lib/google-auth.js";
+import { signWebhookToken } from "../../../lib/jwt.js";
 import { driveFullSycQueue } from "../../../queues/drive-full-sync.js";
 import type { DeleteIntegrationValues } from "./integrations.schema.js";
 
@@ -155,7 +156,7 @@ const invalidateDriveAuth = async (integration: GoogleDriveIntegration) => {
 };
 
 /** Pages through every owned Drive file and mirrors it into the documents collection. */
-const mirrorDriveFiles = async (drive: DriveClient, integration: GoogleDriveIntegration, userId: string) => {
+const mirrorDriveFiles = async (drive: DriveClient, integration: GoogleDriveIntegration) => {
   let nextPageToken = "";
   do {
     const [error] = await tryFn(async () => {
@@ -167,7 +168,7 @@ const mirrorDriveFiles = async (drive: DriveClient, integration: GoogleDriveInte
           "nextPageToken, files(id, name, fileExtension, mimeType, parents, thumbnailLink, webViewLink, size, starred, trashed, trashedTime)",
       });
 
-      const operations = data.files?.map((file) => toDocumentInsertOp(userId, file)) ?? [];
+      const operations = data.files?.map((file) => toDocumentInsertOp(integration.userId.toString(), file)) ?? [];
       if (operations.length) {
         await DocumentsModel.bulkWrite(operations);
       }
@@ -185,24 +186,32 @@ const mirrorDriveFiles = async (drive: DriveClient, integration: GoogleDriveInte
   } while (nextPageToken);
 };
 
-/** Registers a Drive change-notification channel and stores the start page token. */
+/** Registers a Drive change-notification channel and stores the start page token + channel metadata. */
 const registerDriveChangeWatch = async (drive: DriveClient, integration: GoogleDriveIntegration, userId: string) => {
   const res = await drive.changes.getStartPageToken();
   const pageToken = res.data.startPageToken as string;
   integration.details!.startPageToken = pageToken;
-  await integration.save();
 
   const channelId = `drive-webhook-${userId}---${generateUUID()}`;
+  const token = signWebhookToken({ userId });
   const webRes = await drive.changes.watch({
     pageToken,
     requestBody: {
       id: channelId,
       address: `https://71crn69p-4000.inc1.devtunnels.ms/api/v1/webhooks/google-drive?${userId}`,
       type: "web_hook",
+      token,
       expiration: (Date.now() + WEB_HOOK_EXPIRY_TIME).toString(),
     },
   });
-  console.log(webRes.data);
+
+  integration.details!.webhook = {
+    id: webRes.data.id ?? null,
+    resourceId: webRes.data.resourceId ?? null,
+    expiration: webRes.data.expiration ? Number(webRes.data.expiration) : null,
+    token,
+  };
+  await integration.save();
 };
 
 /**
@@ -218,7 +227,7 @@ export const runGoogleDriveFullSync = async (userId: string) => {
   }
 
   const drive = createDriveClientForIntegration(integration);
-  await mirrorDriveFiles(drive, integration, userId);
+  await mirrorDriveFiles(drive, integration);
 
   const [watchError] = await tryFn(() => registerDriveChangeWatch(drive, integration, userId));
   if (watchError) throw watchError;

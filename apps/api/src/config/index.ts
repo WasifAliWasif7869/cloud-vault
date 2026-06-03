@@ -17,6 +17,7 @@ export const config = {
     clientSecret: requireEnv("GOOGLE_CLIENT_SECRET"),
   },
   cookieParserSecret: requireEnv("COOKIE_PARSER_SECRET"),
+  jwtSecret: requireEnv("JWT_SECRET"),
   r2AccessKeyId: requireEnv("CLOUDFLARE_R2_ACCESS_KEY_ID"),
   r2SecretAccessKey: requireEnv("CLOUDFLARE_R2_SECRET_ACCESS_KEY"),
   r2Endpoint: requireEnv("CLOUDFLARE_R2_ENDPOINT"),
