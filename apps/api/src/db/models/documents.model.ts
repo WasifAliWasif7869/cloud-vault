@@ -30,7 +30,7 @@ const documentsConfig = {
 export type DocumentsModelType = InferRawDocType<typeof documentsConfig>;
 
 const DocumentSchema = new mongoose.Schema(documentsConfig, { timestamps: true });
-DocumentSchema.index({ userId: 1, documentId: 1 });
+DocumentSchema.index({ userId: 1, documentId: 1 }, { unique: true });
 
 const DocumentsModel =
   (mongoose.models.Documents as mongoose.Model<DocumentsModelType>) ||
