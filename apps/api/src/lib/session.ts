@@ -5,11 +5,7 @@ import { config } from "../config/index.js";
 import { createRedisSession } from "../redis/auth-session.js";
 export const generateSessionId = (userId: string) => {
   const randomBytes = crypto.randomBytes(8);
-  return crypto
-    .createHmac("sha-256", config.cookieParserSecret)
-    .update(userId)
-    .update(randomBytes)
-    .digest("hex");
+  return crypto.createHmac("sha-256", config.cookieParserSecret).update(userId).update(randomBytes).digest("hex");
 };
 
 export const generateOTP = (length: number = OTP_LENGTH) => {
@@ -20,11 +16,7 @@ export const generateOTP = (length: number = OTP_LENGTH) => {
   return otp;
 };
 
-export const establishUserSession = async (
-  user: SessionType["user"],
-  req: Request,
-  res: Response,
-) => {
+export const establishUserSession = async (user: SessionType["user"], req: Request, res: Response) => {
   const sessionId = generateSessionId(user._id.toString() || "");
   const plainUser = { ...user };
   delete plainUser.password;
@@ -37,7 +29,7 @@ export const establishUserSession = async (
 
   res.cookie(SESSION_ID_COOKIE_KEY, sessionId, {
     httpOnly: true,
-    sameSite: "strict",
+    sameSite: "lax",
     maxAge: SESSION_EXPIRY_TIME,
   });
 };

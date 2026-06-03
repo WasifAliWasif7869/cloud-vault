@@ -1,11 +1,12 @@
 import { UnrecoverableError, Worker } from "bullmq";
 import { gaxios } from "google-auth-library";
 import mongoose, { type AnyBulkWriteOperation } from "mongoose";
+import { WEB_HOOK_EXPIRY_TIME } from "../config/constants.js";
 import { config } from "../config/index.js";
 import type { DocumentsModelType } from "../db/models/documents.model.js";
 import DocumentsModel from "../db/models/documents.model.js";
 import { GoogleDriveModel, type GoogleDriveSchemaType } from "../db/models/integrations.model.js";
-import { isGoogleDriveFolder, tryFn } from "../lib/global-functions.js";
+import { generateUUID, isGoogleDriveFolder, tryFn } from "../lib/global-functions.js";
 import { getUserDriveClient } from "../lib/google-auth.js";
 
 const driveFullSycWorker = new Worker<{ userId: string }>(
@@ -88,7 +89,7 @@ const driveFullSycWorker = new Worker<{ userId: string }>(
             errorMessage: "Auth is Invalid. Please reauthenticate",
           };
           await GoogleDriveModel.findByIdAndUpdate(IntegrationDetails.id, {
-            $unset: { details: defaultDetails },
+            $set: { details: defaultDetails },
           });
           throw new UnrecoverableError("Drive Token revoked/expired or doesn't have required permissions.");
         }
@@ -96,17 +97,34 @@ const driveFullSycWorker = new Worker<{ userId: string }>(
       }
       if (error) throw error;
     } while (nextPageToken);
+
     const [pageTokenError] = await tryFn(async () => {
-      const startPageToken = await drive.changes.getStartPageToken();
-      const token = startPageToken.data.startPageToken;
-      details.startPageToken = token;
+      const res = await drive.changes.getStartPageToken();
+      const pageToken = res.data.startPageToken as string;
+      details.startPageToken = pageToken;
       await IntegrationDetails.save();
+      const channelId = `drive-webhook-${userId}---${generateUUID()}`;
+      const webRes = await drive.changes.watch({
+        pageToken,
+        requestBody: {
+          id: channelId,
+          address: `https://71crn69p-4000.inc1.devtunnels.ms/api/v1/webhooks/google-drive?${userId}`,
+          type: "web_hook",
+          expiration: (Date.now() + WEB_HOOK_EXPIRY_TIME).toString(),
+        },
+      });
+      console.log(webRes.data);
     });
     if (pageTokenError) throw pageTokenError;
   },
   {
     connection: { host: config.redisHost, port: config.redisPort },
-    settings: {},
+    settings: {
+      backoffStrategy: (attemptsMade, _job, error) => {
+        console.log(attemptsMade, error);
+        return 10;
+      },
+    },
   },
 );
 
@@ -115,5 +133,5 @@ driveFullSycWorker.on("completed", () => {
 });
 
 driveFullSycWorker.on("failed", (_job, error) => {
-  console.dir(error);
+  console.error(error);
 });

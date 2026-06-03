@@ -13,14 +13,6 @@ export const integrationsRouter: Router = Router();
 integrationsRouter.get("/list-user-integrations", listUserIntegrations);
 integrationsRouter.get("/google-drive/callback", googleDriveCallback);
 
-integrationsRouter.post(
-  "/generate-auth-url",
-  validateSchema(GenerateAuthUrlSchema),
-  generateAuthUrl,
-);
+integrationsRouter.post("/generate-auth-url", validateSchema(GenerateAuthUrlSchema), generateAuthUrl);
 
-integrationsRouter.delete(
-  "/delete-integration",
-  validateSchema(DeleteIntegrationSchema),
-  deleteIntegration,
-);
+integrationsRouter.delete("/delete-integration", validateSchema(DeleteIntegrationSchema), deleteIntegration);

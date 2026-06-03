@@ -6,11 +6,7 @@ import {
   INTEGRATION_STATUES,
 } from "../../../config/integrations.js";
 import IntegrationModel, { GoogleDriveModel } from "../../../db/models/integrations.model.js";
-import {
-  getGoogleDriveAuthUrl,
-  getGoogleDriveTokens,
-  getUserDriveClient,
-} from "../../../lib/google-auth.js";
+import { getGoogleDriveAuthUrl, getGoogleDriveTokens, getUserDriveClient } from "../../../lib/google-auth.js";
 import { driveFullSycQueue } from "../../../queues/drive-full-sync.js";
 import type { DeleteIntegrationValues } from "./integrations.schema.js";
 
@@ -29,9 +25,7 @@ export const listUserIntegrations = async (req: Request, res: Response) => {
 
   const currentUserStatuses = allIntegrations.map((i) => ({
     ...i,
-    status: currentlyActiveIntegrations.some(
-      (activeIntegration) => activeIntegration.integrationId === i.integrationId,
-    )
+    status: currentlyActiveIntegrations.some((activeIntegration) => activeIntegration.integrationId === i.integrationId)
       ? INTEGRATION_STATUES.CONNECTED
       : INTEGRATION_STATUES.FUNCTIONAL,
   }));

@@ -17,6 +17,7 @@ export const createApp: () => Express = () => {
   app.use(cors({ origin: config.frontendBaseUrl, credentials: true }));
   app.use(AttachHandlers);
   app.use(express.json());
+  app.set("trust proxy", true);
   app.use(
     fileUpload({
       limits: { fileSize: MAX_SIMPLE_FILES_SIZE },
