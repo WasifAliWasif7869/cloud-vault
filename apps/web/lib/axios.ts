@@ -19,3 +19,8 @@ export const patch = async <Response, PayloadStructure = unknown>(
   data?: PayloadStructure,
   options?: AxiosRequestConfig,
 ) => axiosApi.patch<Response>(url, data, { ...options });
+
+export const del = async <Response>(
+  url: string,
+  options?: AxiosRequestConfig,
+) => axiosApi.delete<Response>(url, { ...options });

@@ -2,7 +2,7 @@
 import { Button } from "@/components/ui/button";
 import { useGetProfile } from "@/hooks/use-get-profile";
 import { ROUTES } from "@/lib/routes";
-import { Plug, Upload } from "lucide-react";
+import { Plug } from "lucide-react";
 import NextLink from "next/link";
 
 export default function Overview() {
@@ -25,10 +25,6 @@ export default function Overview() {
           >
             <Plug />
             Integrations
-          </Button>
-          <Button variant="brand">
-            <Upload />
-            Upload file
           </Button>
         </div>
       </div>
