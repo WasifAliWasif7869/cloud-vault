@@ -26,5 +26,3 @@ export const PLANS = {
     usage: 0,
   },
 } as const;
-
-export type PlanId = (typeof PLANS)[keyof typeof PLANS]["id"];

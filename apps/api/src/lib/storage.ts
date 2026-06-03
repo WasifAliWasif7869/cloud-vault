@@ -1,9 +1,4 @@
-import {
-  DeleteObjectCommand,
-  GetObjectCommand,
-  PutObjectCommand,
-  S3Client,
-} from "@aws-sdk/client-s3";
+import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import type { UploadedFile } from "express-fileupload";
 import { config } from "../config/index.js";
@@ -19,10 +14,7 @@ export const s3Client = new S3Client({
     secretAccessKey: config.r2SecretAccessKey,
   },
 });
-export const uploadFileToBucket = async (
-  file: UploadedFile,
-  path: (typeof BUCKET_PATHS)[number] = "profile_pics",
-) => {
+export const uploadFileToBucket = async (file: UploadedFile, path: (typeof BUCKET_PATHS)[number] = "profile_pics") => {
   const key = `${path}/${generateUUID()}-${file.name}`;
   const putObject = new PutObjectCommand({
     Bucket: config.r2BucketName,

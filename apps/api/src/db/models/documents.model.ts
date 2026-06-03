@@ -29,11 +29,11 @@ const documentsConfig = {
 
 export type DocumentsModelType = InferRawDocType<typeof documentsConfig>;
 
+const DocumentSchema = new mongoose.Schema(documentsConfig, { timestamps: true });
+DocumentSchema.index({ userId: 1, documentId: 1 });
+
 const DocumentsModel =
   (mongoose.models.Documents as mongoose.Model<DocumentsModelType>) ||
-  mongoose.model<DocumentsModelType>(
-    "Documents",
-    new mongoose.Schema(documentsConfig, { timestamps: true }),
-  );
+  mongoose.model<DocumentsModelType>("Documents", DocumentSchema);
 
 export default DocumentsModel;

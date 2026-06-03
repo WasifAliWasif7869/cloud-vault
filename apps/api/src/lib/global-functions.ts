@@ -1,8 +1,6 @@
 import crypto from "node:crypto";
 
-export const tryFn = async <T>(
-  callback: () => Promise<T>,
-): Promise<[Error, null] | [null, Awaited<T>]> => {
+export const tryFn = async <T>(callback: () => Promise<T>): Promise<[Error, null] | [null, Awaited<T>]> => {
   try {
     const result = await callback();
     return [null, result];

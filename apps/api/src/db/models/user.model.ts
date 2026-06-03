@@ -39,7 +39,6 @@ userSchema.pre("save", async function () {
 });
 
 const UserModel =
-  (mongoose.models.User as mongoose.Model<UserModelType>) ??
-  mongoose.model<UserModelType>("User", userSchema);
+  (mongoose.models.User as mongoose.Model<UserModelType>) ?? mongoose.model<UserModelType>("User", userSchema);
 
 export default UserModel;

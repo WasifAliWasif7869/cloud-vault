@@ -5,11 +5,7 @@ import { redisClient } from "./index.js";
 
 const generateSessionKey = (sessionId: string) => `user:session:${sessionId}`;
 const generateUserSessionsKey = (userId: string) => `user:sessions:${userId}`;
-export const createRedisSession = async ({
-  sessionId,
-  user,
-  deviceDetails,
-}: Omit<SessionType, "geo">) => {
+export const createRedisSession = async ({ sessionId, user, deviceDetails }: Omit<SessionType, "geo">) => {
   const key = generateSessionKey(sessionId);
   const userSessionsKey = generateUserSessionsKey(user._id.toString());
   const geo = await getGeoLocation(deviceDetails.ip);
@@ -26,21 +22,11 @@ export const createRedisSession = async ({
   if (err) console.error(err);
 };
 
-export const revokeRedisSession = async ({
-  sessionId,
-  userId,
-}: {
-  sessionId: string;
-  userId: string;
-}) => {
+export const revokeRedisSession = async ({ sessionId, userId }: { sessionId: string; userId: string }) => {
   const key = generateSessionKey(sessionId);
   const userSessionsKey = generateUserSessionsKey(userId);
   const [error, result] = await tryFn(async () => {
-    return await redisClient
-      .multi()
-      .del(key)
-      .sRem(userSessionsKey, generateSessionKey(sessionId))
-      .exec();
+    return await redisClient.multi().del(key).sRem(userSessionsKey, generateSessionKey(sessionId)).exec();
   });
   if (error) console.error(error);
   return result;

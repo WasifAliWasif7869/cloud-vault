@@ -1,0 +1,223 @@
+import type { drive_v3 } from "@googleapis/drive";
+import { UnrecoverableError } from "bullmq";
+import { gaxios } from "google-auth-library";
+import mongoose, { type AnyBulkWriteOperation } from "mongoose";
+import { WEB_HOOK_EXPIRY_TIME } from "../../../config/constants.js";
+import {
+  getAllIntegrationsList,
+  type getAuthIntegrationIds,
+  INTEGRATION_STATUES,
+} from "../../../config/integrations.js";
+import type { DocumentsModelType } from "../../../db/models/documents.model.js";
+import DocumentsModel from "../../../db/models/documents.model.js";
+import IntegrationModel, {
+  GoogleDriveModel,
+  type GoogleDriveSchemaType,
+} from "../../../db/models/integrations.model.js";
+import { AppError } from "../../../lib/app-error.js";
+import { generateUUID, isGoogleDriveFolder, tryFn } from "../../../lib/global-functions.js";
+import { getGoogleDriveAuthUrl, getGoogleDriveTokens, getUserDriveClient } from "../../../lib/google-auth.js";
+import { driveFullSycQueue } from "../../../queues/drive-full-sync.js";
+import type { DeleteIntegrationValues } from "./integrations.schema.js";
+
+type GoogleDriveIntegration = InstanceType<typeof GoogleDriveModel>;
+type DriveClient = ReturnType<typeof getUserDriveClient>;
+
+export const listIntegrationsForUser = async (userId: string) => {
+  const currentlyActiveIntegrations = await IntegrationModel.find({
+    userId: userId,
+  });
+  const allIntegrations = getAllIntegrationsList();
+  if (!currentlyActiveIntegrations.length) {
+    return allIntegrations;
+  }
+
+  return allIntegrations.map((i) => ({
+    ...i,
+    status: currentlyActiveIntegrations.some((activeIntegration) => activeIntegration.integrationId === i.integrationId)
+      ? INTEGRATION_STATUES.CONNECTED
+      : INTEGRATION_STATUES.FUNCTIONAL,
+  }));
+};
+
+export const deleteUserIntegration = async (
+  userId: string,
+  integrationId: DeleteIntegrationValues["integrationId"],
+) => {
+  await GoogleDriveModel.findOneAndDelete({ integrationId, userId });
+};
+
+export const generateIntegrationAuthUrl = (integrationId: ReturnType<typeof getAuthIntegrationIds>[number]) => {
+  if (integrationId === "GoogleDrive") {
+    return getGoogleDriveAuthUrl();
+  }
+
+  throw AppError.internal();
+};
+
+/**
+ * Completes the Google Drive OAuth flow: exchanges the code, resolves the
+ * drive root folder, persists the integration, and kicks off the full sync.
+ */
+export const connectGoogleDrive = async (userId: string, code?: string) => {
+  if (!code) {
+    throw AppError.badRequest("Invalid Code");
+  }
+  const tokens = await getGoogleDriveTokens(code);
+  if (!tokens) {
+    throw AppError.badRequest("Invalid Code");
+  }
+  const driveClient = getUserDriveClient({ tokens });
+  const driveResponse = await driveClient.files.get({
+    fileId: "root",
+  });
+  const driveRootFolderId = driveResponse.data.id;
+
+  if (!driveRootFolderId) {
+    throw AppError.badRequest("Drive Root folder id not found");
+  }
+  await GoogleDriveModel.create({
+    integrationId: "GoogleDrive",
+    userId,
+    details: {
+      accessToken: tokens.access_token!,
+      refreshToken: tokens.refresh_token!,
+      driveRootFolderId,
+      expiryDate: tokens.expiry_date!,
+      syncActive: true,
+    },
+  });
+  await driveFullSycQueue.add("fullSyncQueue", { userId });
+};
+
+/** Maps a Google Drive file into a Mongo bulk insert op for the documents collection. */
+const toDocumentInsertOp = (userId: string, file: drive_v3.Schema$File): AnyBulkWriteOperation<DocumentsModelType> => ({
+  updateOne: {
+    filter: { userId, documentId: file.id },
+    update: {
+      userId: new mongoose.Types.ObjectId(userId),
+      documentId: file.id,
+      name: file.name,
+      fileExtension: file.fileExtension ?? null,
+      trashed: file.trashed ?? null,
+      starred: file.starred ?? null,
+      size: Number(file.size || 0),
+      originViewLink: file.webViewLink,
+      mimeType: file.mimeType,
+      type: isGoogleDriveFolder(file.mimeType || "") ? "folder" : "file",
+      parentId: file.parents?.[0] ?? null,
+      source: "GoogleDrive",
+      thumbnail: file.thumbnailLink ?? null,
+    },
+    upsert: true,
+  },
+});
+
+/** Builds an authenticated Drive client that persists refreshed tokens back to the integration. */
+const createDriveClientForIntegration = (integration: GoogleDriveIntegration): DriveClient => {
+  const details = integration.details!;
+  return getUserDriveClient({
+    tokens: {
+      access_token: details.accessToken,
+      refresh_token: details.refreshToken,
+      expiry_date: details.expiryDate,
+    },
+    onTokensRefresh: async (newTokens) => {
+      await GoogleDriveModel.findByIdAndUpdate(integration.id, {
+        $set: {
+          "details.accessToken": newTokens.access_token,
+          "details.refreshToken": newTokens.refresh_token,
+          "details.expiryDate": newTokens.expiry_date,
+        },
+      });
+    },
+  });
+};
+
+/**
+ * Clears the stored credentials when Drive reports the auth is no longer valid,
+ * so the user is prompted to reauthenticate on their next attempt.
+ */
+const invalidateDriveAuth = async (integration: GoogleDriveIntegration) => {
+  const details = integration.details!;
+  const revokedDetails: GoogleDriveSchemaType["details"] = {
+    accessToken: null,
+    driveRootFolderId: details.driveRootFolderId,
+    expiryDate: null,
+    refreshToken: null,
+    startPageToken: details.startPageToken ?? null,
+    syncActive: false,
+    errorMessage: "Auth is Invalid. Please reauthenticate",
+  };
+  await GoogleDriveModel.findByIdAndUpdate(integration.id, { $set: { details: revokedDetails } });
+};
+
+/** Pages through every owned Drive file and mirrors it into the documents collection. */
+const mirrorDriveFiles = async (drive: DriveClient, integration: GoogleDriveIntegration, userId: string) => {
+  let nextPageToken = "";
+  do {
+    const [error] = await tryFn(async () => {
+      const { data } = await drive.files.list({
+        pageToken: nextPageToken,
+        q: "'me' in owners",
+        spaces: "drive",
+        fields:
+          "nextPageToken, files(id, name, fileExtension, mimeType, parents, thumbnailLink, webViewLink, size, starred, trashed, trashedTime)",
+      });
+
+      const operations = data.files?.map((file) => toDocumentInsertOp(userId, file)) ?? [];
+      if (operations.length) {
+        await DocumentsModel.bulkWrite(operations);
+      }
+      nextPageToken = data?.nextPageToken || "";
+    });
+
+    if (error instanceof gaxios.GaxiosError) {
+      if (error.code === "invalid_grant" || error.status === 401 || error.status === 403) {
+        await invalidateDriveAuth(integration);
+        throw new UnrecoverableError("Drive Token revoked/expired or doesn't have required permissions.");
+      }
+      console.log(error.status, error.response?.status);
+    }
+    if (error) throw error;
+  } while (nextPageToken);
+};
+
+/** Registers a Drive change-notification channel and stores the start page token. */
+const registerDriveChangeWatch = async (drive: DriveClient, integration: GoogleDriveIntegration, userId: string) => {
+  const res = await drive.changes.getStartPageToken();
+  const pageToken = res.data.startPageToken as string;
+  integration.details!.startPageToken = pageToken;
+  await integration.save();
+
+  const channelId = `drive-webhook-${userId}---${generateUUID()}`;
+  const webRes = await drive.changes.watch({
+    pageToken,
+    requestBody: {
+      id: channelId,
+      address: `https://71crn69p-4000.inc1.devtunnels.ms/api/v1/webhooks/google-drive?${userId}`,
+      type: "web_hook",
+      expiration: (Date.now() + WEB_HOOK_EXPIRY_TIME).toString(),
+    },
+  });
+  console.log(webRes.data);
+};
+
+/**
+ * Runs a full Google Drive sync for a user: mirrors all owned files into the
+ * documents collection, then registers a change-notification watch channel.
+ * Invoked by the `driveFullSync` worker.
+ */
+export const runGoogleDriveFullSync = async (userId: string) => {
+  const integration = await GoogleDriveModel.findOne({ userId, integrationId: "GoogleDrive" });
+  if (!integration) {
+    console.error("Integration details not found");
+    return;
+  }
+
+  const drive = createDriveClientForIntegration(integration);
+  await mirrorDriveFiles(drive, integration, userId);
+
+  const [watchError] = await tryFn(() => registerDriveChangeWatch(drive, integration, userId));
+  if (watchError) throw watchError;
+};

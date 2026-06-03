@@ -26,10 +26,7 @@ export const signInSchema = z.object({
 });
 
 export const signUpSchema = signInSchema.extend({
-  name: z
-    .string()
-    .min(2, "Name must be at least 2 characters")
-    .max(50, "Name must be at most 50 characters"),
+  name: z.string().min(2, "Name must be at least 2 characters").max(50, "Name must be at most 50 characters"),
   otp: z
     .string()
     .min(OTP_LENGTH, `OTP must be of ${OTP_LENGTH} numbers`)

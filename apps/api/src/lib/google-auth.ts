@@ -8,7 +8,7 @@ const REDIRECT_URIS = {
   googleDrive: `${config.baseUrl}/api/v1/integrations/google-drive/callback`,
 } as const;
 
-export const getBaseOauthClient = (options?: OAuth2ClientOptions) => {
+const getBaseOauthClient = (options?: OAuth2ClientOptions) => {
   return new google.auth.OAuth2({
     clientId: config.google.clientId,
     clientSecret: config.google.clientSecret,

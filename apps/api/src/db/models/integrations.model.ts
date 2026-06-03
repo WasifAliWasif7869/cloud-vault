@@ -31,7 +31,7 @@ const integrationSchema = new mongoose.Schema(
   },
 );
 
-export type IntegrationSchemaType = mongoose.InferSchemaType<typeof integrationSchema>;
+type IntegrationSchemaType = mongoose.InferSchemaType<typeof integrationSchema>;
 
 type GoogleDriveModelType = GoogleDriveSchemaType & IntegrationSchemaType;
 
