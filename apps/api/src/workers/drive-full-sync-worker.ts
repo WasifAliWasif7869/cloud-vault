@@ -1,21 +1,13 @@
 import { Worker } from "bullmq";
 import { runGoogleDriveFullSync } from "../api/v1/integrations/integrations.service.js";
-import { config } from "../config/index.js";
+import { driveWorkerOptions } from "./drive-worker.utils.js";
 
 const driveFullSycWorker = new Worker<{ userId: string }>(
   "driveFullSync",
   async (job) => {
     await runGoogleDriveFullSync(job.data.userId);
   },
-  {
-    connection: { host: config.redisHost, port: config.redisPort },
-    settings: {
-      backoffStrategy: (attemptsMade, _job, error) => {
-        console.log(attemptsMade, error);
-        return 10;
-      },
-    },
-  },
+  driveWorkerOptions,
 );
 
 driveFullSycWorker.on("completed", () => {

@@ -18,6 +18,7 @@ export const config = {
   },
   cookieParserSecret: requireEnv("COOKIE_PARSER_SECRET"),
   jwtSecret: requireEnv("JWT_SECRET"),
+  webhookBaseUrl: process.env.WEBHOOK_BASE_URL || requireEnv("BASE_URL"),
   r2AccessKeyId: requireEnv("CLOUDFLARE_R2_ACCESS_KEY_ID"),
   r2SecretAccessKey: requireEnv("CLOUDFLARE_R2_SECRET_ACCESS_KEY"),
   r2Endpoint: requireEnv("CLOUDFLARE_R2_ENDPOINT"),

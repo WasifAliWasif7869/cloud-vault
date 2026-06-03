@@ -1,10 +1,11 @@
 import { Queue } from "bullmq";
-import { config } from "../config/index.js";
+import { defaultQueueConfig } from "./queue.config.js";
 
 export const driveFullSycQueue = new Queue("driveFullSync", {
+  ...defaultQueueConfig,
   defaultJobOptions: {
-    removeOnComplete: { count: 10 },
-    removeOnFail: { count: 10 },
+    ...defaultQueueConfig.defaultJobOptions,
+    attempts: 5,
+    backoff: { type: "custom" },
   },
-  connection: { host: config.redisHost, port: config.redisPort },
 });
