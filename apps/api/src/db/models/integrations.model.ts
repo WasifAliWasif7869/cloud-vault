@@ -7,7 +7,7 @@ const googleDriveSchema = new mongoose.Schema({
     refreshToken: { type: String, required: false, default: "" },
     expiryDate: { type: Number, required: false, default: undefined },
     driveRootFolderId: { type: String, required: true },
-    nextPageToken: { type: String, required: false, default: "" },
+    startPageToken: { type: String, required: false, default: "" },
     syncActive: { type: Boolean, required: false, default: false },
     errorMessage: { type: String, required: false, default: null },
   },

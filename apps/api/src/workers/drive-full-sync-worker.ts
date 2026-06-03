@@ -56,17 +56,17 @@ const driveFullSycWorker = new Worker<{ userId: string }>(
               insertOne: {
                 document: {
                   userId: new mongoose.Types.ObjectId(userId),
-                  documentId: file.id!,
-                  name: file.name!,
+                  documentId: file.id,
+                  name: file.name,
                   fileExtension: file.fileExtension ?? null,
                   trashed: file.trashed ?? null,
                   starred: file.starred ?? null,
-                  size: Number(file.size || 0)!,
-                  originViewLink: file.webViewLink!,
-                  mimeType: file.mimeType!,
-                  type: isGoogleDriveFolder(file.mimeType || "") ? "folder" : "file"!,
+                  size: Number(file.size || 0),
+                  originViewLink: file.webViewLink,
+                  mimeType: file.mimeType,
+                  type: isGoogleDriveFolder(file.mimeType || "") ? "folder" : "file",
                   parentId: file.parents?.[0] ?? null,
-                  source: "GoogleDrive"!,
+                  source: "GoogleDrive",
                   thumbnail: file.thumbnailLink ?? null,
                 },
               },
@@ -83,21 +83,26 @@ const driveFullSycWorker = new Worker<{ userId: string }>(
             driveRootFolderId: details.driveRootFolderId,
             expiryDate: null,
             refreshToken: null,
-            nextPageToken: details.nextPageToken ?? null,
+            startPageToken: details.startPageToken ?? null,
             syncActive: false,
             errorMessage: "Auth is Invalid. Please reauthenticate",
           };
           await GoogleDriveModel.findByIdAndUpdate(IntegrationDetails.id, {
             $unset: { details: defaultDetails },
           });
-          throw new UnrecoverableError(
-            "Drive Token revoked/expired or doesn't have required permissions.",
-          );
+          throw new UnrecoverableError("Drive Token revoked/expired or doesn't have required permissions.");
         }
         console.log(error.status, error.response?.status);
       }
-      throw error;
+      if (error) throw error;
     } while (nextPageToken);
+    const [pageTokenError] = await tryFn(async () => {
+      const startPageToken = await drive.changes.getStartPageToken();
+      const token = startPageToken.data.startPageToken;
+      details.startPageToken = token;
+      await IntegrationDetails.save();
+    });
+    if (pageTokenError) throw pageTokenError;
   },
   {
     connection: { host: config.redisHost, port: config.redisPort },
