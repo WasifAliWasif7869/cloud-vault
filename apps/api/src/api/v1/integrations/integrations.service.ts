@@ -4,17 +4,10 @@ import { gaxios } from "google-auth-library";
 import mongoose, { type AnyBulkWriteOperation } from "mongoose";
 import { WEB_HOOK_EXPIRY_TIME } from "../../../config/constants.js";
 import { config } from "../../../config/index.js";
-import {
-  getAllIntegrationsList,
-  type getAuthIntegrationIds,
-  INTEGRATION_STATUES,
-} from "../../../config/integrations.js";
+import type { getAuthIntegrationIds } from "../../../config/integrations.js";
 import type { DocumentsModelType } from "../../../db/models/documents.model.js";
 import DocumentsModel from "../../../db/models/documents.model.js";
-import IntegrationModel, {
-  GoogleDriveModel,
-  type GoogleDriveSchemaType,
-} from "../../../db/models/integrations.model.js";
+import { GoogleDriveModel, type GoogleDriveSchemaType } from "../../../db/models/integrations.model.js";
 import { AppError } from "../../../lib/app-error.js";
 import { generateUUID, isGoogleDriveFolder, tryFn } from "../../../lib/global-functions.js";
 import { getGoogleDriveAuthUrl, getGoogleDriveTokens, getUserDriveClient } from "../../../lib/google-auth.js";
@@ -26,20 +19,17 @@ type GoogleDriveIntegration = InstanceType<typeof GoogleDriveModel>;
 type DriveClient = ReturnType<typeof getUserDriveClient>;
 
 export const listIntegrationsForUser = async (userId: string) => {
-  const currentlyActiveIntegrations = await IntegrationModel.find({
-    userId: userId,
-  });
-  const allIntegrations = getAllIntegrationsList();
-  if (!currentlyActiveIntegrations.length) {
-    return allIntegrations;
-  }
+  const connected = await GoogleDriveModel.find({ userId });
 
-  return allIntegrations.map((i) => ({
-    ...i,
-    status: currentlyActiveIntegrations.some((activeIntegration) => activeIntegration.integrationId === i.integrationId)
-      ? INTEGRATION_STATUES.CONNECTED
-      : INTEGRATION_STATUES.FUNCTIONAL,
-  }));
+  const integrations: Record<string, object> = {};
+  for (const doc of connected) {
+    integrations[doc.integrationId] = {
+      syncActive: doc.details?.syncActive ?? false,
+      errorMessage: doc.details?.errorMessage ?? null,
+      lastSyncAt: doc.updatedAt ?? null,
+    };
+  }
+  return integrations;
 };
 
 export const deleteUserIntegration = async (
@@ -100,17 +90,20 @@ export const connectGoogleDrive = async (userId: string, code?: string) => {
   if (!driveRootFolderId) {
     throw AppError.badRequest("Drive Root folder id not found");
   }
-  await GoogleDriveModel.create({
-    integrationId: "GoogleDrive",
-    userId,
-    details: {
-      accessToken: tokens.access_token!,
-      refreshToken: tokens.refresh_token!,
-      driveRootFolderId,
-      expiryDate: tokens.expiry_date!,
-      syncActive: true,
+  await GoogleDriveModel.findOneAndUpdate(
+    { integrationId: "GoogleDrive", userId },
+    {
+      $set: {
+        "details.accessToken": tokens.access_token!,
+        "details.refreshToken": tokens.refresh_token!,
+        "details.driveRootFolderId": driveRootFolderId,
+        "details.expiryDate": tokens.expiry_date!,
+        "details.syncActive": true,
+        "details.errorMessage": null,
+      },
     },
-  });
+    { upsert: true },
+  );
   await driveFullSycQueue.add("fullSyncQueue", { userId });
 };
 
@@ -270,10 +263,9 @@ export const runGoogleDriveDeltaSync = async (userId: string) => {
 
   const pageToken = integration.details?.startPageToken;
   if (!pageToken) {
-    console.error("No startPageToken stored — full sync required");
+    await driveFullSycQueue.add("fullSyncQueue", { userId });
     return;
   }
-
   const drive = createDriveClientForIntegration(integration);
   let cursor = pageToken;
   let newStartPageToken: string | undefined;

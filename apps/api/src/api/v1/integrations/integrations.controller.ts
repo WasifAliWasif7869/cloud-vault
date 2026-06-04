@@ -12,10 +12,10 @@ import {
 
 export const listUserIntegrations = async (req: Request, res: Response) => {
   const userId = req.user._id.toString();
-  const result = await listIntegrationsForUser(userId);
+  const integrations = await listIntegrationsForUser(userId);
   return res.ok({
     message: "Integrations list fetched successfully",
-    result,
+    integrations,
   });
 };
 

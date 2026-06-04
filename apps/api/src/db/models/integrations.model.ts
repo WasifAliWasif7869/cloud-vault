@@ -37,6 +37,7 @@ const integrationSchema = new mongoose.Schema(
   },
   {
     discriminatorKey: "integrationId",
+    timestamps: true,
   },
 );
 
@@ -48,6 +49,7 @@ const IntegrationModel =
   (mongoose.models.Integration as mongoose.Model<IntegrationSchemaType>) ||
   mongoose.model<IntegrationSchemaType>("Integration", integrationSchema);
 
+integrationSchema.index({ userId: 1, integrationId: 1 });
 export const GoogleDriveModel =
   (IntegrationModel.discriminators?.GoogleDrive as mongoose.Model<GoogleDriveModelType>) ||
   IntegrationModel.discriminator<GoogleDriveModelType>("GoogleDrive", googleDriveSchema);
