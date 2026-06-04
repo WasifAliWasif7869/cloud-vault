@@ -5,6 +5,7 @@ import type { DeleteIntegrationValues } from "./integrations.schema.js";
 import {
   connectGoogleDrive,
   deleteUserIntegration,
+  forceSyncDriveForUser,
   generateIntegrationAuthUrl,
   listIntegrationsForUser,
 } from "./integrations.service.js";
@@ -39,4 +40,10 @@ export const googleDriveCallback = async (req: Request, res: Response) => {
   const userId = req.user._id.toString();
   await connectGoogleDrive(userId, code);
   return res.redirect(`${config.frontendBaseUrl}/dashboard/workspace/integrations`);
+};
+
+export const forceDriveSync = async (req: Request, res: Response) => {
+  const userId = req.user._id.toString();
+  await forceSyncDriveForUser(userId);
+  return res.ok({ message: "Resync triggered successfully" });
 };

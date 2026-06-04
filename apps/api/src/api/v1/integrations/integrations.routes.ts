@@ -2,6 +2,7 @@ import { Router } from "express";
 import { validateSchema } from "../../../middleware/validator.js";
 import {
   deleteIntegration,
+  forceDriveSync,
   generateAuthUrl,
   googleDriveCallback,
   listUserIntegrations,
@@ -11,6 +12,7 @@ import { DeleteIntegrationSchema, GenerateAuthUrlSchema } from "./integrations.s
 export const integrationsRouter: Router = Router();
 
 integrationsRouter.get("/list-user-integrations", listUserIntegrations);
+integrationsRouter.post("/force-drive-sync", forceDriveSync);
 integrationsRouter.delete("/delete-user-integration", validateSchema(DeleteIntegrationSchema), deleteIntegration);
 
 integrationsRouter.get("/google-drive/callback", googleDriveCallback);

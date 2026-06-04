@@ -18,6 +18,7 @@ import IntegrationModel, {
 import { AppError } from "../../../lib/app-error.js";
 import { generateUUID, isGoogleDriveFolder, tryFn } from "../../../lib/global-functions.js";
 import { getGoogleDriveAuthUrl, getGoogleDriveTokens, getUserDriveClient } from "../../../lib/google-auth.js";
+import { driveDeltaSyncQueue } from "../../../queues/drive-delta-sync.js";
 import { driveFullSycQueue } from "../../../queues/drive-full-sync.js";
 import type { DeleteIntegrationValues } from "./integrations.schema.js";
 
@@ -354,6 +355,21 @@ const renewDriveWatch = async (drive: DriveClient, integration: GoogleDriveInteg
     );
     if (stopErr) console.error(`Failed to stop old watch channel ${oldWebhook.id}:`, stopErr);
   }
+};
+
+/**
+ * Forces an immediate delta sync and re-registers the Drive webhook for a single user,
+ * stopping the old channel afterwards to avoid duplicate notifications.
+ */
+export const forceSyncDriveForUser = async (userId: string) => {
+  const integration = await GoogleDriveModel.findOne({ userId, integrationId: "GoogleDrive" });
+  if (!integration) throw AppError.notFound("Google Drive integration not found");
+
+  await driveDeltaSyncQueue.add("forceDeltaSync", { userId });
+
+  const drive = createDriveClientForIntegration(integration);
+  const [err] = await tryFn(() => renewDriveWatch(drive, integration, userId));
+  if (err) throw err;
 };
 
 /**
