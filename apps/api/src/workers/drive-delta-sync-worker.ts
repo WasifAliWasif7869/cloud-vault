@@ -5,7 +5,6 @@ import { driveWorkerOptions } from "./drive-worker.utils.js";
 const driveDeltaSyncWorker = new Worker<{ userId: string }>(
   "driveDeltaSync",
   async (job) => {
-    console.log("calling this worker");
     await runGoogleDriveDeltaSync(job.data.userId);
   },
   driveWorkerOptions,

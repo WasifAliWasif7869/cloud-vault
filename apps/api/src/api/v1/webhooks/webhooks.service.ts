@@ -1,13 +1,14 @@
 import type { IncomingHttpHeaders } from "node:http";
+import { GoogleDriveModel } from "../../../db/models/integrations.model.js";
 import { AppError } from "../../../lib/app-error.js";
-import { verifyWebhookToken } from "../../../lib/jwt.js";
 import { driveDeltaSyncQueue } from "../../../queues/drive-delta-sync.js";
 
 export const handleGoogleDriveWebhook = async (userId: string, headers: IncomingHttpHeaders) => {
-  const channelToken = headers["x-goog-channel-token"] as string | undefined;
-  const payload = verifyWebhookToken(channelToken);
-  if (!payload || payload.userId !== userId) {
-    throw AppError.unauthorized("Invalid webhook channel token");
+  const channelId = headers["x-goog-channel-id"] as string | undefined;
+
+  const integration = await GoogleDriveModel.findOne({ userId, integrationId: "GoogleDrive" });
+  if (!integration?.details?.webhook?.id || integration.details.webhook.id !== channelId) {
+    throw AppError.unauthorized("Invalid webhook channel ID");
   }
 
   // Google sends a "sync" ping when the watch channel is first registered — nothing to process.

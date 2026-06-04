@@ -3,6 +3,7 @@ import { UnrecoverableError } from "bullmq";
 import { gaxios } from "google-auth-library";
 import mongoose, { type AnyBulkWriteOperation } from "mongoose";
 import { WEB_HOOK_EXPIRY_TIME } from "../../../config/constants.js";
+import { config } from "../../../config/index.js";
 import {
   getAllIntegrationsList,
   type getAuthIntegrationIds,
@@ -17,10 +18,8 @@ import IntegrationModel, {
 import { AppError } from "../../../lib/app-error.js";
 import { generateUUID, isGoogleDriveFolder, tryFn } from "../../../lib/global-functions.js";
 import { getGoogleDriveAuthUrl, getGoogleDriveTokens, getUserDriveClient } from "../../../lib/google-auth.js";
-import { signWebhookToken } from "../../../lib/jwt.js";
 import { driveFullSycQueue } from "../../../queues/drive-full-sync.js";
 import type { DeleteIntegrationValues } from "./integrations.schema.js";
-import { config } from "../../../config/index.js";
 
 type GoogleDriveIntegration = InstanceType<typeof GoogleDriveModel>;
 type DriveClient = ReturnType<typeof getUserDriveClient>;
@@ -193,14 +192,12 @@ const registerDriveChangeWatch = async (drive: DriveClient, integration: GoogleD
   integration.details!.startPageToken = pageToken;
 
   const channelId = `drive-webhook-${userId}---${generateUUID()}`;
-  const token = signWebhookToken({ userId });
   const webRes = await drive.changes.watch({
     pageToken,
     requestBody: {
       id: channelId,
-      address: `${config.webhookBaseUrl}/api/v1/webhooks/google-drive?userId=${userId}`,
+      address: `${config.webhookBaseUrl}/api/v1/webhooks/google-drive/${userId}`,
       type: "web_hook",
-      token,
       expiration: (Date.now() + WEB_HOOK_EXPIRY_TIME).toString(),
     },
   });
@@ -209,7 +206,6 @@ const registerDriveChangeWatch = async (drive: DriveClient, integration: GoogleD
     id: webRes.data.id ?? null,
     resourceId: webRes.data.resourceId ?? null,
     expiration: webRes.data.expiration ? Number(webRes.data.expiration) : null,
-    token,
   };
   await integration.save();
 };
@@ -240,7 +236,6 @@ export const runGoogleDriveFullSync = async (userId: string) => {
  * Invoked by the `driveDeltaSync` worker.
  */
 export const runGoogleDriveDeltaSync = async (userId: string) => {
-  console.log("calling this runner");
   const integration = await GoogleDriveModel.findOne({ userId, integrationId: "GoogleDrive" });
   if (!integration) {
     console.error("Integration details not found");
@@ -268,7 +263,6 @@ export const runGoogleDriveDeltaSync = async (userId: string) => {
       return res.data;
     });
 
-    console.log(data?.changes);
     if (error instanceof gaxios.GaxiosError) {
       if (error.code === "invalid_grant" || error.status === 401 || error.status === 403) {
         await invalidateDriveAuth(integration);
@@ -279,12 +273,14 @@ export const runGoogleDriveDeltaSync = async (userId: string) => {
 
     const changes = data!.changes ?? [];
     const ops: AnyBulkWriteOperation<DocumentsModelType>[] = [];
-
+    console.log(changes);
     for (const change of changes) {
-      if (change.removed || change.file?.trashed) {
+      if (change.removed) {
         if (change.fileId) {
           ops.push({ deleteOne: { filter: { userId, documentId: change.fileId } } });
         }
+      } else if (change.file?.trashed) {
+        ops.push(toDocumentInsertOp(userId, change.file));
       } else if (change.file) {
         ops.push(toDocumentInsertOp(userId, change.file));
       }
