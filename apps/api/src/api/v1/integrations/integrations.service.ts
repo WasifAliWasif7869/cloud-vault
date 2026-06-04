@@ -185,18 +185,21 @@ const mirrorDriveFiles = async (drive: DriveClient, integration: GoogleDriveInte
   } while (nextPageToken);
 };
 
+const driveWebhookChannelId = (userId: string) => `drive-webhook-${userId}---${generateUUID()}`;
+const driveWebhookAddress = (userId: string) => `${config.webhookBaseUrl}/api/v1/webhooks/google-drive/${userId}`;
+
 /** Registers a Drive change-notification channel and stores the start page token + channel metadata. */
 const registerDriveChangeWatch = async (drive: DriveClient, integration: GoogleDriveIntegration, userId: string) => {
   const res = await drive.changes.getStartPageToken();
   const pageToken = res.data.startPageToken as string;
   integration.details!.startPageToken = pageToken;
 
-  const channelId = `drive-webhook-${userId}---${generateUUID()}`;
+  const channelId = driveWebhookChannelId(userId);
   const webRes = await drive.changes.watch({
     pageToken,
     requestBody: {
       id: channelId,
-      address: `${config.webhookBaseUrl}/api/v1/webhooks/google-drive/${userId}`,
+      address: driveWebhookAddress(userId),
       type: "web_hook",
       expiration: (Date.now() + WEB_HOOK_EXPIRY_TIME).toString(),
     },
@@ -295,5 +298,57 @@ export const runGoogleDriveDeltaSync = async (userId: string) => {
   if (newStartPageToken) {
     integration.details!.startPageToken = newStartPageToken;
     await integration.save();
+  }
+};
+
+/**
+ * Registers a new Drive watch channel using the existing startPageToken (no cursor reset),
+ * saves it, then stops the old channel so there's no gap in notifications.
+ */
+const renewDriveWatch = async (drive: DriveClient, integration: GoogleDriveIntegration, userId: string) => {
+  const oldWebhook = integration.details?.webhook;
+
+  const channelId = driveWebhookChannelId(userId);
+  const webRes = await drive.changes.watch({
+    pageToken: integration.details!.startPageToken!,
+    requestBody: {
+      id: channelId,
+      address: driveWebhookAddress(userId),
+      type: "web_hook",
+      expiration: (Date.now() + WEB_HOOK_EXPIRY_TIME).toString(),
+    },
+  });
+
+  integration.details!.webhook = {
+    id: webRes.data.id ?? null,
+    resourceId: webRes.data.resourceId ?? null,
+    expiration: webRes.data.expiration ? Number(webRes.data.expiration) : null,
+  };
+  await integration.save();
+
+  if (oldWebhook?.id && oldWebhook?.resourceId) {
+    const [stopErr] = await tryFn(() =>
+      drive.channels.stop({ requestBody: { id: oldWebhook.id!, resourceId: oldWebhook.resourceId! } }),
+    );
+    if (stopErr) console.error(`Failed to stop old watch channel ${oldWebhook.id}:`, stopErr);
+  }
+};
+
+/**
+ * Renews Drive watch channels for every integration that has an active webhook.
+ * New channel is registered before the old one is stopped to avoid notification gaps.
+ * Invoked by the `driveWebhookRenewal` worker every 6 days.
+ */
+export const renewAllDriveWebhooks = async () => {
+  const integrations = await GoogleDriveModel.find({
+    integrationId: "GoogleDrive",
+    "details.webhook.id": { $exists: true, $ne: null },
+  });
+
+  for (const integration of integrations) {
+    const userId = integration.userId.toString();
+    const drive = createDriveClientForIntegration(integration);
+    const [err] = await tryFn(() => renewDriveWatch(drive, integration, userId));
+    if (err) console.error(`Failed to renew webhook for user ${userId}:`, err);
   }
 };
