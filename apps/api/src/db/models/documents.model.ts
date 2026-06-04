@@ -13,7 +13,7 @@ const documentsConfig = {
   mimeType: { type: String, required: false, default: null },
   thumbnail: { type: String, required: false, default: null },
   originViewLink: { type: String, required: false, default: null },
-  source: {
+  integrationId: {
     type: String,
     enum: ["uploaded", "GoogleDrive"],
     required: false,

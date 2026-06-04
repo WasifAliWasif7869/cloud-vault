@@ -45,7 +45,29 @@ export const deleteUserIntegration = async (
   userId: string,
   integrationId: DeleteIntegrationValues["integrationId"],
 ) => {
-  await GoogleDriveModel.findOneAndDelete({ integrationId, userId });
+  const session = await mongoose.startSession();
+  let integration: GoogleDriveIntegration | null = null;
+
+  await session.withTransaction(async () => {
+    integration = await GoogleDriveModel.findOneAndDelete({ integrationId, userId }, { session });
+    await DocumentsModel.deleteMany({ userId, integrationId }, { session });
+  });
+
+  session.endSession();
+
+  if (integration && (integration as GoogleDriveIntegration).details?.webhook?.id) {
+    const doc = integration as GoogleDriveIntegration;
+    const drive = createDriveClientForIntegration(doc);
+    const [stopErr] = await tryFn(() =>
+      drive.channels.stop({
+        requestBody: {
+          id: doc.details!.webhook!.id!,
+          resourceId: doc.details!.webhook!.resourceId!,
+        },
+      }),
+    );
+    if (stopErr) console.error(`Failed to stop webhook channel on integration delete:`, stopErr);
+  }
 };
 
 export const generateIntegrationAuthUrl = (integrationId: ReturnType<typeof getAuthIntegrationIds>[number]) => {
@@ -108,7 +130,7 @@ const toDocumentInsertOp = (userId: string, file: drive_v3.Schema$File): AnyBulk
         mimeType: file.mimeType,
         type: isGoogleDriveFolder(file.mimeType || "") ? "folder" : "file",
         parentId: file.parents?.[0] ?? null,
-        source: "GoogleDrive",
+        integrationId: "GoogleDrive",
         thumbnail: file.thumbnailLink ?? null,
       },
     },

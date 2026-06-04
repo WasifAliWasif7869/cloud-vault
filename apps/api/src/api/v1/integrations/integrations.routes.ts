@@ -11,8 +11,8 @@ import { DeleteIntegrationSchema, GenerateAuthUrlSchema } from "./integrations.s
 export const integrationsRouter: Router = Router();
 
 integrationsRouter.get("/list-user-integrations", listUserIntegrations);
+integrationsRouter.delete("/delete-user-integration", validateSchema(DeleteIntegrationSchema), deleteIntegration);
+
 integrationsRouter.get("/google-drive/callback", googleDriveCallback);
 
 integrationsRouter.post("/generate-auth-url", validateSchema(GenerateAuthUrlSchema), generateAuthUrl);
-
-integrationsRouter.delete("/delete-integration", validateSchema(DeleteIntegrationSchema), deleteIntegration);
