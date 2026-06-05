@@ -15,6 +15,7 @@ const googleDriveSchema = new mongoose.Schema({
         id: { type: String, required: false },
         resourceId: { type: String, required: false },
         expiration: { type: Number, required: false },
+        _id: false,
       },
       required: false,
       default: undefined,
