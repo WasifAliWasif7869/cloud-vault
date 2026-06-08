@@ -9,21 +9,24 @@ export default function ReactQueryProvider({
 }: {
   children: React.ReactNode;
 }) {
-  const queryClient = new QueryClient({
-    defaultOptions: {
-      mutations: {
-        retry: 0,
-        onError: (error) => {
-          if (axios.isAxiosError<BaseApiResponse>(error)) {
-            const errorMessage = error.response?.data.message;
-            toast.error(errorMessage);
-          } else {
-            console.error("Something went wrong:", error);
-          }
+  const [queryClient] = React.useState(
+    () =>
+      new QueryClient({
+        defaultOptions: {
+          mutations: {
+            retry: 0,
+            onError: (error) => {
+              if (axios.isAxiosError<BaseApiResponse>(error)) {
+                const errorMessage = error.response?.data.message;
+                toast.error(errorMessage);
+              } else {
+                console.error("Something went wrong:", error);
+              }
+            },
+          },
         },
-      },
-    },
-  });
+      }),
+  );
   return (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   );

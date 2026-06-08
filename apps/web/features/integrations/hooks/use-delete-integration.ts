@@ -8,7 +8,7 @@ export const useDeleteIntegration = () => {
   return useMutation({
     mutationFn: async (integrationId: IntegrationId) => {
       const response = await del<BaseApiResponse>(
-        "/integrations/delete-integration",
+        "/integrations/delete-user-integration",
         { data: { integrationId } },
       );
       return response.data;
