@@ -2,17 +2,34 @@ import { SVGProps } from "react";
 const Logo = (props: SVGProps<SVGSVGElement>) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
-    viewBox="0 0 32 32"
-    fill="none"
+    viewBox="0 0 256 256"
+    width="256"
+    height="256"
     {...props}
   >
-    <rect width={32} height={32} rx={8} fill="#0e8f7a" />
+    <rect width="256" height="256" rx="60" fill="#3166c5" />
+
     <path
-      d="M9 11.5A3.5 3.5 0 0 1 12.5 8h7a3.5 3.5 0 0 1 3.5 3.5 1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 9 11.5m0 5a1.5 1.5 0 0 1 1.5-1.5h11a1.5 1.5 0 0 1 1.5 1.5v4a3.5 3.5 0 0 1-3.5 3.5h-7A3.5 3.5 0 0 1 9 20.5z"
-      fill="#fff"
-      fillOpacity={0.95}
+      d="M 112 124 L 112 94 L 80 94 L 128 46 L 176 94 L 144 94 L 144 124 Z"
+      fill="white"
+      stroke="white"
+      stroke-width="6"
+      stroke-linejoin="round"
     />
-    <circle cx={16} cy={19.5} r={1.6} fill="#0e8f7a" />
+
+    <rect
+      x="56"
+      y="144"
+      width="144"
+      height="52"
+      rx="20"
+      fill="none"
+      stroke="white"
+      stroke-width="14"
+    />
+
+    <circle cx="88" cy="170" r="7" fill="white" />
+    <circle cx="114" cy="170" r="7" fill="white" />
   </svg>
 );
 export default Logo;
