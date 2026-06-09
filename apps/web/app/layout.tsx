@@ -4,7 +4,6 @@ import "./globals.css";
 import NuqsProvider from "../providers/nuqs-provider";
 import ReactQueryProvider from "../providers/react-query-provider";
 import ToasterProvider from "@/providers/toaster-provider";
-import NextThemeProvider from "@/providers/next-theme-provider";
 
 export const metadata: Metadata = {
   title: {
@@ -63,14 +62,12 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${segoeUI.variable} h-full antialiased font-sans`}
+      className={`${segoeUI.variable} h-full antialiased font-sans dark`}
     >
       <body className="min-h-full flex flex-col bg-background">
         <NuqsProvider>
-          <NextThemeProvider>
-            <ToasterProvider />
-            <ReactQueryProvider>{children}</ReactQueryProvider>
-          </NextThemeProvider>
+          <ToasterProvider />
+          <ReactQueryProvider>{children}</ReactQueryProvider>
         </NuqsProvider>
       </body>
     </html>

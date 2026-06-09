@@ -12,7 +12,7 @@ export default function Header() {
         className="flex gap-2 items-center px-4 py-2 group-data-[collapsible=icon]:p-1"
       >
         <Logo className="size-6 shrink-0" />
-        <h1 className="h4">CloudVault</h1>
+        <h4 className="h4">CloudVault</h4>
       </Link>
     </div>
   );
