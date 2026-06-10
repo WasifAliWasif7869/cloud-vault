@@ -29,6 +29,14 @@
 
   Setting the attribute to `undefined` when false ensures the attribute is omitted from the DOM entirely, keeping the HTML clean.
 
+## Forms
+
+- Build every form with `react-hook-form`'s `useForm`, validated by a zod schema (import from `zod/v4`) through `standardSchemaResolver` from `@hookform/resolvers/standard-schema`. Never hand-roll `onSubmit` handlers that read `FormData`.
+- Define schemas in the feature's `schemas/` folder as `*.schema.ts`, exporting the schema plus an inferred `*FormValues` type (`z.infer<typeof schema>`).
+- Wrap fields in `FormProvider` from `components/shared/form` — it renders the `<form>` element and provides `disabled` / `isPending` context. Pass `onSubmit={form.handleSubmit(onSubmit)}`.
+- Use the shared field components instead of the core `Input`: `InputWithIcon` (`components/shared/input-with-icon`) registers the field from the form context and renders the label and validation error message. Every field must have a `label` and surface its error.
+- Use `FormButton` (`components/shared/form-button`) for submit buttons — it disables until the form is dirty and shows a spinner while pending.
+
 ## React Query
 
 - When invalidating queries inside a mutation's `onSuccess` (or anywhere else), always `await` the invalidation. Make the surrounding callback `async`. This ensures the mutation's `isPending` / `isSuccess` reflects the refetch as well, so any UI gated on it (modals, redirects, toasts) only proceeds once the cache has the fresh data.

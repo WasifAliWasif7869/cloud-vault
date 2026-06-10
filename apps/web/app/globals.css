@@ -17,6 +17,11 @@
   --primary-foreground: var(--foreground-lighter);
   --primary-background: #0067c0;
 
+  /* Commonly used colors */
+  --success: rgb(16 185 129 / 1);
+  --success-lighter: rgb(52 211 153 / 1);
+  --success-background: rgb(16 185 129 / 0.1);
+
   /* borders */
   --border: #ffffff14;
 }
@@ -34,6 +39,11 @@
   /* Brand colors */
   --color-primary-foreground: var(--primary-foreground);
   --color-primary-background: var(--primary-background);
+
+  /* Commonly used colors */
+  --color-success: var(--success);
+  --color-success-lighter: var(--success-lighter);
+  --color-success-background: var(--success-background);
 
   /* borders */
   --color-border: var(--border);
