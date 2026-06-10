@@ -12,9 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useGetProfile } from "@/hooks/use-get-profile";
 import { PLAN_BADGE_VARIANT } from "@/lib/plans";
-import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
-import { Sparkles, User } from "lucide-react";
 import SignOut from "./sign-out";
 
 const AVATAR_BASE_CLASSES =
@@ -98,21 +96,6 @@ export default function Profile() {
             </span>
           </div>
         </div>
-        <ActionMenuSeparator />
-        <ActionMenuItem
-          component="link"
-          href={ROUTES.DASHBOARD_SETTINGS_PROFILE}
-        >
-          <User />
-          <span>Profile settings</span>
-        </ActionMenuItem>
-        <ActionMenuItem
-          component="link"
-          href={ROUTES.DASHBOARD_SETTINGS_BILLING}
-        >
-          <Sparkles />
-          <span>Plans & billing</span>
-        </ActionMenuItem>
         <ActionMenuSeparator />
         <SignOut />
       </ActionMenuContent>

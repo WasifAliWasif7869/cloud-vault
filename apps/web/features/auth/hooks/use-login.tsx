@@ -11,7 +11,7 @@ export const useLogin = () => {
       return post<BaseApiResponse>("/auth/sign-in", values);
     },
     onSuccess: (data) => {
-      if (data.status === 200) router.push(ROUTES.DASHBOARD_OVERVIEW);
+      if (data.status === 200) router.push(ROUTES.MY_FILES);
     },
   });
 };

@@ -4,15 +4,15 @@ import Link from "../../../components/shared/link";
 
 export default function Header() {
   return (
-    <div className="h-12 border-b">
+    <div className="h-12 border-b-2">
       <Link
-        href={ROUTES.DASHBOARD_OVERVIEW}
+        href={ROUTES.MY_FILES}
         variant="none"
         size="sm"
-        className="flex gap-2 items-center px-4 py-2 group-data-[collapsible=icon]:p-1"
+        className="flex gap-2 items-center px-4 py-2"
       >
         <Logo className="size-6 shrink-0" />
-        <h4 className="h4">CloudVault</h4>
+        <h4>CloudVault</h4>
       </Link>
     </div>
   );

@@ -1,9 +1,10 @@
 import { cn } from "@/lib/utils";
 import { cva, VariantProps } from "class-variance-authority";
 import { LinkProps as BaseProps, default as NextLink } from "next/link";
+import type { Route } from "next";
 import { buttonVariants } from "../ui/button";
 
-interface LinkProps<T extends string> extends BaseProps<T> {
+interface LinkProps<T extends Route = Route> extends BaseProps<T> {
   children: React.ReactNode;
   variant?: VariantProps<typeof linkVariants>["variant"];
   size?: VariantProps<typeof linkVariants>["size"];
@@ -31,17 +32,19 @@ const linkVariants = cva("text-foreground hover:underline", {
   },
 });
 
-export default function Link<T extends string>({
+export default function Link<T extends Route = Route>({
   href,
   children,
   variant = "link",
   className,
   size = "none",
+  ...props
 }: LinkProps<T>) {
   return (
     <NextLink
       href={href}
       className={cn(linkVariants({ variant, size }), className)}
+      {...props}
     >
       {children}
     </NextLink>

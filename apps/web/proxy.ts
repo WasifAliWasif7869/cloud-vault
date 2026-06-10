@@ -1,25 +1,18 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { SESSION_ID_COOKIE_KEY } from "./lib/constants";
-import {
-  AUTH_PATH_PREFIX,
-  DASHBOARD_PATH_PREFIX,
-  ROUTES,
-} from "./lib/routes";
+import { AUTH_PATH_PREFIX, PUBLIC_PATHS, ROUTES } from "./lib/routes";
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const sid = request.cookies.get(SESSION_ID_COOKIE_KEY)?.value;
+  const isPublic =
+    PUBLIC_PATHS.includes(pathname) || pathname.startsWith(AUTH_PATH_PREFIX);
 
-  if (
-    (pathname === ROUTES.HOME || pathname.startsWith(AUTH_PATH_PREFIX)) &&
-    sid
-  ) {
-    return NextResponse.redirect(
-      new URL(ROUTES.DASHBOARD_OVERVIEW, request.url),
-    );
+  if (pathname.startsWith(AUTH_PATH_PREFIX) && sid) {
+    return NextResponse.redirect(new URL(ROUTES.MY_FILES, request.url));
   }
-  if (pathname.startsWith(DASHBOARD_PATH_PREFIX) && !sid) {
+  if (!sid && !isPublic) {
     return NextResponse.redirect(new URL(ROUTES.AUTH_SIGN_IN, request.url));
   }
   return NextResponse.next();

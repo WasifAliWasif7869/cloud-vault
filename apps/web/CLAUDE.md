@@ -10,6 +10,25 @@
   - **Keys for resets**: pass a `key` to remount a subtree when an identity changes, instead of writing an effect that resets state.
   - Effects are appropriate for actual synchronization with non-React systems (DOM measurements, subscriptions, timers). When you write one, it should have a meaningful cleanup. If it doesn't, you probably don't need the effect.
 
+## Tailwind Conditional Classes
+
+- Use `data-*` attributes to apply classes conditionally instead of `cn()` with inline ternaries or boolean expressions. Set the attribute to the value (or `undefined` to omit it), then target it with a Tailwind `data-*:` variant.
+
+  ```tsx
+  // Do this
+  <Button
+    data-active={isActive || undefined}
+    className="text-muted data-active:text-foreground data-active:bg-muted"
+  />
+
+  // Not this
+  <Button
+    className={cn("text-muted", isActive && "text-foreground bg-muted")}
+  />
+  ```
+
+  Setting the attribute to `undefined` when false ensures the attribute is omitted from the DOM entirely, keeping the HTML clean.
+
 ## React Query
 
 - When invalidating queries inside a mutation's `onSuccess` (or anywhere else), always `await` the invalidation. Make the surrounding callback `async`. This ensures the mutation's `isPending` / `isSuccess` reflects the refetch as well, so any UI gated on it (modals, redirects, toasts) only proceeds once the cache has the fresh data.

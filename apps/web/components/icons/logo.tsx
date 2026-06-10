@@ -13,8 +13,8 @@ const Logo = (props: SVGProps<SVGSVGElement>) => (
       d="M 112 124 L 112 94 L 80 94 L 128 46 L 176 94 L 144 94 L 144 124 Z"
       fill="white"
       stroke="white"
-      stroke-width="6"
-      stroke-linejoin="round"
+      strokeWidth="6"
+      strokeLinejoin="round"
     />
 
     <rect
@@ -25,7 +25,7 @@ const Logo = (props: SVGProps<SVGSVGElement>) => (
       rx="20"
       fill="none"
       stroke="white"
-      stroke-width="14"
+      strokeWidth="14"
     />
 
     <circle cx="88" cy="170" r="7" fill="white" />

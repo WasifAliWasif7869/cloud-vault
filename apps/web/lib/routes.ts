@@ -4,16 +4,15 @@ export const ROUTES = {
   HOME: "/",
   AUTH_SIGN_IN: "/auth/sign-in",
   AUTH_SIGN_UP: "/auth/sign-up",
-  DASHBOARD_OVERVIEW: "/dashboard/overview",
-  DASHBOARD_MY_Files: "/dashboard/my-files",
-  DASHBOARD_SETTINGS: "/dashboard/account/settings",
-  DASHBOARD_SETTINGS_PROFILE: "/dashboard/account/settings?section=profile",
-  DASHBOARD_SETTINGS_BILLING:
-    "/dashboard/account/settings?section=plan-billing",
-  DASHBOARD_WORKSPACE_INTEGRATIONS: "/dashboard/workspace/integrations",
+  MY_FILES: "/my-files",
+  RECENT: "/recent",
+  SHARED: "/shared",
+  RECYCLE_BIN: "/recycle-bin",
+  GOOGLE_DRIVE: "/google-drive",
+  ANALYTICS: "/analytics",
 } as const satisfies Record<string, Route>;
 
-export const DASHBOARD_PATH_PREFIX = "/dashboard";
 export const AUTH_PATH_PREFIX = "/auth";
+export const PUBLIC_PATHS: string[] = [ROUTES.HOME];
 
 export type AppRoute = (typeof ROUTES)[keyof typeof ROUTES];

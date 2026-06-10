@@ -1,14 +1,11 @@
-import React from "react";
-import KeyboardShortcuts from "./keyboard-shortcuts";
-import Profile from "./profile";
-import ThemeToggle from "./theme-toggle";
+import BreadCrumbTrail from "./bread-crumb-trail";
+import NavigationButtons from "./navigation-buttons";
 
 export default function Navbar() {
   return (
-    <div className="section-wrapper h-15 border-b flex flex-row items-center justify-end gap-2">
-      <KeyboardShortcuts />
-      <ThemeToggle />
-      <Profile />
+    <div className="h-12 border-b-2 p-2.5 flex gap-2">
+      <NavigationButtons />
+      <BreadCrumbTrail />
     </div>
   );
 }
