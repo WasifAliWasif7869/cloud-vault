@@ -15,7 +15,6 @@ export interface SelectedFile {
 interface FileStore {
   files: SelectedFile[];
   startUpload: () => Promise<void>;
-  clear: () => void;
 }
 
 // The worker pool lives outside React state: it must persist across renders
@@ -93,6 +92,5 @@ export const useFileStore = create<FileStore>((set, get) => {
         worker.postMessage(payload);
       });
     },
-    clear: () => set({ files: [] }),
   };
 });

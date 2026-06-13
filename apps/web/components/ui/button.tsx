@@ -16,6 +16,8 @@ const buttonVariants = cva(
           "not-data-active:hover:bg-muted-background-hover not-data-active:hover:text-foreground-lighter [&>svg]:size-4 flex gap-2 justify-start data-active:bg-primary-background/20 data-active:text-primary-background data-active:[&>svg]:text-primary-background",
         ghost:
           "disabled:pointer-events-none disabled:text-muted-foreground text-foreground hover:text-foreground-lighter hover:bg-muted-background-hover cursor-pointer",
+        destructive:
+          "disabled:pointer-events-none disabled:text-muted-foreground text-foreground hover:text-foreground-lighter hover:bg-destructive-hover cursor-pointer",
       },
       size: {
         default:

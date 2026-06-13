@@ -13,7 +13,10 @@ export default function DashboardLayout({
 }) {
   return (
     <div className="overflow-hidden h-screen flex flex-col">
-      <div className="flex grow overflow-hidden relative" id="main-window">
+      <div
+        className="flex grow overflow-hidden relative"
+        id="main-window-container"
+      >
         <AppSidebar />
         <main className="grow overflow-hidden flex flex-col max-h-screen">
           <Navbar />

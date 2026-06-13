@@ -62,7 +62,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${segoeUI.variable} h-full antialiased font-sans dark`}
+      className={`${segoeUI.variable} h-full antialiased font-sans dark overflow-hidden`}
     >
       <body className="min-h-full flex flex-col bg-background">
         <NuqsProvider>

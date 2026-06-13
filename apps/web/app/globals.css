@@ -22,6 +22,10 @@
   --success-lighter: rgb(52 211 153 / 1);
   --success-background: rgb(16 185 129 / 0.1);
 
+  --destructive: rgb(220 38 38/1);
+  --destructive-hover: rgb(185 28 28 / 1);
+  --destructive-lighter: rgb(239 68 68 / 0.15);
+
   /* borders */
   --border: #ffffff14;
 }
@@ -44,6 +48,10 @@
   --color-success: var(--success);
   --color-success-lighter: var(--success-lighter);
   --color-success-background: var(--success-background);
+
+  --color-destructive: var(--destructive);
+  --color-destructive-hover: var(--destructive-hover);
+  --color-destructive-lighter: var(--destructive);
 
   /* borders */
   --color-border: var(--border);
