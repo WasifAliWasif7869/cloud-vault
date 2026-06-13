@@ -8,6 +8,8 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
+        "active-primary":
+          "bg-muted-background not-data-active:hover:bg-muted-background-hover not-data-active:hover:text-foreground-lighter ring-border data-active:bg-primary-background data-active:text-foreground-lighter data-active:font-medium",
         default:
           "bg-primary-background text-primary-foreground [a]:hover:bg-primary-background/80",
         sidebar:

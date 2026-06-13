@@ -78,4 +78,13 @@
   p {
     @apply leading-7 [&:not(:first-child)]:mt-6;
   }
+  .section-container {
+    @apply m-2 ring-border ring-2 grow rounded-md overflow-hidden;
+  }
+  .section-header {
+    @apply p-1 flex gap-2 rounded-t-md;
+  }
+  .container-footer {
+    @apply p-2;
+  }
 }
