@@ -1,7 +1,7 @@
 /// <reference types="wicg-file-system-access" />
 import UploadIcon from "@/components/icons/upload-icon";
 import { Button } from "@/components/ui/button";
-import { HashWorkerPayload, HashWorkerResponse } from "@/workers/hash.worker";
+import { HashWorkerResponse } from "@/workers/hash.worker";
 import { loadWorker } from "@/workers/loader";
 import { useRef, useState } from "react";
 
@@ -76,7 +76,6 @@ export default function UploadFilesButton() {
       currentWorker.postMessage(initialState[i]);
     }
   };
-  console.log(files);
   return (
     <Button size="sm" variant="ghost" onClick={handleClick}>
       <UploadIcon />
