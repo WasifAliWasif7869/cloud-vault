@@ -1,5 +1,6 @@
 import React from "react";
 import ProfileWrapper from "./profile-wrapper";
+import Taskbar from "./taskbar";
 import Toolbar from "./toolbar";
 import UploadManager from "./upload-manager";
 
@@ -10,7 +11,7 @@ export default function MainFooter() {
         <ProfileWrapper />
         <UploadManager />
       </div>
-      <div>Active Tasks</div>
+      <Taskbar />
       <Toolbar />
     </div>
   );

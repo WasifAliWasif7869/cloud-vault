@@ -1,4 +1,7 @@
-import { useResizableWindow } from "@/hooks/use-resizable-window";
+import {
+  useResizableWindow,
+  type ResizeDirection,
+} from "@/hooks/use-resizable-window";
 import { cn } from "@/lib/utils";
 import {
   createContext,
@@ -8,35 +11,102 @@ import {
 } from "react";
 import { Button } from "../ui/button";
 import { Minus, Square, X } from "lucide-react";
+import { useWindowsStore } from "@/stores/use-windows-store";
+import {
+  FLOATING_WINDOW_MIN_HEIGHT,
+  FLOATING_WINDOW_MIN_WIDTH,
+} from "@/lib/constants";
 
-interface FloatingWindowsContextProps {
+interface WindowsMethods {
+  closeWindow: () => void;
+  toggleMinimize: () => void;
+  toggleMaximize: () => void;
+  data: unknown;
+  updateData: (data: unknown) => void;
+}
+
+interface FloatingWindowsContextProps extends WindowsMethods {
   draggingRef: (node: HTMLElement | null) => void;
   windowRef: (node: HTMLElement | null) => void;
-  maximizeWindow: (e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => void;
 }
+
 const FloatingWindowContext = createContext<FloatingWindowsContextProps>({
   draggingRef: () => {},
   windowRef: () => {},
-  maximizeWindow: () => {},
+  toggleMaximize: () => {},
+  toggleMinimize: () => {},
+  closeWindow: () => {},
+  data: undefined,
+  updateData: () => {},
 });
 
-const useFloatingWindowContext = () => useContext(FloatingWindowContext);
+export const useFloatingWindowContext = () => useContext(FloatingWindowContext);
+
+// Edges are thin strips; corners are small squares stacked above the edges so
+// the diagonal cursor/behavior wins where they overlap.
+const RESIZE_HANDLES: { dir: ResizeDirection; className: string }[] = [
+  { dir: "t", className: "top-0 inset-x-0 h-1.5 cursor-ns-resize" },
+  { dir: "b", className: "bottom-0 inset-x-0 h-1.5 cursor-ns-resize" },
+  { dir: "r", className: "inset-y-0 right-0 w-1.5 cursor-ew-resize" },
+  { dir: "l", className: "inset-y-0 left-0 w-1.5 cursor-ew-resize" },
+  { dir: "tl", className: "top-0 left-0 size-3 cursor-nwse-resize" },
+  { dir: "tr", className: "top-0 right-0 size-3 cursor-nesw-resize" },
+  { dir: "br", className: "bottom-0 right-0 size-3 cursor-nwse-resize" },
+  { dir: "bl", className: "bottom-0 left-0 size-3 cursor-nesw-resize" },
+];
+
+type FloatingWindowProps = PropsWithChildren<
+  HTMLAttributes<HTMLDivElement> &
+    WindowsMethods & { minimized?: boolean; maximized?: boolean }
+>;
 
 export default function FloatingWindow({
   children,
+  closeWindow,
+  toggleMinimize,
+  toggleMaximize,
+  data,
+  updateData,
+  minimized,
+  maximized,
   ...props
-}: PropsWithChildren<HTMLAttributes<HTMLDivElement>>) {
-  const { draggingRef, windowRef, maximizeWindow } = useResizableWindow();
+}: FloatingWindowProps) {
+  const { draggingRef, windowRef, startResize } = useResizableWindow({
+    minWidth: FLOATING_WINDOW_MIN_WIDTH,
+    minHeight: FLOATING_WINDOW_MIN_HEIGHT,
+  });
   return (
     <FloatingWindowContext.Provider
-      value={{ draggingRef, windowRef, maximizeWindow }}
+      value={{
+        draggingRef,
+        windowRef,
+        toggleMaximize,
+        toggleMinimize,
+        closeWindow,
+        data,
+        updateData,
+      }}
     >
       <div
-        className="absolute transition top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10 bg-background border-2 rounded-lg"
+        data-minimized={minimized || undefined}
+        data-maximized={maximized || undefined}
+        style={{
+          minWidth: FLOATING_WINDOW_MIN_WIDTH,
+          minHeight: FLOATING_WINDOW_MIN_HEIGHT,
+        }}
+        className="absolute transition top-1/2 left-1/2 z-10 bg-background border-2 rounded-lg overflow-hidden data-minimized:hidden data-maximized:top-0! data-maximized:left-0! data-maximized:h-full! data-maximized:w-full! data-maximized:rounded-none!"
         {...props}
         ref={windowRef}
       >
         {children}
+        {!maximized &&
+          RESIZE_HANDLES.map(({ dir, className }) => (
+            <div
+              key={dir}
+              onMouseDown={startResize(dir)}
+              className={cn("absolute z-50", className)}
+            />
+          ))}
       </div>
     </FloatingWindowContext.Provider>
   );
@@ -47,31 +117,37 @@ export const FloatingWindowHeader = ({
   className,
   ...props
 }: PropsWithChildren<HTMLAttributes<HTMLDivElement>>) => {
-  const { draggingRef, maximizeWindow } = useFloatingWindowContext();
+  const { draggingRef, toggleMaximize, toggleMinimize, closeWindow } =
+    useFloatingWindowContext();
 
   return (
     <div
       className={cn(
-        "flex gap-10 bg-muted-background rounded-t-lg flex-nowrap pl-2 items-center",
+        "flex bg-muted-background rounded-t-lg flex-nowrap pl-2 items-center",
         className,
       )}
       {...props}
     >
       <div
-        className="grow overflow-hidden hover:cursor-grab text-nowrap [&>svg]:size-4 *:text-sm font-semibold flex gap-2 items-center"
+        className="grow overflow-hidden hover:cursor-move text-nowrap [&>svg]:size-4 *:text-sm font-semibold flex gap-2 items-center pr-10"
         ref={draggingRef}
       >
         {children}
       </div>
       <div className="flex">
-        <Button variant="ghost" size="lg" className="rounded-none">
+        <Button
+          variant="ghost"
+          size="lg"
+          className="rounded-none"
+          onClick={toggleMinimize}
+        >
           <Minus />
         </Button>
         <Button
           variant="ghost"
           size="lg"
           className="rounded-none"
-          onClick={maximizeWindow}
+          onClick={toggleMaximize}
         >
           <Square />
         </Button>
@@ -79,6 +155,7 @@ export const FloatingWindowHeader = ({
           variant="destructive"
           size="lg"
           className="rounded-l-none rounded-b-none"
+          onClick={closeWindow}
         >
           <X />
         </Button>
@@ -94,4 +171,31 @@ export const FloatingWindowContent = ({
   return (
     <div className={cn("flex flex-col gap-1 p-1", className)} {...props} />
   );
+};
+
+export const FloatingWindowsHost = () => {
+  const windows = useWindowsStore((state) => state.windows);
+  const close = useWindowsStore((state) => state.closeWindow);
+  const update = useWindowsStore((state) => state.updateData);
+  const minimize = useWindowsStore((state) => state.toggleMinimize);
+  const maximize = useWindowsStore((state) => state.toggleMaximize);
+
+  return windows.map((w) => (
+    <FloatingWindow
+      key={w.id}
+      minimized={w.minimized}
+      maximized={w.maximized}
+      data={w.data}
+      closeWindow={() => close(w.id)}
+      updateData={(data) => update(w.id, data)}
+      toggleMinimize={() => minimize(w.id)}
+      toggleMaximize={() => maximize(w.id)}
+    >
+      <FloatingWindowHeader>
+        {w.meta.icon}
+        <span>{w.meta.title}</span>
+      </FloatingWindowHeader>
+      <FloatingWindowContent>{w.render}</FloatingWindowContent>
+    </FloatingWindow>
+  ));
 };
