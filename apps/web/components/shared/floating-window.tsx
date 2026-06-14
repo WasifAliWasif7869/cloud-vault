@@ -129,7 +129,7 @@ export const FloatingWindowHeader = ({
       {...props}
     >
       <div
-        className="grow overflow-hidden hover:cursor-move text-nowrap [&>svg]:size-4 *:text-sm font-semibold flex gap-2 items-center pr-10"
+        className="grow overflow-hidden hover:cursor-move text-nowrap *:text-sm font-semibold flex gap-2 items-center pr-10"
         ref={draggingRef}
       >
         {children}

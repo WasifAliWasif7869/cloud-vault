@@ -3,6 +3,8 @@ declare global {
     success: boolean;
     message: string;
   }
+
+  type SVGProps = React.SVGProps<SVGSVGElement>;
 }
 
 export {};

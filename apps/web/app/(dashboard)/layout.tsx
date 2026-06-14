@@ -1,5 +1,6 @@
 "use client";
 
+import BackgroundOrbs from "@/components/shared/background-orbs";
 import MainFooter from "@/features/shared/main-footer";
 import NavHeader from "@/features/shared/nav-header";
 import Navbar from "@/features/shared/navbar";
@@ -21,7 +22,8 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="overflow-hidden h-screen flex flex-col">
+    <div className="overflow-hidden h-screen flex flex-col relative isolate">
+      <BackgroundOrbs />
       <div className="flex grow overflow-hidden relative">
         <AppSidebar />
         <main className="grow overflow-hidden flex flex-col max-h-screen">

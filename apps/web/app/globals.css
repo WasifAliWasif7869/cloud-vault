@@ -60,6 +60,16 @@
   --color-ring: var(--border);
 }
 
+@keyframes orb-drift {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(var(--dx, 5%), var(--dy, -5%));
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
