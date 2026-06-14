@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/dialog";
 import { FormProvider } from "@/components/shared/form";
 import FormButton from "@/components/shared/form-button";
+import IconChip from "@/components/shared/icon-chip";
 import InputWithIcon from "@/components/shared/input-with-icon";
 import {
   CreateFolderFormValues,
@@ -47,9 +48,9 @@ export default function CreateFolderModal({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent>
         <DialogHeader className="flex-row items-center gap-3">
-          <div className="flex size-9 items-center justify-center rounded-lg bg-amber-400/15 text-amber-400">
-            <FolderPlusIcon className="size-5" />
-          </div>
+          <IconChip tone="amber">
+            <FolderPlusIcon />
+          </IconChip>
           <DialogTitle>Add new folder</DialogTitle>
         </DialogHeader>
         <FormProvider

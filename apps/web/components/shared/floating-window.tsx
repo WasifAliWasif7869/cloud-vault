@@ -123,7 +123,7 @@ export const FloatingWindowHeader = ({
   return (
     <div
       className={cn(
-        "flex bg-muted-background rounded-t-lg flex-nowrap pl-2 items-center",
+        "flex bg-muted rounded-t-lg flex-nowrap pl-2 items-center",
         className,
       )}
       {...props}
@@ -152,7 +152,7 @@ export const FloatingWindowHeader = ({
           <Square />
         </Button>
         <Button
-          variant="destructive"
+          variant="hover-destructive"
           size="lg"
           className="rounded-l-none rounded-b-none"
           onClick={closeWindow}

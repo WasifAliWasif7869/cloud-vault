@@ -1,13 +1,13 @@
 "use client";
 
 import { QueryTabs } from "@/components/shared/query-tabs";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default function MyFiles() {
   return (
     <section className="section-container">
-      <div className="section-header bg-muted-background-hover">
+      <div className="section-header bg-accent">
         <QueryTabs defaultValue="all-files">
           <TabsList className="flex gap-1">
             <TabsTrigger

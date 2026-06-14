@@ -31,6 +31,6 @@ export type PlanId = (typeof PLANS)[keyof typeof PLANS]["id"];
 
 export const PLAN_BADGE_VARIANT = {
   free: "neutral",
-  pro: "sky",
-  premium: "amber",
-} as const satisfies Record<PlanId, "neutral" | "sky" | "amber">;
+  pro: "info",
+  premium: "warning",
+} as const satisfies Record<PlanId, "neutral" | "info" | "warning">;

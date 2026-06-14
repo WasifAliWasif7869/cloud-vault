@@ -7,7 +7,7 @@ const Logo = (props: SVGProps<SVGSVGElement>) => (
     height="256"
     {...props}
   >
-    <rect width="256" height="256" rx="60" fill="#3166c5" />
+    <rect width="256" height="256" rx="60" className="fill-brand-logo" />
 
     <path
       d="M 112 124 L 112 94 L 80 94 L 128 46 L 176 94 L 144 94 L 144 124 Z"

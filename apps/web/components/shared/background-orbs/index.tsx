@@ -3,12 +3,12 @@
 import { useEffect, useState } from "react";
 
 const PALETTE = [
-  "bg-blue-500/15",
-  "bg-indigo-500/15",
-  "bg-purple-500/10",
-  "bg-cyan-500/10",
-  "bg-violet-500/15",
-  "bg-sky-500/10",
+  "bg-orb-blue/15",
+  "bg-orb-indigo/15",
+  "bg-orb-purple/10",
+  "bg-orb-cyan/10",
+  "bg-orb-violet/15",
+  "bg-orb-sky/10",
 ];
 
 const SMALL_ORB_COUNT = 3;
@@ -101,7 +101,7 @@ export default function BackgroundOrbs() {
           } as React.CSSProperties
         }
       >
-        <div className="size-160 rounded-full bg-blue-500/15 blur-[130px]" />
+        <div className="size-160 rounded-full bg-orb-blue/15 blur-[130px]" />
       </div>
 
       {/* Transient small orbs — appear, move, and fade away */}

@@ -2,62 +2,193 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/* The app ships dark-only: <html> always carries `dark`. Bind the `dark:`
+   variant to that class (not OS media) so dark utilities apply deterministically. */
+@custom-variant dark (&:is(.dark *));
+
+/*
+  Design tokens — single source of truth for the CloudVault dark theme.
+  Standard shadcn semantic names + a clearly-scoped extension layer.
+  Light theme can be added later by overriding these in a `:root:not(.dark)` block.
+*/
 :root {
-  /* Common colors */
-  --background: rgb(10, 10, 15, 1);
-  --background-lighter: rgb(10, 10, 15, 0.8);
-  --foreground: rgba(255, 255, 255, 0.7);
-  --foreground-lighter: rgba(255, 255, 255, 0.9);
-  --muted-foreground: rgba(255, 255, 255, 0.4);
-  --muted-background: rgb(255 255 255 / 0.06);
-  --muted-background-lighter: transparent;
-  --muted-background-hover: rgba(255, 255, 255, 0.08);
+  /* ---- Base surfaces ---- */
+  --background: rgb(10 10 15); /* #0a0a0f */
+  --foreground: rgb(255 255 255 / 0.7); /* body text */
+  --foreground-strong: rgb(255 255 255 / 0.9); /* emphasis / headings / active */
+  --card: var(--background);
+  --card-foreground: var(--foreground);
+  --popover: rgb(22 22 30); /* solid elevated surface: menus, dialogs, sheets */
+  --popover-foreground: var(--foreground);
 
-  /* Brand colors */
-  --primary-foreground: var(--foreground-lighter);
-  --primary-background: #0067c0;
+  /* ---- Brand / primary ---- */
+  --primary: #0067c0;
+  --primary-foreground: rgb(255 255 255 / 0.95);
 
-  /* Commonly used colors */
-  --success: rgb(16 185 129 / 1);
-  --success-lighter: rgb(52 211 153 / 1);
-  --success-background: rgb(16 185 129 / 0.1);
+  /* ---- Neutral surfaces (two tiers — keep distinct) ---- */
+  --muted: rgb(255 255 255 / 0.06); /* static fill: titlebar, separator, tabs, skeleton, chips */
+  --muted-foreground: rgb(255 255 255 / 0.4);
+  --secondary: rgb(255 255 255 / 0.08); /* interactive surface */
+  --secondary-foreground: var(--foreground);
+  --accent: rgb(255 255 255 / 0.08); /* hover / highlight surface */
+  --accent-foreground: var(--foreground-strong);
 
-  --destructive: rgb(220 38 38/1);
-  --destructive-hover: rgb(185 28 28 / 1);
-  --destructive-lighter: rgb(239 68 68 / 0.15);
+  /* ---- Status scale (base / -foreground / -muted) ---- */
+  --destructive: rgb(220 38 38);
+  --destructive-foreground: rgb(255 255 255 / 0.95);
+  --success: rgb(16 185 129);
+  --success-foreground: rgb(255 255 255 / 0.95);
+  --success-muted: rgb(16 185 129 / 0.12);
+  --warning: rgb(245 158 11);
+  --warning-foreground: rgb(255 255 255 / 0.95);
+  --warning-muted: rgb(245 158 11 / 0.12);
+  --info: rgb(56 189 248);
+  --info-foreground: rgb(255 255 255 / 0.95);
+  --info-muted: rgb(56 189 248 / 0.12);
 
-  /* borders */
-  --border: #ffffff14;
+  /* ---- Form / structure ---- */
+  --border: rgb(255 255 255 / 0.08); /* #ffffff14 */
+  --input: rgb(255 255 255 / 0.18); /* base for border-input + bg-input/30,/50,/80 */
+  --ring: var(--primary); /* visible focus ring */
+  --overlay: rgb(0 0 0 / 0.4); /* modal backdrop */
+  --radius: 0.625rem;
+
+  /* ---- App palette: folder colors (for the file/folder grid) ---- */
+  --folder-amber: #ecae47;
+  --folder-green: #5bbf7b;
+  --folder-cyan: #2dd4bf;
+  --folder-blue: #5c8ee6;
+  --folder-red: #f87171;
+  --folder-purple: #a78bfa;
+
+  /* ---- App palette: file-type accents ---- */
+  --file-pdf: #f26d6d;
+  --file-image: #38bdf8;
+  --file-sheet: #21a366;
+  --file-doc: #4285f4;
+  --file-audio: #f59e0b;
+  --file-video: #fb7185;
+  --file-archive: #a78bfa;
+  --file-default: var(--muted-foreground);
+
+  /* ---- Decorative background orbs ---- */
+  --orb-blue: #3b82f6;
+  --orb-indigo: #6366f1;
+  --orb-purple: #a855f7;
+  --orb-cyan: #06b6d4;
+  --orb-violet: #8b5cf6;
+  --orb-sky: #0ea5e9;
+
+  /* ---- Plan / storage accent (gold "Free"/crown badge, storage meter) ---- */
+  --premium: #fbbf24;
+  --premium-muted: rgb(251 191 36 / 0.12);
+
+  /* ---- Brand (fixed multi-color logos) ---- */
+  --brand-logo: #3166c5;
+  --brand-google-blue: #4285f4;
+  --brand-google-green: #34a853;
+  --brand-google-yellow: #fbbc05;
+  --brand-google-red: #eb4335;
 }
 
 @theme inline {
-  /* Common colors */
+  /* Base surfaces */
   --color-background: var(--background);
-  --color-background-lighter: var(--background-lighter);
   --color-foreground: var(--foreground);
-  --color-foreground-lighter: var(--foreground-lighter);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted-background: var(--muted-background);
-  --color-muted-background-hover: var(--muted-background-hover);
+  --color-foreground-strong: var(--foreground-strong);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
 
-  /* Brand colors */
+  /* Brand / primary */
+  --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
-  --color-primary-background: var(--primary-background);
 
-  /* Commonly used colors */
-  --color-success: var(--success);
-  --color-success-lighter: var(--success-lighter);
-  --color-success-background: var(--success-background);
+  /* Neutral surfaces */
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
 
+  /* Status */
   --color-destructive: var(--destructive);
-  --color-destructive-hover: var(--destructive-hover);
-  --color-destructive-lighter: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-muted: var(--success-muted);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning-muted: var(--warning-muted);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-info-muted: var(--info-muted);
 
-  /* borders */
+  /* Form / structure */
   --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-overlay: var(--overlay);
 
-  /* ring */
-  --color-ring: var(--border);
+  /* Folder palette */
+  --color-folder-amber: var(--folder-amber);
+  --color-folder-green: var(--folder-green);
+  --color-folder-cyan: var(--folder-cyan);
+  --color-folder-blue: var(--folder-blue);
+  --color-folder-red: var(--folder-red);
+  --color-folder-purple: var(--folder-purple);
+
+  /* File-type palette */
+  --color-file-pdf: var(--file-pdf);
+  --color-file-image: var(--file-image);
+  --color-file-sheet: var(--file-sheet);
+  --color-file-doc: var(--file-doc);
+  --color-file-audio: var(--file-audio);
+  --color-file-video: var(--file-video);
+  --color-file-archive: var(--file-archive);
+  --color-file-default: var(--file-default);
+
+  /* Decorative orbs */
+  --color-orb-blue: var(--orb-blue);
+  --color-orb-indigo: var(--orb-indigo);
+  --color-orb-purple: var(--orb-purple);
+  --color-orb-cyan: var(--orb-cyan);
+  --color-orb-violet: var(--orb-violet);
+  --color-orb-sky: var(--orb-sky);
+
+  /* Plan / storage */
+  --color-premium: var(--premium);
+  --color-premium-muted: var(--premium-muted);
+
+  /* Brand */
+  --color-brand-logo: var(--brand-logo);
+  --color-brand-google-blue: var(--brand-google-blue);
+  --color-brand-google-green: var(--brand-google-green);
+  --color-brand-google-yellow: var(--brand-google-yellow);
+  --color-brand-google-red: var(--brand-google-red);
+
+  /* Radius scale (consumed by shadcn components via var(--radius-md) etc.) */
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+/* Auth panel backdrop: dark canvas with a primary-tinted glow. */
+@utility bg-auth-gradient {
+  background-image:
+    radial-gradient(
+      circle at 30% 20%,
+      color-mix(in oklab, var(--primary) 28%, transparent),
+      transparent 55%
+    ),
+    linear-gradient(
+      160deg,
+      var(--background),
+      color-mix(in oklab, var(--primary) 8%, var(--background))
+    );
 }
 
 @keyframes orb-drift {
@@ -82,16 +213,16 @@
     @apply font-sans;
   }
   h1 {
-    @apply text-4xl font-extrabold tracking-tight text-balance text-foreground-lighter;
+    @apply text-4xl font-extrabold tracking-tight text-balance text-foreground-strong;
   }
   h2 {
-    @apply text-3xl font-semibold tracking-tight text-foreground-lighter;
+    @apply text-3xl font-semibold tracking-tight text-foreground-strong;
   }
   h3 {
-    @apply text-2xl font-semibold tracking-tight text-foreground-lighter;
+    @apply text-2xl font-semibold tracking-tight text-foreground-strong;
   }
   h4 {
-    @apply text-xl font-semibold tracking-tight text-foreground-lighter;
+    @apply text-xl font-semibold tracking-tight text-foreground-strong;
   }
   p {
     @apply leading-7 [&:not(:first-child)]:mt-6;
