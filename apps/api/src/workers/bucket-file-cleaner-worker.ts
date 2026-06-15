@@ -1,5 +1,5 @@
 import { Worker } from "bullmq";
-import { cleanBucketFile } from "../api/v1/my-uploads/my-uploads.service.js";
+import { cleanBucketFile } from "../api/v1/documents/documents.service.js";
 import { config } from "../config/index.js";
 
 const bucketFileCleanerWorker = new Worker<{ key: string }>(
