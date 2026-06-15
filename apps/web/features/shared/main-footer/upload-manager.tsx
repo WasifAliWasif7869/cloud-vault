@@ -1,4 +1,4 @@
-import UploadManagerIcon from "@/components/icons/upload-manager";
+import UploadManagerIcon from "@/components/icons/upload-manager-icon";
 import { Button } from "@/components/ui/button";
 import { useWindowsStore } from "@/stores/use-windows-store";
 import dynamic from "next/dynamic";
