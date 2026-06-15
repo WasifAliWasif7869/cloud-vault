@@ -15,7 +15,10 @@ import { useWindowsStore } from "@/stores/use-windows-store";
 import {
   FLOATING_WINDOW_MIN_HEIGHT,
   FLOATING_WINDOW_MIN_WIDTH,
+  resolveWindowColor,
+  type WindowColor,
 } from "@/lib/constants";
+import type { CSSProperties } from "react";
 
 interface WindowsMethods {
   closeWindow: () => void;
@@ -56,8 +59,12 @@ const RESIZE_HANDLES: { dir: ResizeDirection; className: string }[] = [
 ];
 
 type FloatingWindowProps = PropsWithChildren<
-  HTMLAttributes<HTMLDivElement> &
-    WindowsMethods & { minimized?: boolean; maximized?: boolean }
+  Omit<HTMLAttributes<HTMLDivElement>, "color"> &
+    WindowsMethods & {
+      minimized?: boolean;
+      maximized?: boolean;
+      color?: WindowColor;
+    }
 >;
 
 export default function FloatingWindow({
@@ -69,12 +76,15 @@ export default function FloatingWindow({
   updateData,
   minimized,
   maximized,
+  color,
+  style,
   ...props
 }: FloatingWindowProps) {
   const { draggingRef, windowRef, startResize } = useResizableWindow({
     minWidth: FLOATING_WINDOW_MIN_WIDTH,
     minHeight: FLOATING_WINDOW_MIN_HEIGHT,
   });
+  const pair = color ? resolveWindowColor(color) : undefined;
   return (
     <FloatingWindowContext.Provider
       value={{
@@ -93,8 +103,11 @@ export default function FloatingWindow({
         style={{
           minWidth: FLOATING_WINDOW_MIN_WIDTH,
           minHeight: FLOATING_WINDOW_MIN_HEIGHT,
-        }}
-        className="absolute transition top-1/2 left-1/2 z-10 bg-background border-2 rounded-lg overflow-hidden data-minimized:hidden data-maximized:top-0! data-maximized:left-0! data-maximized:h-full! data-maximized:w-full! data-maximized:rounded-none!"
+          "--window-header": pair?.header,
+          "--window-bg": pair?.background,
+          ...style,
+        } as CSSProperties}
+        className="absolute transition top-1/2 left-1/2 z-10 border border-white/10 [background:var(--window-bg)] shadow-2xl rounded-lg overflow-hidden data-minimized:hidden data-maximized:top-0! data-maximized:left-0! data-maximized:h-full! data-maximized:w-full! data-maximized:rounded-none!"
         {...props}
         ref={windowRef}
       >
@@ -123,7 +136,7 @@ export const FloatingWindowHeader = ({
   return (
     <div
       className={cn(
-        "flex bg-muted rounded-t-lg flex-nowrap pl-2 items-center",
+        "flex [background:var(--window-header)] border-b border-white/10 rounded-t-lg flex-nowrap pl-2 items-center",
         className,
       )}
       {...props}
@@ -169,7 +182,10 @@ export const FloatingWindowContent = ({
   ...props
 }: PropsWithChildren<HTMLAttributes<HTMLDivElement>>) => {
   return (
-    <div className={cn("flex flex-col gap-1 p-1", className)} {...props} />
+    <div
+      className={cn("flex flex-col gap-1 p-1 bg-transparent", className)}
+      {...props}
+    />
   );
 };
 
@@ -185,6 +201,7 @@ export const FloatingWindowsHost = () => {
       key={w.id}
       minimized={w.minimized}
       maximized={w.maximized}
+      color={w.meta.color}
       data={w.data}
       closeWindow={() => close(w.id)}
       updateData={(data) => update(w.id, data)}

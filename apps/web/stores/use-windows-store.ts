@@ -1,3 +1,4 @@
+import { getRandomWindowColor, type WindowColor } from "@/lib/constants";
 import { create } from "zustand";
 
 interface Window {
@@ -5,6 +6,8 @@ interface Window {
   meta: {
     icon: React.ReactElement;
     title: string;
+    /** Glassy tint for the window. Omit to get a random light color. */
+    color?: WindowColor;
   };
   data?: unknown;
   render: React.ReactNode;
@@ -24,6 +27,14 @@ interface WindowsStore {
 
 export const useWindowsStore = create<WindowsStore>((set, get) => {
   const openWindow = (newWindow: Window) => {
+    // Lock in a tint once so re-renders don't reshuffle a random pick.
+    newWindow = {
+      ...newWindow,
+      meta: {
+        ...newWindow.meta,
+        color: newWindow.meta.color ?? getRandomWindowColor(),
+      },
+    };
     set((state) => {
       const isExistingWindow = state.windows.find((w) => w.id === newWindow.id);
       if (isExistingWindow) {

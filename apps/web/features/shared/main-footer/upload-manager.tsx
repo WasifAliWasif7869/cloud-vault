@@ -8,11 +8,15 @@ const UploadManager = dynamic(() => import("../applications/upload-manager"), {
 
 export default function UploadManagerTrigger() {
   const openWindow = useWindowsStore((state) => state.openWindow);
+  const windows = useWindowsStore((state) => state.windows);
+  const isAlreadyOpen = windows.some((w) => w.id === "upload-manager");
+
   return (
     <Button
       variant="ghost"
       className="p-0"
       onClick={() => {
+        if (isAlreadyOpen) return;
         openWindow({
           id: "upload-manage",
           meta: {
