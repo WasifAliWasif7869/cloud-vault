@@ -15,7 +15,9 @@
   /* ---- Base surfaces ---- */
   --background: rgb(10 10 15); /* #0a0a0f */
   --foreground: rgb(255 255 255 / 0.7); /* body text */
-  --foreground-strong: rgb(255 255 255 / 0.9); /* emphasis / headings / active */
+  --foreground-strong: rgb(
+    255 255 255 / 0.9
+  ); /* emphasis / headings / active */
   --card: var(--background);
   --card-foreground: var(--foreground);
   --popover: rgb(22 22 30); /* solid elevated surface: menus, dialogs, sheets */
@@ -26,7 +28,9 @@
   --primary-foreground: rgb(255 255 255 / 0.95);
 
   /* ---- Neutral surfaces (two tiers — keep distinct) ---- */
-  --muted: rgb(255 255 255 / 0.06); /* static fill: titlebar, separator, tabs, skeleton, chips */
+  --muted: rgb(
+    255 255 255 / 0.06
+  ); /* static fill: titlebar, separator, tabs, skeleton, chips */
   --muted-foreground: rgb(255 255 255 / 0.4);
   --secondary: rgb(255 255 255 / 0.08); /* interactive surface */
   --secondary-foreground: var(--foreground);
@@ -48,7 +52,9 @@
 
   /* ---- Form / structure ---- */
   --border: rgb(255 255 255 / 0.08); /* #ffffff14 */
-  --input: rgb(255 255 255 / 0.18); /* base for border-input + bg-input/30,/50,/80 */
+  --input: rgb(
+    255 255 255 / 0.18
+  ); /* base for border-input + bg-input/30,/50,/80 */
   --ring: var(--primary); /* visible focus ring */
   --overlay: rgb(0 0 0 / 0.4); /* modal backdrop */
   --radius: 0.625rem;
@@ -223,9 +229,6 @@
   }
   h4 {
     @apply text-xl font-semibold tracking-tight text-foreground-strong;
-  }
-  p {
-    @apply leading-7 [&:not(:first-child)]:mt-6;
   }
   .section-container {
     @apply m-2 ring-border ring-2 grow rounded-md overflow-hidden;

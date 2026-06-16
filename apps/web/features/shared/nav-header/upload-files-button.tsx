@@ -19,10 +19,11 @@ export default function UploadFilesButton() {
       onClick={async () => {
         await startUpload();
         openWindow({
-          id: "upload-manage",
+          id: "upload-manager",
           meta: {
             icon: <UploadManagerIcon className="size-7" />,
             title: "Upload Manager",
+            color: "slate",
           },
           render: <UploadManager />,
         });

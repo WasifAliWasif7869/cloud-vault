@@ -10,7 +10,6 @@ export default function UploadManagerTrigger() {
   const openWindow = useWindowsStore((state) => state.openWindow);
   const windows = useWindowsStore((state) => state.windows);
   const isAlreadyOpen = windows.some((w) => w.id === "upload-manager");
-
   return (
     <Button
       variant="ghost"
@@ -18,10 +17,11 @@ export default function UploadManagerTrigger() {
       onClick={() => {
         if (isAlreadyOpen) return;
         openWindow({
-          id: "upload-manage",
+          id: "upload-manager",
           meta: {
             icon: <UploadManagerIcon className="size-7" />,
             title: "Upload Manager",
+            color: "slate",
           },
           render: <UploadManager />,
         });

@@ -100,14 +100,18 @@ export default function FloatingWindow({
       <div
         data-minimized={minimized || undefined}
         data-maximized={maximized || undefined}
-        style={{
-          minWidth: FLOATING_WINDOW_MIN_WIDTH,
-          minHeight: FLOATING_WINDOW_MIN_HEIGHT,
-          "--window-header": pair?.header,
-          "--window-bg": pair?.background,
-          ...style,
-        } as CSSProperties}
-        className="absolute transition top-1/2 left-1/2 z-10 border border-white/10 [background:var(--window-bg)] shadow-2xl rounded-lg overflow-hidden data-minimized:hidden data-maximized:top-0! data-maximized:left-0! data-maximized:h-full! data-maximized:w-full! data-maximized:rounded-none!"
+        style={
+          {
+            minWidth: FLOATING_WINDOW_MIN_WIDTH,
+            minHeight: FLOATING_WINDOW_MIN_HEIGHT,
+            width: FLOATING_WINDOW_MIN_WIDTH,
+            height: FLOATING_WINDOW_MIN_HEIGHT,
+            "--window-header": pair?.header,
+            "--window-bg": pair?.background,
+            ...style,
+          } as CSSProperties
+        }
+        className="absolute flex flex-col transition top-1/2 left-1/2 z-10 border border-white/10 [background:var(--window-bg)] shadow-2xl rounded-lg overflow-hidden data-minimized:hidden data-maximized:top-0! data-maximized:left-0! data-maximized:h-full! data-maximized:w-full! data-maximized:rounded-none!"
         {...props}
         ref={windowRef}
       >
@@ -183,7 +187,7 @@ export const FloatingWindowContent = ({
 }: PropsWithChildren<HTMLAttributes<HTMLDivElement>>) => {
   return (
     <div
-      className={cn("flex flex-col gap-1 p-1 bg-transparent", className)}
+      className={cn("flex min-h-0 flex-1 flex-col bg-transparent", className)}
       {...props}
     />
   );
