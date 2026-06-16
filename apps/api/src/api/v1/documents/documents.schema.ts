@@ -1,0 +1,14 @@
+import z from "zod";
+
+export const uploadDocumentSchema = z.object({
+  hash: z.string({ error: "hash is required" }).min(1, { error: "hash cannot be empty" }),
+  totalParts: z
+    .number({ error: "totalParts is required and must be a number" })
+    .int({ error: "totalParts must be an integer" })
+    .min(1, { error: "totalParts must be at least 1" }),
+  filename: z.string({ error: "filename is required" }).min(1, { error: "filename cannot be empty" }),
+  size: z.number({ error: "size is required and must be a number" }).positive({ error: "size must be greater than 0" }),
+  mimeType: z.string({ error: "mimeType is required" }).min(1, { error: "mimeType cannot be empty" }),
+  parentId: z.string({ error: "parentId must be a string" }).optional().nullable(),
+});
+export type UploadDocumentPayload = z.infer<typeof uploadDocumentSchema>;
