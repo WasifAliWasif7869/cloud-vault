@@ -1,13 +1,23 @@
-import { ListObjectsCommand } from "@aws-sdk/client-s3";
+import DocumentsModel from "../../../db/models/documents.model.js";
+import GoogleDriveModel from "../../../db/models/google-drive.model.js";
+import type { UserModelType } from "../../../db/models/user.model.js";
 import { AppError } from "../../../lib/app-error.js";
 import { generateUUID } from "../../../lib/global-functions.js";
-import { createMultipartUpload, deleteFileFromBucket, generateUploadPartUrl, s3Client } from "../../../lib/storage.js";
+import { createMultipartUpload, deleteFileFromBucket, generateUploadPartUrl } from "../../../lib/storage.js";
 import type { UploadDocumentPayload } from "./documents.schema.js";
 
-export const listDocuments = async () => {
-  const listCommand = new ListObjectsCommand({ Bucket: "data-nest" });
-  const result = await s3Client.send(listCommand);
-  return result.Contents ?? [];
+export const listDocuments = async (user: UserModelType) => {
+  const userId = user._id.toString();
+
+  const driveRootId = (await GoogleDriveModel.findOne({ userId }).lean())?.details?.driveRootFolderId;
+  const uploadedRootId = user.parentDirectoryId.toString();
+
+  const rootIds = [uploadedRootId];
+  if (driveRootId) rootIds.push(driveRootId);
+
+  const files = DocumentsModel.find({ userId, parentId: { $in: rootIds } }).lean();
+
+  return files;
 };
 
 /**

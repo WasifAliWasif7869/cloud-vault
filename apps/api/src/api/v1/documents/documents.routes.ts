@@ -5,5 +5,5 @@ import { uploadDocumentSchema } from "./documents.schema.js";
 
 export const documentsRouter: Router = Router();
 
-documentsRouter.get("/", listMyDocuments);
+documentsRouter.get("{/:parentId}", listMyDocuments);
 documentsRouter.post("/upload", validateSchema(uploadDocumentSchema), uploadDocument);

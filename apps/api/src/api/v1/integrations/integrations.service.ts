@@ -4,44 +4,25 @@ import { gaxios } from "google-auth-library";
 import mongoose, { type AnyBulkWriteOperation } from "mongoose";
 import { WEB_HOOK_EXPIRY_TIME } from "../../../config/constants.js";
 import { config } from "../../../config/index.js";
-import type { getAuthIntegrationIds } from "../../../config/integrations.js";
 import type { DocumentsModelType } from "../../../db/models/documents.model.js";
 import DocumentsModel from "../../../db/models/documents.model.js";
-import { GoogleDriveModel, type GoogleDriveSchemaType } from "../../../db/models/integrations.model.js";
+import GoogleDriveModel, { type GoogleDriveSchemaType } from "../../../db/models/google-drive.model.js";
 import { AppError } from "../../../lib/app-error.js";
 import { generateUUID, isGoogleDriveFolder, tryFn } from "../../../lib/global-functions.js";
 import { getGoogleDriveAuthUrl, getGoogleDriveTokens, getUserDriveClient } from "../../../lib/google-auth.js";
 import { driveDeltaSyncQueue } from "../../../queues/drive-delta-sync.js";
 import { driveFullSycQueue } from "../../../queues/drive-full-sync.js";
-import type { DeleteIntegrationValues } from "./integrations.schema.js";
 
 type GoogleDriveIntegration = InstanceType<typeof GoogleDriveModel>;
 type DriveClient = ReturnType<typeof getUserDriveClient>;
 
-export const listIntegrationsForUser = async (userId: string) => {
-  const connected = await GoogleDriveModel.find({ userId });
-
-  const integrations: Record<string, object> = {};
-  for (const doc of connected) {
-    integrations[doc.integrationId] = {
-      syncActive: doc.details?.syncActive ?? false,
-      errorMessage: doc.details?.errorMessage ?? null,
-      lastSyncAt: doc.updatedAt ?? null,
-    };
-  }
-  return integrations;
-};
-
-export const deleteUserIntegration = async (
-  userId: string,
-  integrationId: DeleteIntegrationValues["integrationId"],
-) => {
+export const deleteUserIntegration = async (userId: string) => {
   const session = await mongoose.startSession();
   let integration: GoogleDriveIntegration | null = null;
 
   await session.withTransaction(async () => {
-    integration = await GoogleDriveModel.findOneAndDelete({ integrationId, userId }, { session });
-    await DocumentsModel.deleteMany({ userId, integrationId }, { session });
+    integration = await GoogleDriveModel.findOneAndDelete({ userId }, { session });
+    await DocumentsModel.deleteMany({ userId, integrationId: "GoogleDrive" }, { session });
   });
 
   session.endSession();
@@ -61,12 +42,8 @@ export const deleteUserIntegration = async (
   }
 };
 
-export const generateIntegrationAuthUrl = (integrationId: ReturnType<typeof getAuthIntegrationIds>[number]) => {
-  if (integrationId === "GoogleDrive") {
-    return getGoogleDriveAuthUrl();
-  }
-
-  throw AppError.internal();
+export const generateGoogleDriveAuthUrl = () => {
+  return getGoogleDriveAuthUrl();
 };
 
 /**
@@ -91,7 +68,7 @@ export const connectGoogleDrive = async (userId: string, code?: string) => {
     throw AppError.badRequest("Drive Root folder id not found");
   }
   await GoogleDriveModel.findOneAndUpdate(
-    { integrationId: "GoogleDrive", userId },
+    { userId },
     {
       $set: {
         "details.accessToken": tokens.access_token!,
@@ -235,7 +212,7 @@ const registerDriveChangeWatch = async (drive: DriveClient, integration: GoogleD
  * Invoked by the `driveFullSync` worker.
  */
 export const runGoogleDriveFullSync = async (userId: string) => {
-  const integration = await GoogleDriveModel.findOne({ userId, integrationId: "GoogleDrive" });
+  const integration = await GoogleDriveModel.findOne({ userId });
   if (!integration) {
     console.error("Integration details not found");
     return;
@@ -255,7 +232,7 @@ export const runGoogleDriveFullSync = async (userId: string) => {
  * Invoked by the `driveDeltaSync` worker.
  */
 export const runGoogleDriveDeltaSync = async (userId: string) => {
-  const integration = await GoogleDriveModel.findOne({ userId, integrationId: "GoogleDrive" });
+  const integration = await GoogleDriveModel.findOne({ userId });
   if (!integration) {
     console.error("Integration details not found");
     return;
@@ -354,7 +331,7 @@ const renewDriveWatch = async (drive: DriveClient, integration: GoogleDriveInteg
  * stopping the old channel afterwards to avoid duplicate notifications.
  */
 export const forceSyncDriveForUser = async (userId: string) => {
-  const integration = await GoogleDriveModel.findOne({ userId, integrationId: "GoogleDrive" });
+  const integration = await GoogleDriveModel.findOne({ userId });
   if (!integration) throw AppError.notFound("Google Drive integration not found");
 
   await driveDeltaSyncQueue.add("forceDeltaSync", { userId });
@@ -371,7 +348,6 @@ export const forceSyncDriveForUser = async (userId: string) => {
  */
 export const renewAllDriveWebhooks = async () => {
   const integrations = await GoogleDriveModel.find({
-    integrationId: "GoogleDrive",
     "details.webhook.id": { $exists: true, $ne: null },
   });
 
@@ -381,4 +357,9 @@ export const renewAllDriveWebhooks = async () => {
     const [err] = await tryFn(() => renewDriveWatch(drive, integration, userId));
     if (err) console.error(`Failed to renew webhook for user ${userId}:`, err);
   }
+};
+
+export const getDriveStatus = async ({ userId }: { userId: string }) => {
+  const exists = GoogleDriveModel.findOne({ userId });
+  return !!exists;
 };

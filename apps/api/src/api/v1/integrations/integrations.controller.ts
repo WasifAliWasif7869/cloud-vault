@@ -1,34 +1,27 @@
 import type { Request, Response } from "express";
 import { config } from "../../../config/index.js";
-import type { getAuthIntegrationIds } from "../../../config/integrations.js";
-import type { DeleteIntegrationValues } from "./integrations.schema.js";
 import {
   connectGoogleDrive,
   deleteUserIntegration,
   forceSyncDriveForUser,
-  generateIntegrationAuthUrl,
-  listIntegrationsForUser,
+  generateGoogleDriveAuthUrl,
+  getDriveStatus,
 } from "./integrations.service.js";
+import GoogleDriveModel from "../../../db/models/google-drive.model.js";
 
-export const listUserIntegrations = async (req: Request, res: Response) => {
-  const userId = req.user._id.toString();
-  const integrations = await listIntegrationsForUser(userId);
-  return res.ok({
-    message: "Integrations list fetched successfully",
-    integrations,
-  });
+export const googleDriveAuthUrl = (_req: Request, res: Response) => {
+  const url = generateGoogleDriveAuthUrl();
+  return res.ok({ message: "Url generated", url });
 };
 
 export const deleteIntegration = async (req: Request, res: Response) => {
-  const { integrationId } = req.body as DeleteIntegrationValues;
   const userId = req.user._id.toString();
-  await deleteUserIntegration(userId, integrationId);
+  await deleteUserIntegration(userId);
   return res.ok({ message: "Integration deleted successfully" });
 };
 
-export const generateAuthUrl = async (req: Request, res: Response) => {
-  const integrationId = req.body.integrationId as ReturnType<typeof getAuthIntegrationIds>[number];
-  const url = generateIntegrationAuthUrl(integrationId);
+export const generateAuthUrl = async (_req: Request, res: Response) => {
+  const url = generateGoogleDriveAuthUrl();
   return res.ok({
     message: "Url generated successfully",
     url,
@@ -39,11 +32,17 @@ export const googleDriveCallback = async (req: Request, res: Response) => {
   const { code } = req.query as { code: string };
   const userId = req.user._id.toString();
   await connectGoogleDrive(userId, code);
-  return res.redirect(`${config.frontendBaseUrl}/dashboard/workspace/integrations`);
+  return res.redirect(`${config.frontendBaseUrl}/callback`);
 };
 
 export const forceDriveSync = async (req: Request, res: Response) => {
   const userId = req.user._id.toString();
   await forceSyncDriveForUser(userId);
   return res.ok({ message: "Resync triggered successfully" });
+};
+
+export const googleDriveStatus = async (req: Request, res: Response) => {
+  const userId = req.user._id.toString();
+  const driveStatus = await getDriveStatus({ userId });
+  return res.ok({ message: "Status Fetched Successfully", driveStatus });
 };

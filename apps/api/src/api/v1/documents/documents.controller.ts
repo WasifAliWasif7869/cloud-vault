@@ -2,9 +2,11 @@ import type { Request, Response } from "express";
 import type { UploadDocumentPayload } from "./documents.schema.js";
 import { createUploadUrls, listDocuments } from "./documents.service.js";
 
-export const listMyDocuments = async (_req: Request, res: Response) => {
-  const list = await listDocuments();
-  res.ok({ message: "Listing Done", list });
+export const listMyDocuments = async (req: Request, res: Response) => {
+  const user = req.user;
+  const list = await listDocuments(user);
+  console.log(list);
+  res.ok({ message: "Fetched Files list successfully", list });
 };
 
 export const uploadDocument = async (req: Request, res: Response) => {

@@ -1,20 +1,13 @@
 import { Router } from "express";
-import { validateSchema } from "../../../middleware/validator.js";
-import {
-  deleteIntegration,
-  forceDriveSync,
-  generateAuthUrl,
-  googleDriveCallback,
-  listUserIntegrations,
-} from "./integrations.controller.js";
-import { DeleteIntegrationSchema, GenerateAuthUrlSchema } from "./integrations.schema.js";
+import * as integrationsController from "./integrations.controller.js";
 
 export const integrationsRouter: Router = Router();
 
-integrationsRouter.get("/list-user-integrations", listUserIntegrations);
-integrationsRouter.post("/force-drive-sync", forceDriveSync);
-integrationsRouter.delete("/delete-user-integration", validateSchema(DeleteIntegrationSchema), deleteIntegration);
+integrationsRouter.get("/google-drive-auth", integrationsController.googleDriveAuthUrl);
+integrationsRouter.get("/google-drive-status", integrationsController.googleDriveStatus);
+integrationsRouter.post("/force-drive-sync", integrationsController.forceDriveSync);
+integrationsRouter.delete("/delete-user-integration", integrationsController.deleteIntegration);
 
-integrationsRouter.get("/google-drive/callback", googleDriveCallback);
+integrationsRouter.get("/google-drive/callback", integrationsController.googleDriveCallback);
 
-integrationsRouter.post("/generate-auth-url", validateSchema(GenerateAuthUrlSchema), generateAuthUrl);
+integrationsRouter.post("/generate-auth-url", integrationsController.generateAuthUrl);
