@@ -230,8 +230,11 @@
   h4 {
     @apply text-xl font-semibold tracking-tight text-foreground-strong;
   }
+}
+
+@layer utility {
   .section-container {
-    @apply m-2 ring-border ring-2 grow rounded-md overflow-hidden;
+    @apply m-2 ring-border ring-2 grow rounded-md overflow-hidden flex flex-col;
   }
   .section-header {
     @apply p-1 flex gap-2 rounded-t-md;

@@ -1,45 +1,15 @@
 "use client";
 
-import { QueryTabs } from "@/components/shared/query-tabs";
-import { buttonVariants } from "@/components/ui/button";
-import { TabsList, TabsTrigger } from "@/components/ui/tabs";
+import Header from "./components/header";
+import { useGetDocuments } from "./hooks/use-get-documents";
 
 export default function MyFiles() {
+  const { data, isPending } = useGetDocuments();
+  console.log(data?.data, isPending);
   return (
     <section className="section-container">
-      <div className="section-header bg-accent">
-        <QueryTabs defaultValue="all-files">
-          <TabsList className="flex gap-1">
-            <TabsTrigger
-              value="all-files"
-              className={buttonVariants({
-                variant: "active-primary",
-                size: "sm",
-              })}
-            >
-              All sources
-            </TabsTrigger>
-            <TabsTrigger
-              value="local"
-              className={buttonVariants({
-                variant: "active-primary",
-                size: "sm",
-              })}
-            >
-              Local
-            </TabsTrigger>
-            <TabsTrigger
-              value="googleDrive"
-              className={buttonVariants({
-                variant: "active-primary",
-                size: "sm",
-              })}
-            >
-              Google Drive
-            </TabsTrigger>
-          </TabsList>
-        </QueryTabs>
-      </div>
+      <Header />
+      <div className="p-2">this is the content</div>
     </section>
   );
 }

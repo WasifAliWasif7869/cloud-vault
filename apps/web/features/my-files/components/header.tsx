@@ -1,0 +1,42 @@
+import { QueryTabs } from "@/components/shared/query-tabs";
+import { buttonVariants } from "@/components/ui/button";
+import { TabsList, TabsTrigger } from "@/components/ui/tabs";
+import React from "react";
+
+export default function Header() {
+  return (
+    <div className="section-header bg-accent">
+      <QueryTabs defaultValue="all-files">
+        <TabsList className="flex gap-1">
+          <TabsTrigger
+            value="all-files"
+            className={buttonVariants({
+              variant: "active-primary",
+              size: "sm",
+            })}
+          >
+            All sources
+          </TabsTrigger>
+          <TabsTrigger
+            value="local"
+            className={buttonVariants({
+              variant: "active-primary",
+              size: "sm",
+            })}
+          >
+            Local
+          </TabsTrigger>
+          <TabsTrigger
+            value="googleDrive"
+            className={buttonVariants({
+              variant: "active-primary",
+              size: "sm",
+            })}
+          >
+            Google Drive
+          </TabsTrigger>
+        </TabsList>
+      </QueryTabs>
+    </div>
+  );
+}

@@ -11,6 +11,7 @@ import type { LucideIcon } from "lucide-react";
 import { ROUTES } from "@/lib/routes";
 import { Route } from "next";
 import type { ComponentType } from "react";
+import DriveStatusIndicator from "./drive-status-indicator";
 
 export type SidebarItem = {
   title: string;
@@ -58,6 +59,7 @@ export const SIDEBAR_GROUP: SidebarGroup[] = [
         title: "Google Drive",
         href: ROUTES.GOOGLE_DRIVE,
         icon: HardDrive,
+        indicator: DriveStatusIndicator
       },
     ],
   },
