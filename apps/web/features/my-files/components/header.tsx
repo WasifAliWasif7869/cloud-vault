@@ -5,7 +5,7 @@ import React from "react";
 
 export default function Header() {
   return (
-    <div className="section-header bg-accent">
+    <div className="section-header">
       <QueryTabs defaultValue="all-files">
         <TabsList className="flex gap-1">
           <TabsTrigger
