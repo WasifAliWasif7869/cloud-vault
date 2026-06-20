@@ -232,14 +232,12 @@
   }
 }
 
-@layer utility {
-  .section-container {
-    @apply m-2 ring-border ring-2 grow rounded-md overflow-hidden flex flex-col;
-  }
-  .section-header {
-    @apply p-1 flex gap-2 rounded-t-md bg-accent;
-  }
-  .container-footer {
-    @apply p-2;
-  }
+@utility section-container {
+  @apply m-2 ring-border ring-2 grow rounded-md overflow-hidden flex flex-col;
+}
+@utility section-header {
+  @apply p-1 flex gap-2 rounded-t-md bg-accent;
+}
+@utility container-footer {
+  @apply p-2;
 }
