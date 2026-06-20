@@ -16,7 +16,7 @@ import { driveFullSycQueue } from "../../../queues/drive-full-sync.js";
 type GoogleDriveIntegration = InstanceType<typeof GoogleDriveModel>;
 type DriveClient = ReturnType<typeof getUserDriveClient>;
 
-export const deleteUserIntegration = async (userId: string) => {
+export const deleteDriveIntegrationAndFiles = async (userId: string) => {
   const session = await mongoose.startSession();
   let integration: GoogleDriveIntegration | null = null;
 

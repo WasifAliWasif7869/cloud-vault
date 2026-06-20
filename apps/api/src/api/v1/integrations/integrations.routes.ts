@@ -5,8 +5,8 @@ export const integrationsRouter: Router = Router();
 
 integrationsRouter.get("/google-drive-auth", integrationsController.googleDriveAuthUrl);
 integrationsRouter.get("/google-drive-status", integrationsController.googleDriveStatus);
+integrationsRouter.delete("/google-drive", integrationsController.deleteDriveIntegration);
 integrationsRouter.post("/force-drive-sync", integrationsController.forceDriveSync);
-integrationsRouter.delete("/delete-user-integration", integrationsController.deleteIntegration);
 
 integrationsRouter.get("/google-drive/callback", integrationsController.googleDriveCallback);
 

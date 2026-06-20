@@ -2,21 +2,20 @@ import type { Request, Response } from "express";
 import { config } from "../../../config/index.js";
 import {
   connectGoogleDrive,
-  deleteUserIntegration,
+  deleteDriveIntegrationAndFiles,
   forceSyncDriveForUser,
   generateGoogleDriveAuthUrl,
   getDriveStatus,
 } from "./integrations.service.js";
-import GoogleDriveModel from "../../../db/models/google-drive.model.js";
 
 export const googleDriveAuthUrl = (_req: Request, res: Response) => {
   const url = generateGoogleDriveAuthUrl();
   return res.ok({ message: "Url generated", url });
 };
 
-export const deleteIntegration = async (req: Request, res: Response) => {
+export const deleteDriveIntegration = async (req: Request, res: Response) => {
   const userId = req.user._id.toString();
-  await deleteUserIntegration(userId);
+  await deleteDriveIntegrationAndFiles(userId);
   return res.ok({ message: "Integration deleted successfully" });
 };
 
