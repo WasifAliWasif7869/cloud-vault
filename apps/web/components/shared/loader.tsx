@@ -18,19 +18,24 @@ const loaderVariants = cva("animate-spin", {
 });
 
 interface LoaderProps
-  extends React.SVGAttributes<SVGSVGElement>,
+  extends
+    React.HTMLAttributes<HTMLDivElement>,
     VariantProps<typeof loaderVariants> {
   className?: string;
 }
 
 export default function Loader({ className, size, ...props }: LoaderProps) {
   return (
-    <Loader2
-      className={cn(loaderVariants({ size, className }))}
-      aria-label="Loading"
-      role="status"
+    <div
+      className={cn("flex items-center justify-center grow", className)}
       {...props}
-    />
+    >
+      <Loader2
+        className={cn(loaderVariants({ size }))}
+        aria-label="Loading"
+        role="status"
+      />
+    </div>
   );
 }
 

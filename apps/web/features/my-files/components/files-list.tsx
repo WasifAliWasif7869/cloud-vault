@@ -1,0 +1,78 @@
+import {
+  DocumentCount,
+  DocumentIcon,
+  DocumentName,
+} from "@/features/shared/common/documents/components";
+import { DocumentItem } from "@/features/shared/types/documents";
+import { useHotkeys } from "@tanstack/react-hotkeys";
+import { useState } from "react";
+import { useGetColumnCount } from "../hooks/use-add-navigation-events";
+
+export const ALLOWED_KEYS = [
+  "ArrowUp",
+  "ArrowDown",
+  "ArrowLeft",
+  "ArrowRight",
+  "Enter",
+];
+
+export default function FilesList({ files }: { files: DocumentItem[] }) {
+  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const { ref, getCount } = useGetColumnCount();
+
+  const handleLeft = () => {
+    setActiveIndex((pre) => {
+      const newIndex = (pre ?? 0) - 1;
+      return newIndex <= 0 ? 0 : newIndex;
+    });
+  };
+  const handleRight = () => {
+    setActiveIndex((pre) => {
+      const newIndex = (pre ?? 0) + 1;
+      return newIndex >= files.length ? files.length - 1 : newIndex;
+    });
+  };
+  const handleUp = () => {
+    const currentColumns = getCount();
+    setActiveIndex((pre) => {
+      const newIndex = (pre ?? 0) - currentColumns;
+      return newIndex <= 0 ? 0 : newIndex;
+    });
+  };
+  const handleDown = () => {
+    const currentColumns = getCount();
+    setActiveIndex((pre) => {
+      const newIndex = (pre ?? 0) + currentColumns;
+      return newIndex >= files.length ? files.length - 1 : newIndex;
+    });
+  };
+
+  useHotkeys([
+    { hotkey: "ArrowLeft", callback: handleLeft },
+    { hotkey: "ArrowRight", callback: handleRight },
+    { hotkey: "ArrowUp", callback: handleUp },
+    { hotkey: "ArrowDown", callback: handleDown },
+  ]);
+  return (
+    <div
+      className="p-2 grid grid-cols-[repeat(auto-fill,minmax(100px,1fr))] gap-1"
+      ref={(el) => {
+        ref.current = el;
+      }}
+    >
+      {files?.map((document, index) => {
+        return (
+          <div
+            key={document._id}
+            className="max-h-32 p-2 items-center h-fit overflow-hidden flex flex-col data-active:bg-primary/20 rounded-md gap-2"
+            data-active={activeIndex === index}
+          >
+            <DocumentIcon type={document.type} mimeType={document.mimeType} />
+            <DocumentName>{document.name}</DocumentName>
+            <DocumentCount>12</DocumentCount>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
