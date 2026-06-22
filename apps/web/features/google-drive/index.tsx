@@ -3,6 +3,7 @@ import Loader from "@/components/shared/loader";
 import { useGetGoogleDriveStatus } from "@/hooks/use-get-google-drive-status";
 import ConnectDrive from "./components/connect-drive";
 import DisconnectGoogleDriveButton from "./components/disconnect-google-drive-button";
+import DriveFiles from "./components/drive-files";
 
 export default function GoogleDrive() {
   const { data, isLoading } = useGetGoogleDriveStatus();
@@ -14,15 +15,15 @@ export default function GoogleDrive() {
       </div>
     );
   }
-  if (!isConnected) {
-    return <ConnectDrive />;
-  }
-  return (
-    <div className="section-container">
-      <div className="section-header">
-        <DisconnectGoogleDriveButton />
+  if (isConnected) {
+    return (
+      <div className="section-container">
+        <div className="section-header">
+          <DisconnectGoogleDriveButton />
+        </div>
+        <DriveFiles />
       </div>
-      <div>Drive files list</div>
-    </div>
-  );
+    );
+  }
+  return <ConnectDrive />;
 }

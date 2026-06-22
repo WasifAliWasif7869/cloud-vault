@@ -6,10 +6,10 @@ import React from "react";
 export default function Header() {
   return (
     <div className="section-header">
-      <QueryTabs defaultValue="all-files">
+      <QueryTabs defaultValue="all">
         <TabsList className="flex gap-1">
           <TabsTrigger
-            value="all-files"
+            value="all"
             className={buttonVariants({
               variant: "active-primary",
               size: "sm",
@@ -27,7 +27,7 @@ export default function Header() {
             Local
           </TabsTrigger>
           <TabsTrigger
-            value="googleDrive"
+            value="drive"
             className={buttonVariants({
               variant: "active-primary",
               size: "sm",

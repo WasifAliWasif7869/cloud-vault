@@ -1,50 +1,40 @@
-import { cva, type VariantProps } from "class-variance-authority";
-import { SVGProps } from "react";
-
-import { cn } from "@/lib/utils";
-
-/**
- * Reusable filled folder icon. Color is driven by a token-backed variant
- * (`text-folder-*`) so the file/folder grid can render colored folders
- * via `<FolderIcon variant="amber" />` without repeating raw colors.
- */
-const folderIconVariants = cva("", {
-  variants: {
-    variant: {
-      amber: "text-folder-amber",
-      green: "text-folder-green",
-      cyan: "text-folder-cyan",
-      blue: "text-folder-blue",
-      red: "text-folder-red",
-      purple: "text-folder-purple",
-    },
-  },
-  defaultVariants: {
-    variant: "blue",
-  },
-});
-
-export type FolderIconProps = SVGProps<SVGSVGElement> &
-  VariantProps<typeof folderIconVariants>;
-
-export default function FolderIcon({
-  variant,
-  className,
-  ...props
-}: FolderIconProps) {
+export default function FolderIcon(props: SVGProps) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      width="24"
-      height="24"
-      fill="currentColor"
-      className={cn(folderIconVariants({ variant }), className)}
+      viewBox="0 0 64 64"
+      width="128"
+      height="128"
       {...props}
     >
-      <path d="M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z" />
+      <defs>
+        <linearGradient id="backGradEmpty" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#e89e27" />
+          <stop offset="100%" stop-color="#d48311" />
+        </linearGradient>
+        <linearGradient id="frontGradEmpty" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#fcd271" />
+          <stop offset="100%" stop-color="#f6b733" />
+        </linearGradient>
+      </defs>
+
+      <path
+        d="M 6 12 C 6 9.8 7.8 8 10 8 L 22 8 C 23.5 8 24.9 8.8 25.5 10.1 L 28 15 L 54 15 C 56.2 15 58 16.8 58 19 L 58 50 C 58 52.2 56.2 54 54 54 L 10 54 C 7.8 54 6 52.2 6 50 Z"
+        fill="url(#backGradEmpty)"
+      />
+
+      <path d="M 6 23 L 58 23 L 58 28 L 6 28 Z" fill="#b96d08" opacity="0.3" />
+
+      <path
+        d="M 4 26 C 4 24.3 5.3 23 7 23 L 57 23 C 58.7 23 60 24.3 60 26 L 58 50 C 57.6 52.3 55.6 54 53.3 54 L 10.7 54 C 8.4 54 6.4 52.3 6 50 Z"
+        fill="url(#frontGradEmpty)"
+      />
+
+      <path
+        d="M 7 23 L 57 23 C 58.7 23 60 24.3 60 26 L 59.8 27 C 59.8 25.3 58.5 24 56.8 24 L 7.2 24 C 5.5 24 4.2 25.3 4.2 27 L 4 26 C 4 24.3 5.3 23 7 23 Z"
+        fill="#ffffff"
+        opacity="0.5"
+      />
     </svg>
   );
 }
-
-export { folderIconVariants };
