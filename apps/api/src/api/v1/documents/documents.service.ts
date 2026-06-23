@@ -1,4 +1,5 @@
-import DocumentsModel from "../../../db/models/documents.model.js";
+import type { QueryFilter } from "mongoose";
+import DocumentsModel, { type DocumentsModelType } from "../../../db/models/documents.model.js";
 import GoogleDriveModel from "../../../db/models/google-drive.model.js";
 import type { UserModelType } from "../../../db/models/user.model.js";
 import { AppError } from "../../../lib/app-error.js";
@@ -8,32 +9,29 @@ import type { ListDocumentsParams, UploadDocumentPayload } from "./documents.sch
 
 export const listDocuments = async (user: UserModelType, params: ListDocumentsParams) => {
   const userId = user._id.toString();
-  const source = params.source ? params.source : undefined;
+  const source = params.source || "all";
   const userSentId = params.parentId;
   const search = params.search;
   const uploadedRootId = user.parentDirectoryId.toString();
-  const userFolderId = userSentId ?? uploadedRootId;
 
-  const parentIds = [];
-
-  const query = DocumentsModel.find({ userId, name: { $regex: search } });
+  const filterParams: QueryFilter<DocumentsModelType> = { userId };
+  if (search) filterParams.name = { $regex: search, $options: "i" }; // 'i' makes it case-insensitive
 
   if (userSentId) {
-    const files = await query.find({ parentId: userSentId }).sort({ type: -1 }).lean().exec();
-    return files;
+    filterParams.parentId = userSentId;
+  } else {
+    const parentIds: (string | undefined)[] = [];
+    if (source === "all" || source === "drive") {
+      const driveDoc = await GoogleDriveModel.findOne({ userId }).lean();
+      const driveRootId = driveDoc?.details?.driveRootFolderId;
+      source === "drive" ? parentIds.push(driveRootId) : parentIds.push(uploadedRootId, driveRootId);
+    } else {
+      parentIds.push(uploadedRootId);
+    }
+
+    filterParams.parentId = { $in: parentIds.filter((v): v is string => !!v) };
   }
-  if (source === "all" || source === "drive") {
-    const driveRootId = (await GoogleDriveModel.findOne({ userId }).lean())?.details?.driveRootFolderId;
-    source === "drive" ? parentIds.push(driveRootId) : parentIds.push(userFolderId, driveRootId);
-  } else if (source === "local") {
-    parentIds.push(userFolderId);
-  }
-  const files = await query
-    .find({ parentId: { $in: parentIds.filter((v): v is string => !!v) } })
-    .sort({ type: -1 })
-    .lean()
-    .exec();
-  return files;
+  return await DocumentsModel.find(filterParams).sort({ type: -1 }).lean().exec();
 };
 
 export const createUploadUrls = async (payload: UploadDocumentPayload, userId: string) => {
