@@ -6,16 +6,18 @@ import { ComponentProps } from "react";
 
 type QueryTabsProps = Omit<
   ComponentProps<typeof Tabs>,
-  "value" | "defaultValue" | "onValueChange"
+  "value" | "defaultValue" | "onValueChange" | "onChange"
 > & {
   queryKey?: string;
   defaultValue: string;
+  onChange?: (newValue: string) => void;
 };
 
 export function QueryTabs({
   queryKey = "tab",
   defaultValue,
   children,
+  onChange,
   ...props
 }: QueryTabsProps) {
   const [value, setValue] = useQueryState(
@@ -26,7 +28,10 @@ export function QueryTabs({
   return (
     <Tabs
       value={value}
-      onValueChange={(next) => setValue(String(next))}
+      onValueChange={(next) => {
+        setValue(String(next));
+        onChange?.(next);
+      }}
       {...props}
     >
       {children}

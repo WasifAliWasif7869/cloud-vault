@@ -1,15 +1,19 @@
+import { DocumentsListResponse } from "@/features/shared/types/documents";
 import { get } from "@/lib/axios";
 import { useQuery } from "@tanstack/react-query";
-import { parseAsString, useQueryState } from "nuqs";
-import { DocumentsListResponse } from "@/features/shared/types/documents";
+import { useDocumentFilters } from "./use-documents-filters";
 
 export const useGetDocuments = () => {
-  const [tab] = useQueryState("tab", parseAsString.withDefault("all"));
+  const [filters] = useDocumentFilters();
   return useQuery({
-    queryKey: ["documents-list", tab],
+    queryKey: ["documents-list", filters],
     queryFn: () => {
       return get<DocumentsListResponse>(`/documents`, {
-        params: { source: tab },
+        params: {
+          source: filters.source,
+          search: filters.search,
+          parentId: filters.parentId ? filters.parentId : undefined,
+        },
       });
     },
   });
