@@ -4,37 +4,40 @@ import type { UserModelType } from "../../../db/models/user.model.js";
 import { AppError } from "../../../lib/app-error.js";
 import { generateUUID } from "../../../lib/global-functions.js";
 import { createMultipartUpload, deleteFileFromBucket, generateUploadPartUrl } from "../../../lib/storage.js";
-import type { UploadDocumentPayload } from "./documents.schema.js";
+import type { ListDocumentsParams, UploadDocumentPayload } from "./documents.schema.js";
 
-export const listDocuments = async (user: UserModelType) => {
+export const listDocuments = async (user: UserModelType, params: ListDocumentsParams) => {
   const userId = user._id.toString();
-
-  const driveRootId = (await GoogleDriveModel.findOne({ userId }).lean())?.details?.driveRootFolderId;
+  const source = params.source ? params.source : undefined;
+  const userSentId = params.parentId;
+  const search = params.search;
   const uploadedRootId = user.parentDirectoryId.toString();
+  const userFolderId = userSentId ?? uploadedRootId;
 
-  const rootIds = [uploadedRootId];
-  if (driveRootId) rootIds.push(driveRootId);
+  const parentIds = [];
 
-  const files = DocumentsModel.find({ userId, parentId: { $in: rootIds } }).lean();
+  const query = DocumentsModel.find({ userId, name: { $regex: search } });
 
+  if (userSentId) {
+    const files = await query.find({ parentId: userSentId }).sort({ type: -1 }).lean().exec();
+    return files;
+  }
+  if (source === "all" || source === "drive") {
+    const driveRootId = (await GoogleDriveModel.findOne({ userId }).lean())?.details?.driveRootFolderId;
+    source === "drive" ? parentIds.push(driveRootId) : parentIds.push(userFolderId, driveRootId);
+  } else if (source === "local") {
+    parentIds.push(userFolderId);
+  }
+  const files = await query
+    .find({ parentId: { $in: parentIds.filter((v): v is string => !!v) } })
+    .sort({ type: -1 })
+    .lean()
+    .exec();
   return files;
 };
 
-/**
- * Starts a multipart upload for a document.
- *
- * If a document with the same `hash` already exists the upload is
- * short-circuited (the bytes are already stored, so there is nothing to do).
- * Otherwise a multipart upload is initiated and a presigned `UploadPart` URL is
- * returned for every part as `{ partNumber, url }`.
- */
 export const createUploadUrls = async (payload: UploadDocumentPayload, userId: string) => {
-  const { hash, totalParts, filename, mimeType } = payload;
-
-  // const existing = await UploadingDocuments.findOne({ hash });
-  // if (existing) {
-  //   throw new AppError(409, "File already exists");
-  // }
+  const { totalParts, filename, mimeType } = payload;
 
   const bucketPath = `documents/${userId}/${generateUUID()}-${filename}`;
 
@@ -52,21 +55,9 @@ export const createUploadUrls = async (payload: UploadDocumentPayload, userId: s
     urls.push({ partNumber, url });
   }
 
-  // await UploadingDocuments.create({
-  //   userId,
-  //   name: filename,
-  //   hash,
-  //   bucketPath,
-  //   uploadId,
-  // });
-
   return urls;
 };
 
-/**
- * Removes a stored document from the bucket by its key.
- * Invoked by the `bucketFileCleaner` worker.
- */
-export const cleanBucketFile = async (key: string) => {
+export const deleteBucketFile = async (key: string) => {
   await deleteFileFromBucket(key);
 };

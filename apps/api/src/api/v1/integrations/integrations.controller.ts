@@ -16,7 +16,7 @@ export const googleDriveAuthUrl = (_req: Request, res: Response) => {
 export const deleteDriveIntegration = async (req: Request, res: Response) => {
   const userId = req.user._id.toString();
   await deleteDriveIntegrationAndFiles(userId);
-  return res.ok({ message: "Integration deleted successfully" });
+  return res.ok({ message: "Drive disconnected successfully" });
 };
 
 export const generateAuthUrl = async (_req: Request, res: Response) => {

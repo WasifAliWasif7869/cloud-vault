@@ -17,24 +17,24 @@ type GoogleDriveIntegration = InstanceType<typeof GoogleDriveModel>;
 type DriveClient = ReturnType<typeof getUserDriveClient>;
 
 export const deleteDriveIntegrationAndFiles = async (userId: string) => {
-  const session = await mongoose.startSession();
-  let integration: GoogleDriveIntegration | null = null;
+  const driveIntegration = await GoogleDriveModel.findOne({ userId });
+  if (!driveIntegration) {
+    throw AppError.notFound();
+  }
 
+  const session = await mongoose.startSession();
   await session.withTransaction(async () => {
-    integration = await GoogleDriveModel.findOneAndDelete({ userId }, { session });
+    await driveIntegration.deleteOne({ session });
     await DocumentsModel.deleteMany({ userId, integrationId: "GoogleDrive" }, { session });
   });
-
   session.endSession();
-
-  if (integration && (integration as GoogleDriveIntegration).details?.webhook?.id) {
-    const doc = integration as GoogleDriveIntegration;
-    const drive = createDriveClientForIntegration(doc);
+  if (driveIntegration?.details?.webhook?.id) {
+    const drive = createDriveClientForIntegration(driveIntegration);
     const [stopErr] = await tryFn(() =>
       drive.channels.stop({
         requestBody: {
-          id: doc.details!.webhook!.id!,
-          resourceId: doc.details!.webhook!.resourceId!,
+          id: driveIntegration.details!.webhook!.id!,
+          resourceId: driveIntegration.details!.webhook!.resourceId!,
         },
       }),
     );
@@ -268,7 +268,6 @@ export const runGoogleDriveDeltaSync = async (userId: string) => {
 
     const changes = data!.changes ?? [];
     const ops: AnyBulkWriteOperation<DocumentsModelType>[] = [];
-    console.log(changes);
     for (const change of changes) {
       if (change.removed) {
         if (change.fileId) {
@@ -360,6 +359,6 @@ export const renewAllDriveWebhooks = async () => {
 };
 
 export const getDriveStatus = async ({ userId }: { userId: string }) => {
-  const exists = GoogleDriveModel.findOne({ userId });
+  const exists = await GoogleDriveModel.findOne({ userId });
   return !!exists;
 };

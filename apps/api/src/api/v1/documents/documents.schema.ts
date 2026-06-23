@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import z from "zod";
 
 export const uploadDocumentSchema = z.object({
@@ -12,3 +13,10 @@ export const uploadDocumentSchema = z.object({
   parentId: z.string({ error: "parentId must be a string" }).optional().nullable(),
 });
 export type UploadDocumentPayload = z.infer<typeof uploadDocumentSchema>;
+
+export const listDocumentsParamsSchema = z.object({
+  source: z.enum(["all", "local", "drive", ""]).optional(),
+  parentId: z.string("Id must be string").optional(),
+  search: z.string().optional(),
+});
+export type ListDocumentsParams = z.infer<typeof listDocumentsParamsSchema>;
