@@ -9,12 +9,12 @@ export default function FolderIcon(props: SVGProps) {
     >
       <defs>
         <linearGradient id="backGradEmpty" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stop-color="#e89e27" />
-          <stop offset="100%" stop-color="#d48311" />
+          <stop offset="0%" stopColor="#e89e27" />
+          <stop offset="100%" stopColor="#d48311" />
         </linearGradient>
         <linearGradient id="frontGradEmpty" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stop-color="#fcd271" />
-          <stop offset="100%" stop-color="#f6b733" />
+          <stop offset="0%" stopColor="#fcd271" />
+          <stop offset="100%" stopColor="#f6b733" />
         </linearGradient>
       </defs>
 

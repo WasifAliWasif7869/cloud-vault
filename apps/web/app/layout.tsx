@@ -4,6 +4,7 @@ import "./globals.css";
 import NuqsProvider from "../providers/nuqs-provider";
 import ReactQueryProvider from "../providers/react-query-provider";
 import ToasterProvider from "@/providers/toaster-provider";
+import NavigationStack from "@/providers/navigation-stack";
 
 export const metadata: Metadata = {
   title: {
@@ -67,6 +68,7 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col bg-background">
         <NuqsProvider>
           <ToasterProvider />
+          <NavigationStack />
           <ReactQueryProvider>{children}</ReactQueryProvider>
         </NuqsProvider>
       </body>

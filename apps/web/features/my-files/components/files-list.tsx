@@ -11,8 +11,8 @@ import { useDocumentFilters } from "../hooks/use-documents-filters";
 
 export default function FilesList({ files }: { files: DocumentItem[] }) {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const { setParentId } = useDocumentFilters();
   const { ref, getCount } = useGetColumnCount();
-  const [, setFilters] = useDocumentFilters();
 
   const handleLeft = () => {
     setActiveIndex((pre) => {
@@ -41,6 +41,12 @@ export default function FilesList({ files }: { files: DocumentItem[] }) {
     });
   };
 
+  const handleDoubleClick = (document: DocumentItem) => {
+    if (document.type === "folder") {
+      return setParentId(document.documentId);
+    }
+  };
+
   useHotkeys([
     { hotkey: "ArrowLeft", callback: handleLeft },
     { hotkey: "ArrowRight", callback: handleRight },
@@ -48,20 +54,16 @@ export default function FilesList({ files }: { files: DocumentItem[] }) {
     { hotkey: "ArrowDown", callback: handleDown },
     {
       hotkey: "Enter",
-      callback: (e) => {
-        if (!activeIndex) {
+      callback: () => {
+        if (typeof activeIndex !== "number") {
           console.error("select file first");
+          return;
         }
+        handleDoubleClick(files[activeIndex]);
       },
     },
   ]);
 
-  const handleClick = (document: DocumentItem) => {
-    console.log(document);
-    if (document.type === "folder") {
-      setFilters({ parentId: document.documentId });
-    }
-  };
   return (
     <div
       className="p-2 grid grid-cols-[repeat(auto-fill,minmax(100px,1fr))] gap-1"
@@ -73,10 +75,13 @@ export default function FilesList({ files }: { files: DocumentItem[] }) {
         return (
           <div
             key={document._id}
-            className="max-h-32 p-2 items-center h-fit overflow-hidden flex flex-col data-active:bg-primary/20 hover:bg-primary/30 cursor-pointer rounded-md gap-1"
+            className="max-h-32 p-2 items-center h-fit overflow-hidden flex flex-col data-active:bg-primary/30 hover:bg-primary/20 cursor-pointer rounded-md gap-1"
             data-active={activeIndex === index}
             tabIndex={activeIndex === index ? 0 : undefined}
-            onDoubleClick={() => handleClick(document)}
+            onClick={() => {
+              setActiveIndex(index);
+            }}
+            onDoubleClick={() => handleDoubleClick(document)}
           >
             <DocumentIcon type={document.type} mimeType={document.mimeType} />
             <DocumentName>{document.name}</DocumentName>

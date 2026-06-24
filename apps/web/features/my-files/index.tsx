@@ -1,3 +1,4 @@
+"use client";
 import FilesMainContent from "./components/files-main-content";
 import Header from "./components/header";
 

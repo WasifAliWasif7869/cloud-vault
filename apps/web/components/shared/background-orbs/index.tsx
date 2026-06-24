@@ -29,7 +29,8 @@ type Orb = {
 };
 
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
-const pick = <T,>(items: T[]) => items[Math.floor(Math.random() * items.length)];
+const pick = <T,>(items: T[]) =>
+  items[Math.floor(Math.random() * items.length)];
 
 const makeSmallOrb = (id: number): Orb => ({
   id,
@@ -66,13 +67,16 @@ export default function BackgroundOrbs() {
 
     const cycle = (id: number) => {
       update(id, (o) => ({ ...o, visible: true })); // appear
-      later(() => {
-        update(id, (o) => ({ ...o, visible: false })); // gone
-        later(() => {
-          update(id, () => makeSmallOrb(id)); // respawn at a new random spot
-          later(() => cycle(id), rand(400, 3000));
-        }, FADE_MS);
-      }, rand(4000, 9000));
+      later(
+        () => {
+          update(id, (o) => ({ ...o, visible: false })); // gone
+          later(() => {
+            update(id, () => makeSmallOrb(id)); // respawn at a new random spot
+            later(() => cycle(id), rand(400, 3000));
+          }, FADE_MS);
+        },
+        rand(4000, 9000),
+      );
     };
 
     orbs.forEach((o) => later(() => cycle(o.id), rand(0, 3500)));

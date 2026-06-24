@@ -10,7 +10,8 @@ export default function SignUpPage() {
         <h2 className="h2">Create your account</h2>
         <span className="description">
           Get started with{" "}
-          <span className="font-semibold text-foreground">DataNest</span> today.
+          <span className="font-semibold text-foreground">Couldvault</span>{" "}
+          today.
         </span>
       </div>
       <ContinueWithGoogleButton />

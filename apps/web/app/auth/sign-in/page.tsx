@@ -10,7 +10,7 @@ export default function SignInPage() {
         <h2 className="h2">Welcome back</h2>
         <span className="description">
           Sign in to your{" "}
-          <span className="font-semibold text-foreground">DataNest</span>{" "}
+          <span className="font-semibold text-foreground">Couldvault</span>{" "}
           account.
         </span>
       </div>
@@ -20,7 +20,7 @@ export default function SignInPage() {
       </div>
       <SignInForm />
       <div className="flex gap-1 text-sm justify-center">
-        <span className="text-muted-foreground">New to DataNest?</span>
+        <span className="text-muted-foreground">New to Couldvault?</span>
         <Link href={ROUTES.AUTH_SIGN_UP} variant="hover-underline">
           Create an account
         </Link>

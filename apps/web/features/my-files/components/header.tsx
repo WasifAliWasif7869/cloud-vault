@@ -1,19 +1,11 @@
 import { QueryTabs } from "@/components/shared/query-tabs";
 import { buttonVariants } from "@/components/ui/button";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useDocumentFilters } from "../hooks/use-documents-filters";
 
 export default function Header() {
-  const [, setFilters] = useDocumentFilters();
   return (
     <div className="section-header">
-      <QueryTabs
-        defaultValue="all"
-        queryKey="source"
-        onChange={() => {
-          setFilters({ parentId: null });
-        }}
-      >
+      <QueryTabs defaultValue="all" queryKey="source">
         <TabsList className="flex gap-1">
           <TabsTrigger
             value="all"

@@ -23,7 +23,7 @@ export default function AuthLeftDetails() {
       <div className="flex gap-4 items-center">
         <Logo className="size-10" />
         <Link href={ROUTES.HOME} variant="link" size="lg">
-          DataNest
+          Couldvault
         </Link>
       </div>
       <div className="flex flex-col gap-6 max-w-2/3">

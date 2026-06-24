@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useDocumentFilters } from "./use-documents-filters";
 
 export const useGetDocuments = () => {
-  const [filters] = useDocumentFilters();
+  const { filters } = useDocumentFilters();
   return useQuery({
     queryKey: ["documents-list", filters],
     queryFn: () => {
