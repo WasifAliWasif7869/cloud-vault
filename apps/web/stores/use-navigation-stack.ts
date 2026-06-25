@@ -27,7 +27,6 @@ export const useNavigationStack = create<NavigationStack>((set, get) => {
       const prevItem = stack[currentIndex - 1];
       const currentItemPath = stack[currentIndex]?.split?.("?")?.[0];
       const nextItem = stack[currentIndex + 1];
-      debugger;
       if (newPath === currentItemPath) {
         return;
       } else if (newPath === prevItem) {
