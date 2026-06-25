@@ -8,6 +8,13 @@ import { useHotkeys } from "@tanstack/react-hotkeys";
 import { useState } from "react";
 import { useGetColumnCount } from "../hooks/use-add-navigation-events";
 import { useDocumentFilters } from "../hooks/use-documents-filters";
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuTrigger,
+} from "@/components/ui/context-menu";
+import { formatBytes } from "@/lib/utils";
 
 export default function FilesList({ files }: { files: DocumentItem[] }) {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
@@ -41,7 +48,7 @@ export default function FilesList({ files }: { files: DocumentItem[] }) {
     });
   };
 
-  const handleDoubleClick = (document: DocumentItem) => {
+  const handleFolderOpen = (document: DocumentItem) => {
     if (document.type === "folder") {
       return setParentId(document.documentId);
     }
@@ -59,7 +66,7 @@ export default function FilesList({ files }: { files: DocumentItem[] }) {
           console.error("select file first");
           return;
         }
-        handleDoubleClick(files[activeIndex]);
+        handleFolderOpen(files[activeIndex]);
       },
     },
   ]);
@@ -73,20 +80,43 @@ export default function FilesList({ files }: { files: DocumentItem[] }) {
     >
       {files?.map((document, index) => {
         return (
-          <div
-            key={document._id}
-            className="max-h-32 p-2 items-center h-fit overflow-hidden flex flex-col data-active:bg-primary/30 hover:bg-primary/20 cursor-pointer rounded-md gap-1"
-            data-active={activeIndex === index}
-            tabIndex={activeIndex === index ? 0 : undefined}
-            onClick={() => {
-              setActiveIndex(index);
-            }}
-            onDoubleClick={() => handleDoubleClick(document)}
-          >
-            <DocumentIcon type={document.type} mimeType={document.mimeType} />
-            <DocumentName>{document.name}</DocumentName>
-            {document.type === "folder" && <DocumentCount>12</DocumentCount>}
-          </div>
+          <ContextMenu key={document._id}>
+            <ContextMenuTrigger
+              onContextMenu={() => {
+                setActiveIndex(index);
+              }}
+            >
+              <div
+                className="max-h-32 p-2 items-center h-fit overflow-hidden flex flex-col hover:bg-primary/20 data-active:bg-primary/30! cursor-pointer rounded-md gap-1"
+                data-active={activeIndex === index}
+                tabIndex={activeIndex === index ? 0 : undefined}
+                onClick={() => {
+                  setActiveIndex(index);
+                }}
+                onDoubleClick={() => handleFolderOpen(document)}
+              >
+                <DocumentIcon
+                  type={document.type}
+                  mimeType={document.mimeType}
+                />
+                <DocumentName>{document.name}</DocumentName>
+                <DocumentCount>
+                  {document.type === "folder" ? 12 : formatBytes(document.size)}
+                </DocumentCount>
+              </div>
+            </ContextMenuTrigger>
+            <ContextMenuContent>
+              <ContextMenuItem
+                onClick={() => {
+                  if (document.type === "folder") {
+                    handleFolderOpen(document);
+                  }
+                }}
+              >
+                Open
+              </ContextMenuItem>
+            </ContextMenuContent>
+          </ContextMenu>
         );
       })}
     </div>
