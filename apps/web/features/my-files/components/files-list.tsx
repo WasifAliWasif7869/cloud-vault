@@ -114,7 +114,7 @@ export default function FilesList({ files }: { files: DocumentItem[] }) {
                   <DocumentName>{document.name}</DocumentName>
                   <DocumentCount>
                     {document.type === "folder"
-                      ? 12
+                      ? (document.childCount ?? 0)
                       : formatBytes(document.size)}
                   </DocumentCount>
                 </div>

@@ -19,6 +19,7 @@ export interface DocumentItem {
   thumbnail: string | null;
   trashed: boolean;
   type: DocumentType;
+  childCount?: number;
 }
 
 export interface DocumentsListResponse {
