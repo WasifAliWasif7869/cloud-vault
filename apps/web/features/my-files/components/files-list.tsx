@@ -73,52 +73,67 @@ export default function FilesList({ files }: { files: DocumentItem[] }) {
 
   return (
     <div
-      className="p-2 grid grid-cols-[repeat(auto-fill,minmax(100px,1fr))] gap-1"
-      ref={(el) => {
-        ref.current = el;
+      className="grow"
+      onClick={(e) => {
+        const isDocument = !!(e.target as HTMLElement).closest(
+          "[data-document]",
+        );
+        if (isDocument) return;
+        setActiveIndex(null);
       }}
     >
-      {files?.map((document, index) => {
-        return (
-          <ContextMenu key={document._id}>
-            <ContextMenuTrigger
-              onContextMenu={() => {
-                setActiveIndex(index);
-              }}
-            >
-              <div
-                className="max-h-32 p-2 items-center h-fit overflow-hidden flex flex-col hover:bg-primary/20 data-active:bg-primary/30! cursor-pointer rounded-md gap-1"
-                data-active={activeIndex === index}
-                tabIndex={activeIndex === index ? 0 : undefined}
-                onClick={() => {
+      <div
+        className="p-2 grid grid-cols-[repeat(auto-fill,minmax(100px,1fr))] gap-1 grow"
+        ref={(el) => {
+          ref.current = el;
+        }}
+      >
+        {files?.map((document, index) => {
+          return (
+            <ContextMenu key={document._id}>
+              <ContextMenuTrigger
+                onContextMenu={() => {
                   setActiveIndex(index);
                 }}
-                onDoubleClick={() => handleFolderOpen(document)}
               >
-                <DocumentIcon
-                  type={document.type}
-                  mimeType={document.mimeType}
-                />
-                <DocumentName>{document.name}</DocumentName>
-                <DocumentCount>
-                  {document.type === "folder" ? 12 : formatBytes(document.size)}
-                </DocumentCount>
-              </div>
-            </ContextMenuTrigger>
-            <ContextMenuContent>
-              <ContextMenuItem
-                onClick={() => {
-                  if (document.type === "folder") {
-                    handleFolderOpen(document);
-                  }
-                }}
-              >
-                Open
-              </ContextMenuItem>
-            </ContextMenuContent>
-          </ContextMenu>
-        );
-      })}
+                <div
+                  className="max-h-32 p-2 items-center h-fit overflow-hidden flex flex-col hover:bg-primary/20 data-active:bg-primary/30! cursor-pointer rounded-md gap-1"
+                  data-active={activeIndex === index}
+                  tabIndex={activeIndex === index ? 0 : undefined}
+                  data-document
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setActiveIndex(index);
+                  }}
+                  onDoubleClick={() => handleFolderOpen(document)}
+                >
+                  <DocumentIcon
+                    type={document.type}
+                    mimeType={document.mimeType}
+                  />
+                  <DocumentName>{document.name}</DocumentName>
+                  <DocumentCount>
+                    {document.type === "folder"
+                      ? 12
+                      : formatBytes(document.size)}
+                  </DocumentCount>
+                </div>
+              </ContextMenuTrigger>
+              <ContextMenuContent>
+                <ContextMenuItem
+                  onClick={() => {
+                    if (document.type === "folder") {
+                      handleFolderOpen(document);
+                    }
+                  }}
+                >
+                  Open
+                </ContextMenuItem>
+              </ContextMenuContent>
+            </ContextMenu>
+          );
+        })}
+      </div>
     </div>
   );
 }
