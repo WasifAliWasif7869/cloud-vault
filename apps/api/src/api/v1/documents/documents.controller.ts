@@ -5,8 +5,8 @@ import { createUploadUrls, listDocuments } from "./documents.service.js";
 export const listMyDocuments = async (req: Request, res: Response) => {
   const user = req.user;
   const params = req.query as ListDocumentsParams;
-  const files = await listDocuments(user, params);
-  res.ok({ message: "Fetched Files list successfully", files });
+  const { files, breadcrumbs } = await listDocuments(user, params);
+  res.ok({ message: "Fetched Files list successfully", files, breadcrumbs });
 };
 
 export const uploadDocument = async (req: Request, res: Response) => {

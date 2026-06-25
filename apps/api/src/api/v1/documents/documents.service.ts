@@ -1,4 +1,5 @@
 import type { QueryFilter } from "mongoose";
+import mongoose from "mongoose";
 import DocumentsModel, { type DocumentsModelType } from "../../../db/models/documents.model.js";
 import GoogleDriveModel from "../../../db/models/google-drive.model.js";
 import type { UserModelType } from "../../../db/models/user.model.js";
@@ -6,6 +7,7 @@ import { AppError } from "../../../lib/app-error.js";
 import { generateUUID } from "../../../lib/global-functions.js";
 import { createMultipartUpload, deleteFileFromBucket, generateUploadPartUrl } from "../../../lib/storage.js";
 import type { ListDocumentsParams, UploadDocumentPayload } from "./documents.schema.js";
+import type { BreadcrumbAggregationResult } from "./documents.types.js";
 
 export const listDocuments = async (user: UserModelType, params: ListDocumentsParams) => {
   const userId = user._id.toString();
@@ -28,10 +30,90 @@ export const listDocuments = async (user: UserModelType, params: ListDocumentsPa
     } else {
       parentIds.push(uploadedRootId);
     }
-
     filterParams.parentId = { $in: parentIds.filter((v): v is string => !!v) };
   }
-  return await DocumentsModel.find(filterParams).sort({ type: -1 }).lean().exec();
+  const files = await DocumentsModel.aggregate([
+    {
+      $match: {
+        userId: new mongoose.Types.ObjectId(user._id),
+        parentId: filterParams.parentId,
+        trashed: { $ne: true },
+      },
+    },
+    {
+      $sort: {
+        type: -1,
+        name: 1,
+      },
+    },
+    {
+      $lookup: {
+        from: "documents",
+        let: {
+          folderId: "$documentId",
+          isFolder: { $eq: ["$type", "folder"] },
+        },
+        pipeline: [
+          {
+            $match: {
+              $expr: {
+                $eq: ["$parentId", "$$folderId"],
+              },
+            },
+          },
+          { $count: "count" },
+        ],
+        as: "childData",
+      },
+    },
+    {
+      $addFields: {
+        childCount: {
+          $arrayElemAt: ["$childData.count", 0],
+        },
+      },
+    },
+    {
+      $project: {
+        childData: 0,
+      },
+    },
+  ]);
+
+  if (!userSentId) {
+    return { files, breadcrumbs: [] };
+  }
+
+  const breadcrumbPath = await DocumentsModel.aggregate<BreadcrumbAggregationResult>([
+    {
+      $match: {
+        documentId: userSentId,
+      },
+    },
+    {
+      $graphLookup: {
+        from: "documents",
+        startWith: "$parentId",
+        connectFromField: "parentId",
+        connectToField: "documentId",
+        depthField: "level",
+        as: "ancestors",
+      },
+    },
+  ]);
+
+  if (!breadcrumbPath.length) return { files, breadcrumbs: [] };
+
+  const current = breadcrumbPath[0]!;
+  const { documentId: id, name, ancestors } = current;
+  const breadcrumbs = ancestors
+    .sort((a, b) => b.level - a.level)
+    .map((ancestor) => ({
+      id: ancestor.documentId,
+      name: ancestor.name,
+    }));
+  breadcrumbs.push({ id, name });
+  return { files, breadcrumbs };
 };
 
 export const createUploadUrls = async (payload: UploadDocumentPayload, userId: string) => {
