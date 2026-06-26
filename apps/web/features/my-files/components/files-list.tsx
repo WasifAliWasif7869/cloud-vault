@@ -29,7 +29,7 @@ export default function FilesList({ files }: { files: DocumentItem[] }) {
   };
   const handleRight = () => {
     setActiveIndex((pre) => {
-      const newIndex = (pre ?? 0) + 1;
+      const newIndex = pre ? pre + 1 : 0;
       return newIndex >= files.length ? files.length - 1 : newIndex;
     });
   };
