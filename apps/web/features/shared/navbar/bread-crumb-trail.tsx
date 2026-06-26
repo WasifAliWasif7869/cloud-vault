@@ -4,7 +4,7 @@ import { useGetDocuments } from "@/features/my-files/hooks/use-get-documents";
 import { ROUTES } from "@/lib/routes";
 import { ChevronRight, Home } from "lucide-react";
 import { Route } from "next";
-import { PropsWithChildren } from "react";
+import { Fragment, PropsWithChildren } from "react";
 
 export default function BreadCrumbTrail() {
   const { filters } = useDocumentFilters();
@@ -19,16 +19,15 @@ export default function BreadCrumbTrail() {
       </BreadCrumbItem>
       {breadcrumbs?.map((b) => {
         return (
-          <>
+          <Fragment key={b.id}>
             <ChevronRight className="size-3 text-muted-foreground shrink-0" />
             <BreadCrumbItem
-              key={b.id}
               isActive={b.id === folderId}
               href={`${ROUTES.MY_FILES}/${b.id}` as Route}
             >
               {b.name}
             </BreadCrumbItem>
-          </>
+          </Fragment>
         );
       })}
     </div>

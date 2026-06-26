@@ -1,20 +1,20 @@
 import {
-  DocumentCount,
-  DocumentIcon,
-  DocumentName,
-} from "@/features/shared/common/documents/components";
-import { DocumentItem } from "@/features/shared/types/documents";
-import { useHotkeys } from "@tanstack/react-hotkeys";
-import { useState } from "react";
-import { useGetColumnCount } from "../hooks/use-add-navigation-events";
-import { useDocumentFilters } from "../hooks/use-documents-filters";
-import {
   ContextMenu,
   ContextMenuContent,
   ContextMenuItem,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
+import {
+  DocumentCount,
+  DocumentIcon,
+  DocumentName,
+} from "@/features/shared/common/documents/components";
+import { DocumentItem } from "@/features/shared/types/documents";
 import { formatBytes } from "@/lib/utils";
+import { useHotkeys } from "@tanstack/react-hotkeys";
+import { useState } from "react";
+import { useGetColumnCount } from "../hooks/use-add-navigation-events";
+import { useDocumentFilters } from "../hooks/use-documents-filters";
 
 export default function FilesList({ files }: { files: DocumentItem[] }) {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
@@ -95,6 +95,7 @@ export default function FilesList({ files }: { files: DocumentItem[] }) {
                 onContextMenu={() => {
                   setActiveIndex(index);
                 }}
+                className="relative"
               >
                 <div
                   className="max-h-32 p-2 items-center h-fit overflow-hidden flex flex-col hover:bg-primary/20 data-active:bg-primary/30! cursor-pointer rounded-md gap-1"
