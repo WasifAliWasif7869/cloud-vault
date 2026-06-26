@@ -1,6 +1,6 @@
 import { DocumentsListResponse } from "@/features/shared/types/documents";
 import { get } from "@/lib/axios";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useDocumentFilters } from "./use-documents-filters";
 
 export const useGetDocuments = () => {
@@ -16,5 +16,6 @@ export const useGetDocuments = () => {
         },
       });
     },
+    placeholderData: keepPreviousData,
   });
 };

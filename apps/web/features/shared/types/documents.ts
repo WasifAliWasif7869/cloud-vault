@@ -26,4 +26,5 @@ export interface DocumentsListResponse {
   success: boolean;
   message: string;
   files: DocumentItem[];
+  breadcrumbs: { id: string; name: string }[];
 }
