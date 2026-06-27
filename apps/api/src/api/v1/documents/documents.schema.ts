@@ -25,3 +25,6 @@ export const newFolderSchema = z.object({
   parentId: z.string().optional().nullable(),
 });
 export type NewFolderParams = z.infer<typeof newFolderSchema>;
+
+export const renameDocumentSchema = z.object({ name: z.string("Invalid Name").min(1, "Name is required") });
+export type RenameDocumentParams = z.infer<typeof renameDocumentSchema>;

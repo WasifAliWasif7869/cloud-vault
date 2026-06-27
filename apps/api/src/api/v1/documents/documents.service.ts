@@ -130,6 +130,19 @@ export const createNewFolder = async ({ userId, name, parentId }: { userId: stri
   return await DocumentsModel.insertOne(newFolderObject);
 };
 
+export const renameExistingDocument = async ({
+  userId,
+  documentId,
+  name,
+}: {
+  userId: string;
+  documentId: string;
+  name: string;
+}) => {
+  const updatedDoc = DocumentsModel.updateOne({ userId, documentId }, { $set: { name } });
+  return updatedDoc;
+};
+
 export const createUploadUrls = async (payload: UploadDocumentPayload, userId: string) => {
   const { totalParts, filename, mimeType } = payload;
 

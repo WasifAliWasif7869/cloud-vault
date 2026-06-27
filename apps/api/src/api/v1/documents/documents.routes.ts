@@ -15,6 +15,11 @@ documentsRouter.post(
   validateSchema(documentsSchema.newFolderSchema),
   documentsController.createFolder,
 );
+documentsRouter.patch(
+  "/rename/:documentId",
+  validateSchema(documentsSchema.renameDocumentSchema),
+  documentsController.renameDocument,
+);
 documentsRouter.post(
   "/upload",
   validateSchema(documentsSchema.uploadDocumentSchema),

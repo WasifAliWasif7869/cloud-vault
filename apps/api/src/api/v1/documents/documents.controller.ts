@@ -1,6 +1,11 @@
 import type { Request, Response } from "express";
-import type { ListDocumentsParams, NewFolderParams, UploadDocumentPayload } from "./documents.schema.js";
-import { createNewFolder, createUploadUrls, listDocuments } from "./documents.service.js";
+import type {
+  ListDocumentsParams,
+  NewFolderParams,
+  RenameDocumentParams,
+  UploadDocumentPayload,
+} from "./documents.schema.js";
+import { createNewFolder, createUploadUrls, listDocuments, renameExistingDocument } from "./documents.service.js";
 
 export const listMyDocuments = async (req: Request, res: Response) => {
   const user = req.user;
@@ -17,8 +22,16 @@ export const createFolder = async (req: Request, res: Response) => {
   const userId = req.user._id.toString();
   const { name, parentId: sentParentId } = req.body as NewFolderParams;
   const parentId = sentParentId ?? req.user.parentDirectoryId.toString();
-  console.log(await createNewFolder({ userId, name, parentId }));
+  await createNewFolder({ userId, name, parentId });
   return res.ok({ message: "Folder Created Successfully" });
+};
+
+export const renameDocument = async (req: Request, res: Response) => {
+  const userId = req.user._id.toString();
+  const name = (req.body as RenameDocumentParams).name;
+  const documentId = req.params.documentId as string;
+  await renameExistingDocument({ userId, documentId, name });
+  return res.ok({ message: "Folder renamed successfully" });
 };
 
 export const uploadDocument = async (req: Request, res: Response) => {
