@@ -5,8 +5,8 @@ import GoogleDriveModel from "../../../db/models/google-drive.model.js";
 import type { UserModelType } from "../../../db/models/user.model.js";
 import { AppError } from "../../../lib/app-error.js";
 import { generateUUID } from "../../../lib/global-functions.js";
-import { createMultipartUpload, deleteFileFromBucket, generateUploadPartUrl } from "../../../lib/storage.js";
-import type { ListDocumentsParams, UploadDocumentPayload } from "./documents.schema.js";
+import { createMultipartUpload, generateUploadPartUrl } from "../../../lib/storage.js";
+import type { ListDocumentsParams, NewFolderParams, UploadDocumentPayload } from "./documents.schema.js";
 import type { BreadcrumbAggregationResult } from "./documents.types.js";
 
 export const listDocuments = async (user: UserModelType, params: ListDocumentsParams) => {
@@ -37,6 +37,7 @@ export const listDocuments = async (user: UserModelType, params: ListDocumentsPa
       $match: {
         userId: new mongoose.Types.ObjectId(user._id),
         parentId: filterParams.parentId,
+        name: { $regex: search, $options: "i" },
         trashed: { $ne: true },
       },
     },
@@ -116,6 +117,19 @@ export const listDocuments = async (user: UserModelType, params: ListDocumentsPa
   return { files, breadcrumbs };
 };
 
+export const createNewFolder = async ({ userId, name, parentId }: { userId: string } & NewFolderParams) => {
+  const documentId = new mongoose.Types.ObjectId();
+  const newFolderObject: Omit<DocumentsModelType, "_id"> = {
+    name,
+    userId: new mongoose.Types.ObjectId(userId),
+    integrationId: "uploaded",
+    type: "folder",
+    documentId: documentId.toString(),
+  };
+  if (parentId) newFolderObject.parentId = parentId;
+  return await DocumentsModel.insertOne(newFolderObject);
+};
+
 export const createUploadUrls = async (payload: UploadDocumentPayload, userId: string) => {
   const { totalParts, filename, mimeType } = payload;
 
@@ -136,8 +150,4 @@ export const createUploadUrls = async (payload: UploadDocumentPayload, userId: s
   }
 
   return urls;
-};
-
-export const deleteBucketFile = async (key: string) => {
-  await deleteFileFromBucket(key);
 };

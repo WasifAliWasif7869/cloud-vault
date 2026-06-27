@@ -1,11 +1,11 @@
 import { Worker } from "bullmq";
-import { deleteBucketFile } from "../api/v1/documents/documents.service.js";
 import { config } from "../config/index.js";
+import { deleteFileFromBucket } from "../lib/storage.js";
 
 const bucketFileCleanerWorker = new Worker<{ key: string }>(
   "bucketFileCleaner",
   async (job) => {
-    await deleteBucketFile(job.data.key);
+    await deleteFileFromBucket(job.data.key);
   },
   { connection: { host: config.redisHost, port: config.redisPort } },
 );

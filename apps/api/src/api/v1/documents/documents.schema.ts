@@ -1,4 +1,3 @@
-import mongoose from "mongoose";
 import z from "zod";
 
 export const uploadDocumentSchema = z.object({
@@ -20,3 +19,9 @@ export const listDocumentsParamsSchema = z.object({
   search: z.string().optional(),
 });
 export type ListDocumentsParams = z.infer<typeof listDocumentsParamsSchema>;
+
+export const newFolderSchema = z.object({
+  name: z.string("Invalid Name").min(1, "Folder Name is required"),
+  parentId: z.string().optional().nullable(),
+});
+export type NewFolderParams = z.infer<typeof newFolderSchema>;

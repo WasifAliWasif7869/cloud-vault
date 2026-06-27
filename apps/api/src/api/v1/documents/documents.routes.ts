@@ -1,9 +1,22 @@
 import { Router } from "express";
 import { validateSchema } from "../../../middleware/validator.js";
-import { listMyDocuments, uploadDocument } from "./documents.controller.js";
-import { listDocumentsParamsSchema, uploadDocumentSchema } from "./documents.schema.js";
+import * as documentsController from "./documents.controller.js";
+import * as documentsSchema from "./documents.schema.js";
 
 export const documentsRouter: Router = Router();
 
-documentsRouter.get("{/:parentId}", validateSchema(listDocumentsParamsSchema), listMyDocuments);
-documentsRouter.post("/upload", validateSchema(uploadDocumentSchema), uploadDocument);
+documentsRouter.get(
+  "{/:parentId}",
+  validateSchema(documentsSchema.listDocumentsParamsSchema),
+  documentsController.listMyDocuments,
+);
+documentsRouter.post(
+  "/create-folder",
+  validateSchema(documentsSchema.newFolderSchema),
+  documentsController.createFolder,
+);
+documentsRouter.post(
+  "/upload",
+  validateSchema(documentsSchema.uploadDocumentSchema),
+  documentsController.uploadDocument,
+);
