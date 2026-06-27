@@ -77,14 +77,6 @@
   --file-archive: #a78bfa;
   --file-default: var(--muted-foreground);
 
-  /* ---- Decorative background orbs ---- */
-  --orb-blue: #3b82f6;
-  --orb-indigo: #6366f1;
-  --orb-purple: #a855f7;
-  --orb-cyan: #06b6d4;
-  --orb-violet: #8b5cf6;
-  --orb-sky: #0ea5e9;
-
   /* ---- Plan / storage accent (gold "Free"/crown badge, storage meter) ---- */
   --premium: #fbbf24;
   --premium-muted: rgb(251 191 36 / 0.12);
@@ -156,14 +148,6 @@
   --color-file-archive: var(--file-archive);
   --color-file-default: var(--file-default);
 
-  /* Decorative orbs */
-  --color-orb-blue: var(--orb-blue);
-  --color-orb-indigo: var(--orb-indigo);
-  --color-orb-purple: var(--orb-purple);
-  --color-orb-cyan: var(--orb-cyan);
-  --color-orb-violet: var(--orb-violet);
-  --color-orb-sky: var(--orb-sky);
-
   /* Plan / storage */
   --color-premium: var(--premium);
   --color-premium-muted: var(--premium-muted);
@@ -195,16 +179,6 @@
       var(--background),
       color-mix(in oklab, var(--primary) 8%, var(--background))
     );
-}
-
-@keyframes orb-drift {
-  0%,
-  100% {
-    transform: translate(0, 0);
-  }
-  50% {
-    transform: translate(var(--dx, 5%), var(--dy, -5%));
-  }
 }
 
 @layer base {
