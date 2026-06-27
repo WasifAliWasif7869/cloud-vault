@@ -5,7 +5,7 @@ import { SIDEBAR_GROUP } from "./sidebar-list";
 
 export default function AppSidebar() {
   return (
-    <div className="flex flex-col gap-2 border-r-2 min-w-50">
+    <div className="glass flex flex-col gap-2 border-r-2 min-w-50">
       <Header />
       <nav className="px-2 flex flex-col pt-2">
         {SIDEBAR_GROUP.map((group, index) => (

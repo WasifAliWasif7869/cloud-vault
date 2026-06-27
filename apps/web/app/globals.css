@@ -166,6 +166,23 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
+/* Frosted "acrylic" surface: dark tint + blur over the desktop wallpaper.
+   Used for the app chrome (sidebar, navbar, header, footer) so they read as
+   glass panels floating above the background image. */
+@utility glass {
+  /* Light translucent sheen (top-lit) so the panel glows rather than darkens. */
+  background-image: linear-gradient(
+    to bottom right,
+    rgb(255 255 255 / 0.12),
+    rgb(255 255 255 / 0.04)
+  );
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  /* Brighter glass rim + a soft inner top highlight for the frosted edge. */
+  border-color: rgb(255 255 255 / 0.16);
+  box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.14);
+}
+
 /* Auth panel backdrop: dark canvas with a primary-tinted glow. */
 @utility bg-auth-gradient {
   background-image:

@@ -5,7 +5,7 @@ import UploadManagerTrigger from "./upload-manager";
 
 export default function MainFooter() {
   return (
-    <div className="h-11 border-t-2 justify-between items-center flex p-2">
+    <div className="glass h-11 border-t-2 justify-between items-center flex p-2">
       <div className="flex gap-2 items-center">
         <Profile />
         <UploadManagerTrigger />
