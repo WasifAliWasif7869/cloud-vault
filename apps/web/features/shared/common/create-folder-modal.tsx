@@ -21,6 +21,7 @@ import {
   CreateFolderFormValues,
   createFolderSchema,
 } from "../schemas/create-folder.schema";
+import { useCreateFolder } from "../hooks/use-create-folder";
 
 export default function CreateFolderModal({
   open,
@@ -33,14 +34,15 @@ export default function CreateFolderModal({
     resolver: standardSchemaResolver(createFolderSchema),
     defaultValues: { folderName: "" },
   });
+  const { mutateAsync, isPending } = useCreateFolder();
 
   function handleOpenChange(value: boolean) {
     setOpen(value);
     if (!value) form.reset();
   }
 
-  function onSubmit(_values: CreateFolderFormValues) {
-    // TODO: create the folder via API with _values.folderName
+  async function onSubmit(values: CreateFolderFormValues) {
+    await mutateAsync(values.folderName);
     handleOpenChange(false);
   }
 
@@ -56,6 +58,7 @@ export default function CreateFolderModal({
         <FormProvider
           form={form}
           onSubmit={form.handleSubmit(onSubmit)}
+          isPending={isPending}
           className="grid gap-4"
         >
           <InputWithIcon
