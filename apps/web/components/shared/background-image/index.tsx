@@ -12,7 +12,7 @@ export default function BackgroundImage() {
         unoptimized
         sizes="100vw"
         className="object-cover"
-        alt="Windows 11 Background Image"
+        alt="Dashboard Background Image"
       />
     </div>
   );
