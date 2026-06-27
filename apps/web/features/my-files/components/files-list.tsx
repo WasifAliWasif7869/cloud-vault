@@ -18,6 +18,7 @@ import { useDocumentFilters } from "../hooks/use-documents-filters";
 
 export default function FilesList({ files }: { files: DocumentItem[] }) {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const { setParentId } = useDocumentFilters();
   const { ref, getCount } = useGetColumnCount();
 
@@ -54,22 +55,33 @@ export default function FilesList({ files }: { files: DocumentItem[] }) {
     }
   };
 
-  useHotkeys([
-    { hotkey: "ArrowLeft", callback: handleLeft },
-    { hotkey: "ArrowRight", callback: handleRight },
-    { hotkey: "ArrowUp", callback: handleUp },
-    { hotkey: "ArrowDown", callback: handleDown },
-    {
-      hotkey: "Enter",
-      callback: () => {
-        if (typeof activeIndex !== "number") {
-          console.error("select file first");
-          return;
-        }
-        handleFolderOpen(files[activeIndex]);
+  useHotkeys(
+    [
+      { hotkey: "ArrowLeft", callback: handleLeft },
+      { hotkey: "ArrowRight", callback: handleRight },
+      { hotkey: "ArrowUp", callback: handleUp },
+      { hotkey: "ArrowDown", callback: handleDown },
+      {
+        hotkey: "Enter",
+        callback: () => {
+          if (typeof activeIndex !== "number") {
+            console.error("select file first");
+            return;
+          }
+          handleFolderOpen(files[activeIndex]);
+        },
       },
-    },
-  ]);
+      {
+        hotkey: "F2",
+        callback: () => {
+          if (typeof activeIndex === "number") setEditingIndex(activeIndex);
+        },
+      },
+    ],
+    // Disable navigation/open shortcuts while renaming so keystrokes go to the
+    // editable name instead of moving the selection.
+    { enabled: editingIndex === null },
+  );
 
   return (
     <div
@@ -112,7 +124,12 @@ export default function FilesList({ files }: { files: DocumentItem[] }) {
                     type={document.type}
                     mimeType={document.mimeType}
                   />
-                  <DocumentName>{document.name}</DocumentName>
+                  <DocumentName
+                    documentId={document.documentId}
+                    name={document.name}
+                    isEditing={editingIndex === index}
+                    onStopEditing={() => setEditingIndex(null)}
+                  />
                   <DocumentCount>
                     {document.type === "folder"
                       ? (document.childCount ?? 0)
@@ -129,6 +146,9 @@ export default function FilesList({ files }: { files: DocumentItem[] }) {
                   }}
                 >
                   Open
+                </ContextMenuItem>
+                <ContextMenuItem onClick={() => setEditingIndex(index)}>
+                  Rename
                 </ContextMenuItem>
               </ContextMenuContent>
             </ContextMenu>
