@@ -1,15 +1,16 @@
 import UploadIcon from "@/components/icons/upload-icon";
 import UploadManagerIcon from "@/components/icons/upload-manager-icon";
 import { Button } from "@/components/ui/button";
-import { useFileStore } from "@/stores/use-file-store";
 import { useWindowsStore } from "@/stores/use-windows-store";
 import dynamic from "next/dynamic";
+import { initUpload } from "../applications/upload-manager/lib/upload-manager";
 const UploadManager = dynamic(() => import("../applications/upload-manager"), {
   ssr: false,
 });
 
 export default function UploadFilesButton() {
-  const startUpload = useFileStore((s) => s.startUpload);
+  // const startUpload = useFileStore((s) => s.startUpload);
+
   const openWindow = useWindowsStore((state) => state.openWindow);
 
   return (
@@ -17,7 +18,7 @@ export default function UploadFilesButton() {
       size="sm"
       variant="ghost"
       onClick={async () => {
-        await startUpload();
+        await initUpload();
         openWindow({
           id: "upload-manager",
           meta: {
