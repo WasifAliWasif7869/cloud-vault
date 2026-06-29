@@ -1,12 +1,19 @@
 import type { QueryFilter } from "mongoose";
 import mongoose from "mongoose";
+import { DOCUMENT_CHUNK_SIZE } from "../../../config/constants.js";
 import DocumentsModel, { type DocumentsModelType } from "../../../db/models/documents.model.js";
 import GoogleDriveModel from "../../../db/models/google-drive.model.js";
+import UploadingDocuments from "../../../db/models/uploading-documents.js";
 import type { UserModelType } from "../../../db/models/user.model.js";
 import { AppError } from "../../../lib/app-error.js";
 import { generateUUID } from "../../../lib/global-functions.js";
-import { createMultipartUpload, generateUploadPartUrl } from "../../../lib/storage.js";
-import type { ListDocumentsParams, NewFolderParams, UploadDocumentPayload } from "./documents.schema.js";
+import * as storage from "../../../lib/storage.js";
+import type {
+  InitiateUploadHeaders,
+  ListDocumentsParams,
+  NewFolderParams,
+  UploadDocumentPayload,
+} from "./documents.schema.js";
 import type { BreadcrumbAggregationResult } from "./documents.types.js";
 
 export const listDocuments = async (user: UserModelType, params: ListDocumentsParams) => {
@@ -17,7 +24,7 @@ export const listDocuments = async (user: UserModelType, params: ListDocumentsPa
   const uploadedRootId = user.parentDirectoryId.toString();
 
   const filterParams: QueryFilter<DocumentsModelType> = { userId };
-  if (search) filterParams.name = { $regex: search, $options: "i" }; // 'i' makes it case-insensitive
+  if (search) filterParams.name = { $regex: search || "", $options: "i" }; // 'i' makes it case-insensitive
 
   if (userSentId) {
     filterParams.parentId = userSentId;
@@ -37,7 +44,7 @@ export const listDocuments = async (user: UserModelType, params: ListDocumentsPa
       $match: {
         userId: new mongoose.Types.ObjectId(user._id),
         parentId: filterParams.parentId,
-        name: { $regex: search, $options: "i" },
+        name: { $regex: search || "", $options: "i" },
         trashed: { $ne: true },
       },
     },
@@ -148,14 +155,14 @@ export const createUploadUrls = async (payload: UploadDocumentPayload, userId: s
 
   const bucketPath = `documents/${userId}/${generateUUID()}-${filename}`;
 
-  const uploadId = await createMultipartUpload(bucketPath, mimeType);
+  const uploadId = await storage.createMultipartUpload(bucketPath, mimeType);
   if (!uploadId) {
     throw AppError.internal("Unable to initiate upload");
   }
 
   const urls = [];
   for (let partNumber = 1; partNumber <= totalParts; partNumber++) {
-    const url = await generateUploadPartUrl(bucketPath, uploadId, partNumber);
+    const url = await storage.generateUploadPartUrl(bucketPath, uploadId, partNumber);
     if (!url) {
       throw AppError.internal(`Unable to generate upload url for part ${partNumber}`);
     }
@@ -163,4 +170,53 @@ export const createUploadUrls = async (payload: UploadDocumentPayload, userId: s
   }
 
   return urls;
+};
+
+export const initiateFileUpload = async (data: InitiateUploadHeaders & { userId: string }) => {
+  const { hash, userId, name, size } = data;
+  const existingDoc = await DocumentsModel.findOne({ userId, hash });
+  if (existingDoc) {
+    return {
+      status: "exist",
+    };
+  }
+  const totalChunks = Math.ceil(size / DOCUMENT_CHUNK_SIZE);
+  const allPartNumbers = Array.from({ length: totalChunks }, (_, i) => {
+    return i + 1;
+  });
+
+  const uploadingDoc = await UploadingDocuments.findOne({ userId, hash });
+  if (uploadingDoc) {
+    const { uploadId, bucketKey } = uploadingDoc;
+    const alreadyUploadedParts = await storage.getUploadedParts({ bucketKey, uploadId });
+    const uploadedPartNumbers = alreadyUploadedParts?.map((p) => p.PartNumber);
+    const remainingParts = Array.from(new Set(allPartNumbers).difference(new Set(uploadedPartNumbers)));
+    console.log({ remainingParts, allPartNumbers, totalChunks });
+    if (remainingParts.length <= 0) {
+      return { status: "completed", uploadId };
+    }
+    const signedUrls = await storage.generateMultipartSignedUrls({
+      bucketKey,
+      partNumbers: allPartNumbers,
+      uploadId,
+    });
+    return {
+      status: "progress",
+      signedUrls,
+      uploadedParts: alreadyUploadedParts?.map((p) => ({ partNumber: p.PartNumber, eTag: p.ETag })),
+      uploadId,
+    };
+  } else {
+    const bucketKey = `documents/${userId}/${generateUUID()}`;
+    const result = await storage.generateMultiPartUpload({ bucketKey });
+    const uploadId = result.UploadId!;
+    await UploadingDocuments.insertOne({ userId, name, uploadId, bucketKey, hash, size });
+
+    const signedUrls = await storage.generateMultipartSignedUrls({
+      bucketKey,
+      partNumbers: allPartNumbers,
+      uploadId,
+    });
+    return { status: "new", signedUrls, uploadId };
+  }
 };

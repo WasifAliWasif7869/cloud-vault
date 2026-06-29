@@ -5,11 +5,7 @@ import * as documentsSchema from "./documents.schema.js";
 
 export const documentsRouter: Router = Router();
 
-documentsRouter.get(
-  "{/:parentId}",
-  validateSchema(documentsSchema.listDocumentsParamsSchema),
-  documentsController.listMyDocuments,
-);
+documentsRouter.get("/initiate", documentsController.initiateUpload);
 documentsRouter.post(
   "/create-folder",
   validateSchema(documentsSchema.newFolderSchema),
@@ -24,4 +20,9 @@ documentsRouter.post(
   "/upload",
   validateSchema(documentsSchema.uploadDocumentSchema),
   documentsController.uploadDocument,
+);
+documentsRouter.get(
+  "{/:parentId}",
+  validateSchema(documentsSchema.listDocumentsParamsSchema),
+  documentsController.listMyDocuments,
 );

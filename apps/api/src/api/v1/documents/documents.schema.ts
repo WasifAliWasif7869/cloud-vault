@@ -28,3 +28,10 @@ export type NewFolderParams = z.infer<typeof newFolderSchema>;
 
 export const renameDocumentSchema = z.object({ name: z.string("Invalid Name").min(1, "Name is required") });
 export type RenameDocumentParams = z.infer<typeof renameDocumentSchema>;
+
+export const initiateUploadSchema = z.object({
+  name: z.string().min(1),
+  size: z.coerce.number(),
+  hash: z.string().min(1),
+});
+export type InitiateUploadHeaders = z.infer<typeof initiateUploadSchema>;

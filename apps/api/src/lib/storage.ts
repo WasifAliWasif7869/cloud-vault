@@ -2,12 +2,14 @@ import {
   CreateMultipartUploadCommand,
   DeleteObjectCommand,
   GetObjectCommand,
+  ListPartsCommand,
   PutObjectCommand,
   S3Client,
   UploadPartCommand,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import type { UploadedFile } from "express-fileupload";
+import { SIGNED_URL_MAX_DURATION } from "../config/constants.js";
 import { config } from "../config/index.js";
 import { generateUUID, tryFn } from "./global-functions.js";
 
@@ -91,4 +93,43 @@ export const generateSignedUrl = async (key: string) => {
   });
   if (error) return null;
   return result;
+};
+
+export const generateMultiPartUpload = async ({ bucketKey }: { bucketKey: string }) => {
+  const multiPartUpload = new CreateMultipartUploadCommand({
+    Bucket: config.r2BucketName,
+    Key: bucketKey,
+    ChecksumType: "FULL_OBJECT",
+    ChecksumAlgorithm: "SHA256",
+  });
+  return await s3Client.send(multiPartUpload);
+};
+
+export const generateMultipartSignedUrls = async ({
+  bucketKey,
+  partNumbers,
+  uploadId,
+}: {
+  bucketKey: string;
+  partNumbers: number[];
+  uploadId: string;
+}) => {
+  const urlPromises = [];
+  for (const partNumber of partNumbers) {
+    const command = new UploadPartCommand({
+      Bucket: config.r2BucketName,
+      Key: bucketKey,
+      PartNumber: partNumber,
+      UploadId: uploadId,
+    });
+
+    urlPromises.push(getSignedUrl(s3Client, command, { expiresIn: SIGNED_URL_MAX_DURATION }));
+  }
+  return await Promise.all(urlPromises);
+};
+
+export const getUploadedParts = async ({ bucketKey, uploadId }: { uploadId: string; bucketKey: string }) => {
+  const command = new ListPartsCommand({ Bucket: config.r2BucketName, UploadId: uploadId, Key: bucketKey });
+  const list = await s3Client.send(command);
+  return list.Parts;
 };

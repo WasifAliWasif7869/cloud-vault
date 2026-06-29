@@ -5,25 +5,19 @@ const uploadingDocuments = new mongoose.Schema(
     userId: {
       type: mongoose.Types.ObjectId,
       required: true,
-      index: true,
     },
     name: {
       type: String,
       required: true,
     },
+    size: { type: Number, required: true, default: 0 },
     hash: {
       type: String,
       required: true,
-      unique: true,
     },
-    bucketPath: {
+    bucketKey: {
       type: String,
       required: true,
-    },
-    eTags: {
-      type: [{ partNumber: Number, ETag: String }],
-      required: false,
-      default: [],
     },
     uploadId: {
       type: String,
@@ -34,6 +28,8 @@ const uploadingDocuments = new mongoose.Schema(
 );
 
 type uploadingDocumentsType = mongoose.InferSchemaType<typeof uploadingDocuments>;
+
+uploadingDocuments.index({ userId: 1, hash: 1 });
 
 const UploadingDocuments =
   (mongoose.models.UploadingDocuments as mongoose.Model<uploadingDocumentsType>) ||

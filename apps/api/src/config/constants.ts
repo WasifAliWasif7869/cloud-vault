@@ -1,9 +1,11 @@
 export const SESSION_ID_COOKIE_KEY = "sid";
-export const MAX_SIMPLE_FILES_SIZE = 5 * 1024 * 1024;
-export const SESSION_EXPIRY_TIME = 1000 * 7 * 24 * 60 * 60;
-export const WEB_HOOK_EXPIRY_TIME = 1000 * 7 * 24 * 60 * 60;
-export const OTP_EXPIRY_TIME = 1000 * 5 * 60;
-export const OTP_LENGTH = 6;
+export const MAX_SIMPLE_FILES_SIZE = 5 * 1024 * 1024; // 5 MB
+export const SESSION_EXPIRY_TIME = 1000 * 7 * 24 * 60 * 60; // 7 Days (ms)
+export const WEB_HOOK_EXPIRY_TIME = 1000 * 7 * 24 * 60 * 60; // 7 Days (ms)
+export const OTP_EXPIRY_TIME = 1000 * 5 * 60; // 5 Minutes
+export const OTP_LENGTH = 6; // 6-Digit
+export const DOCUMENT_CHUNK_SIZE = 5 * 1024 * 1024; // 5 MB
+export const SIGNED_URL_MAX_DURATION = 7 * 24 * 60 * 60; // & Days
 
 export const PROVIDERS = {
   GOOGLE: "google",

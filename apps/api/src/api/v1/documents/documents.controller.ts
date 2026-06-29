@@ -1,11 +1,19 @@
 import type { Request, Response } from "express";
-import type {
-  ListDocumentsParams,
-  NewFolderParams,
-  RenameDocumentParams,
-  UploadDocumentPayload,
+import { AppError } from "../../../lib/app-error.js";
+import {
+  initiateUploadSchema,
+  type ListDocumentsParams,
+  type NewFolderParams,
+  type RenameDocumentParams,
+  type UploadDocumentPayload,
 } from "./documents.schema.js";
-import { createNewFolder, createUploadUrls, listDocuments, renameExistingDocument } from "./documents.service.js";
+import {
+  createNewFolder,
+  createUploadUrls,
+  initiateFileUpload,
+  listDocuments,
+  renameExistingDocument,
+} from "./documents.service.js";
 
 export const listMyDocuments = async (req: Request, res: Response) => {
   const user = req.user;
@@ -39,4 +47,13 @@ export const uploadDocument = async (req: Request, res: Response) => {
   const userId = req.user._id.toString();
   const urls = await createUploadUrls(payload, userId);
   return res.ok({ message: "Signed Urls generated Successfully", urls });
+};
+
+export const initiateUpload = async (req: Request, res: Response) => {
+  const userId = req.user._id.toString();
+  const validationResult = await initiateUploadSchema.safeParseAsync(req.headers);
+  if (!validationResult.success) throw AppError.badRequest();
+  const result = await initiateFileUpload({ userId, ...validationResult.data });
+  console.log(result);
+  return res.ok({ message: "Upload Initiated", result });
 };
