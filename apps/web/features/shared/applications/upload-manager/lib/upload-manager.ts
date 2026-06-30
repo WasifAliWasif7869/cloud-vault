@@ -55,7 +55,8 @@ export const startUploading = async () => {
   )
     return;
   const { handler, hash } = pendingUploadQueue.shift()!;
-  const { name, size } = await handler.getFile();
+  const file = await handler.getFile();
+  const { name, size } = file;
   const result = await initiateFileUpload({
     hash,
     size,
@@ -63,12 +64,12 @@ export const startUploading = async () => {
   });
   const status = result.status;
   if (status === "new") {
-    console.log("new file found");
+    const signedUrls = result.signedUrls;
   } else if (status === "progress") {
     console.log("please process existing file");
+  } else if (status === "exist") {
+    console.log("file already exists and upload!");
   } else {
     console.log("file is uploaded complete it please");
   }
-
-  console.log(handler, hash);
 };

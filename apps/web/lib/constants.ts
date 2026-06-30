@@ -2,9 +2,7 @@ export const SESSION_ID_COOKIE_KEY = "sid";
 
 export const MAX_SIMPLE_FILES_SIZE = 5 * 1024 * 1024;
 
-/** Chunk size for hashing and multipart upload. Shared by the hash worker so the
- * part count the backend is told matches the chunks we actually produce. */
-export const UPLOAD_CHUNK_SIZE = 10 * 1024 * 1024; // 10MB
+export const UPLOAD_CHUNK_SIZE = 5 * 1024 * 1024; // 10MB
 
 export const EMAIL_OTP_LENGTH = 6;
 export const EMAIL_OTP_RESEND_SECONDS = 2 * 60;
