@@ -1,5 +1,9 @@
 @AGENTS.md
 
+## Comments
+
+- Do not add comments to code unless the user explicitly asks for them.
+
 ## Architecture
 
 - Prefer modular, self-contained components. A component should read what it needs from context, hooks, or shared state rather than receiving it through a long prop chain. Reach for `useFormContext`, query hooks, or local stores before adding another prop. Reserve props for things the parent genuinely needs to customize (variants, slots, identifiers).

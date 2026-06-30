@@ -1,4 +1,7 @@
-import { getRandomWindowColor, type WindowColor } from "@/lib/constants";
+import {
+  getRandomWindowColor,
+  type WindowColor,
+} from "@/lib/floating-window-constants";
 import { create } from "zustand";
 
 interface Window {

@@ -17,7 +17,7 @@ import {
   FLOATING_WINDOW_MIN_WIDTH,
   resolveWindowColor,
   type WindowColor,
-} from "@/lib/constants";
+} from "@/lib/floating-window-constants";
 import type { CSSProperties } from "react";
 
 interface WindowsMethods {
