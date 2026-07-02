@@ -1,9 +1,9 @@
 import { Button } from "@/components/ui/button";
-import { useFileStore } from "@/stores/use-file-store";
+import { useUploadStore } from "@/stores/use-upload-store";
 import { X } from "lucide-react";
 
 export function CancelFileButton({ jobId }: { jobId: string }) {
-  const cancelFile = useFileStore((s) => s.cancelFile);
+  const cancelFile = useUploadStore((s) => s.cancelFile);
 
   return (
     <Button variant="ghost" size="sm" onClick={() => cancelFile(jobId)}>

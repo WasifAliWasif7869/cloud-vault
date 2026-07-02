@@ -1,10 +1,10 @@
-import { useFileStore } from "@/stores/use-file-store";
+import { useUploadStore } from "@/stores/use-upload-store";
 import { RemoveFileButton } from "../cta/remove-file-button";
 import { UploadGroupHeader } from "../header/upload-group-header";
 import { UploadFile } from "../upload-file";
 
 export function ErroredFiles() {
-  const files = useFileStore((s) => s.files);
+  const files = useUploadStore((s) => s.files);
   const errored = files.filter((f) => f.status === "error");
 
   if (errored.length === 0) return null;

@@ -48,8 +48,8 @@ export interface HashWorkerReturnMessage {
 
 export interface UploadFileApiParams {
   hash: string;
-  size: number;
-  name: string;
+  file: File;
+  parentId?: string;
 }
 
 interface UploadFileApiNewFile {
@@ -61,7 +61,7 @@ interface UploadFileApiNewFile {
 interface UploadFileApiProgressingFile {
   status: "progress";
   signedUrls: string[];
-  uploadedParts: { partNumber: string; eTag: string };
+  uploadedParts: { partNumber: string; eTag: string }[];
   uploadId: string;
 }
 interface UploadFileApiCompletedFile {

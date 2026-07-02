@@ -4,21 +4,40 @@ import { Button } from "@/components/ui/button";
 import { useWindowsStore } from "@/stores/use-windows-store";
 import dynamic from "next/dynamic";
 import { initUpload } from "../applications/upload-manager/lib/upload-manager";
+import { useParams } from "next/navigation";
+import { useEffect } from "react";
+import { apiEvents } from "../applications/upload-manager/lib/apis";
+import { useQueryClient } from "@tanstack/react-query";
 const UploadManager = dynamic(() => import("../applications/upload-manager"), {
   ssr: false,
 });
 
 export default function UploadFilesButton() {
   // const startUpload = useFileStore((s) => s.startUpload);
+  const parentId = useParams().parentId as string;
+  const queryClient = useQueryClient();
 
   const openWindow = useWindowsStore((state) => state.openWindow);
+
+  useEffect(() => {
+    const invalidateDocumentsList = () => {
+      queryClient.invalidateQueries({ queryKey: ["documents-list"] });
+    };
+    apiEvents.addEventListener("document-uploaded", invalidateDocumentsList);
+    return () => {
+      apiEvents.removeEventListener(
+        "document-uploaded",
+        invalidateDocumentsList,
+      );
+    };
+  });
 
   return (
     <Button
       size="sm"
       variant="ghost"
       onClick={async () => {
-        await initUpload();
+        await initUpload(parentId);
         openWindow({
           id: "upload-manager",
           meta: {

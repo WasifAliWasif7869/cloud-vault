@@ -1,10 +1,10 @@
-import { useFileStore } from "@/stores/use-file-store";
 import { CloudUpload } from "lucide-react";
 import { ClearCancelledButton } from "./clear-cancelled-button";
 import { ClearCompletedButton } from "./clear-completed-button";
+import { useUploadStore } from "@/stores/use-upload-store";
 
 export function UploadManagerHeader() {
-  const files = useFileStore((s) => s.files);
+  const files = useUploadStore((s) => s.files);
   const verifying = files.filter((f) => f.status === "hashing").length;
   const uploading = files.filter((f) => f.status === "uploading").length;
 

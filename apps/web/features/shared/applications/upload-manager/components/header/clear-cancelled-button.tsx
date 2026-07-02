@@ -1,10 +1,10 @@
 import { Button } from "@/components/ui/button";
-import { useFileStore } from "@/stores/use-file-store";
+import { useUploadStore } from "@/stores/use-upload-store";
 import { Trash2 } from "lucide-react";
 
 export function ClearCancelledButton() {
-  const files = useFileStore((s) => s.files);
-  const clearCancelled = useFileStore((s) => s.clearCancelled);
+  const files = useUploadStore((s) => s.files);
+  const clearCancelled = useUploadStore((s) => s.clearCancelled);
   const hasCancelled = files.some((f) => f.status === "cancelled");
 
   if (!hasCancelled) return null;

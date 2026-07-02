@@ -1,9 +1,9 @@
 import { Button } from "@/components/ui/button";
-import { useFileStore } from "@/stores/use-file-store";
+import { useUploadStore } from "@/stores/use-upload-store";
 import { X } from "lucide-react";
 
 export function RemoveFileButton({ jobId }: { jobId: string }) {
-  const removeFile = useFileStore((s) => s.removeFile);
+  const removeFile = useUploadStore((s) => s.removeFile);
 
   return (
     <Button

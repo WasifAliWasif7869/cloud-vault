@@ -14,6 +14,12 @@ export const post = async <Response, PayloadStructure = unknown>(
   options?: AxiosRequestConfig,
 ) => axiosApi.post<Response>(url, data, { ...options });
 
+export const put = async <Response, PayloadStructure = unknown>(
+  url: string,
+  data?: PayloadStructure,
+  options?: AxiosRequestConfig,
+) => axiosApi.put<Response>(url, data, { ...options });
+
 export const patch = async <Response, PayloadStructure = unknown>(
   url: string,
   data?: PayloadStructure,
