@@ -9,7 +9,7 @@ export const initiateFileUpload = async ({
   parentId,
 }: UploadFileApiParams) => {
   return (
-    await post<UploadFileApiResponse>(`/documents/initiate/11`, {
+    await post<UploadFileApiResponse>(`/documents/initiate`, {
       name: file.name,
       size: file.size,
       hash,
