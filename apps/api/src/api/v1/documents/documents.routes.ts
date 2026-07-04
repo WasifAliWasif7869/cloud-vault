@@ -6,6 +6,7 @@ import * as documentsSchema from "./documents.schema.js";
 export const documentsRouter: Router = Router();
 
 documentsRouter.get("/initiate", documentsController.initiateUpload);
+documentsRouter.post("/stitch/:uploadId", documentsController.stitchDocument);
 documentsRouter.post(
   "/create-folder",
   validateSchema(documentsSchema.newFolderSchema),

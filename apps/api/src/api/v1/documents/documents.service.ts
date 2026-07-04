@@ -191,24 +191,23 @@ export const initiateFileUpload = async (data: InitiateUploadHeaders & { userId:
     const alreadyUploadedParts = await storage.getUploadedParts({ bucketKey, uploadId });
     const uploadedPartNumbers = alreadyUploadedParts?.map((p) => p.PartNumber);
     const remainingParts = Array.from(new Set(allPartNumbers).difference(new Set(uploadedPartNumbers)));
-    console.log({ remainingParts, allPartNumbers, totalChunks });
     if (remainingParts.length <= 0) {
       return { status: "completed", uploadId };
     }
     const signedUrls = await storage.generateMultipartSignedUrls({
       bucketKey,
-      partNumbers: allPartNumbers,
+      partNumbers: remainingParts,
       uploadId,
     });
     return {
       status: "progress",
       signedUrls,
-      uploadedParts: alreadyUploadedParts?.map((p) => ({ partNumber: p.PartNumber, eTag: p.ETag })),
+      uploadedParts: alreadyUploadedParts?.map((p) => ({ partNumber: p.PartNumber, eTag: p.ETag })) || [],
       uploadId,
     };
   } else {
     const bucketKey = `documents/${userId}/${generateUUID()}`;
-    const result = await storage.generateMultiPartUpload({ bucketKey });
+    const result = await storage.generateMultiPartUpload({ bucketKey, hash });
     const uploadId = result.UploadId!;
     await UploadingDocuments.insertOne({ userId, name, uploadId, bucketKey, hash, size });
 
@@ -219,4 +218,16 @@ export const initiateFileUpload = async (data: InitiateUploadHeaders & { userId:
     });
     return { status: "new", signedUrls, uploadId };
   }
+};
+
+export const mergeDocumentChunks = async ({ uploadId }: { uploadId: string }) => {
+  const file = await UploadingDocuments.findOne({ uploadId });
+  if (!file) {
+    throw AppError.notFound();
+  }
+  const res = await storage.completeMultiPartUpload({ bucketKey: file.bucketKey, uploadId, hash: file.hash });
+  if (!res) throw AppError.badRequest("Invalid Upload Id");
+  console.log(res);
+
+  return res;
 };

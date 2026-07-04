@@ -1,7 +1,9 @@
 import {
+  CompleteMultipartUploadCommand,
   CreateMultipartUploadCommand,
   DeleteObjectCommand,
   GetObjectCommand,
+  HeadObjectCommand,
   ListPartsCommand,
   PutObjectCommand,
   S3Client,
@@ -11,9 +13,11 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import type { UploadedFile } from "express-fileupload";
 import { SIGNED_URL_MAX_DURATION } from "../config/constants.js";
 import { config } from "../config/index.js";
+import { AppError } from "./app-error.js";
 import { generateUUID, tryFn } from "./global-functions.js";
 
 export const BUCKET_PATHS = ["profile_pics"] as const;
+const CHECKSUM_METADATA_KEY = "checksum-sha-256";
 
 export const s3Client = new S3Client({
   endpoint: config.r2Endpoint,
@@ -95,12 +99,15 @@ export const generateSignedUrl = async (key: string) => {
   return result;
 };
 
-export const generateMultiPartUpload = async ({ bucketKey }: { bucketKey: string }) => {
+export const generateMultiPartUpload = async ({ bucketKey, hash }: { bucketKey: string; hash: string }) => {
   const multiPartUpload = new CreateMultipartUploadCommand({
     Bucket: config.r2BucketName,
     Key: bucketKey,
-    ChecksumType: "FULL_OBJECT",
-    ChecksumAlgorithm: "SHA256",
+    // ChecksumType: "FULL_OBJECT",
+    // ChecksumAlgorithm: "SHA256",
+    Metadata: {
+      [CHECKSUM_METADATA_KEY]: hash,
+    },
   });
   return await s3Client.send(multiPartUpload);
 };
@@ -132,4 +139,31 @@ export const getUploadedParts = async ({ bucketKey, uploadId }: { uploadId: stri
   const command = new ListPartsCommand({ Bucket: config.r2BucketName, UploadId: uploadId, Key: bucketKey });
   const list = await s3Client.send(command);
   return list.Parts;
+};
+
+export const completeMultiPartUpload = async ({
+  bucketKey,
+  uploadId,
+  hash,
+}: {
+  uploadId: string;
+  bucketKey: string;
+  hash: string;
+}) => {
+  const parts = await getUploadedParts({ bucketKey, uploadId });
+  if (!parts || parts.length === 0) return null;
+  const sortedParts = parts?.sort((a, b) => a.PartNumber! - b.PartNumber!);
+  const res = await s3Client.send(
+    new CompleteMultipartUploadCommand({
+      Bucket: config.r2BucketName,
+      Key: bucketKey,
+      UploadId: uploadId,
+      // ChecksumSHA256: hash,
+      // ChecksumType: "FULL_OBJECT",
+      MultipartUpload: {
+        Parts: sortedParts,
+      },
+    }),
+  );
+  return res;
 };

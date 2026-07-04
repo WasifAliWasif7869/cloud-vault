@@ -12,6 +12,7 @@ import {
   createUploadUrls,
   initiateFileUpload,
   listDocuments,
+  mergeDocumentChunks,
   renameExistingDocument,
 } from "./documents.service.js";
 
@@ -56,4 +57,10 @@ export const initiateUpload = async (req: Request, res: Response) => {
   const result = await initiateFileUpload({ userId, ...validationResult.data });
   console.log(result);
   return res.ok({ message: "Upload Initiated", result });
+};
+
+export const stitchDocument = async (req: Request, res: Response) => {
+  const uploadId = req.params.uploadId as string;
+  await mergeDocumentChunks({ uploadId });
+  return res.ok({ message: "Document Created" });
 };
