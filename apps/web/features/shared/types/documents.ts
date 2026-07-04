@@ -9,7 +9,7 @@ export interface DocumentItem {
   updatedAt: string;
   fileExtension: string | null;
   fileUri: string | null;
-  integrationId: string;
+  integrationId: "GoogleDrive" | "uploaded";
   mimeType: string;
   name: string;
   originViewLink: string;

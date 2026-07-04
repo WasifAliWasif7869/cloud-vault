@@ -5,6 +5,8 @@ import mime from "mime-types";
 import { iconMap } from "./file-type-icon/iconsMap";
 import Empty from "@/components/icons/files-cons/empty";
 import { useRenameDocument } from "@/features/shared/hooks/use-rename-document";
+import { DocumentItem } from "../../types/documents";
+import { Image } from "@/components/shared/image";
 
 // A "normal" character is a letter, number, punctuation or space — i.e. valid
 // to type into a name. Control keys (Backspace, arrows, etc.) report a multi-
@@ -95,17 +97,24 @@ export const DocumentCount = ({ children }: PropsWithChildren) => {
   );
 };
 
-export const DocumentIcon = ({
-  type,
-  mimeType,
-}: {
-  type: "folder" | "file";
-  mimeType: string;
-}) => {
-  if (type === "folder") {
+export const DocumentIcon = ({ document }: { document: DocumentItem }) => {
+  if (document.thumbnail) {
+    return (
+      <Image
+        src={document.thumbnail}
+        alt={document.name}
+        width={60}
+        height={60}
+        unoptimized={document.integrationId === "GoogleDrive"}
+        className="size-15 object-cover rounded-md"
+      />
+    );
+  }
+  if (document.type === "folder") {
     return <FolderIcon className="size-15" />;
   }
-  const mapKey: string = customExtensions[mimeType] ?? mime.extension(mimeType);
+  const mapKey =
+    customExtensions[document.mimeType] ?? mime.extension(document.mimeType);
   const IconFile = iconMap[mapKey] || Empty;
   return <IconFile className="size-15" />;
 };

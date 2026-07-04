@@ -10,6 +10,8 @@ type ImageProps = Omit<
   src: string;
   alt?: string;
   children?: ReactNode;
+  width?: number;
+  height?: number;
 };
 
 export function Image({
@@ -30,7 +32,7 @@ export function Image({
     <NextImage
       src={src}
       alt={alt}
-      fill
+      fill={!props.width && !props.height}
       sizes={sizes}
       unoptimized={unoptimized ?? isBlobOrData}
       onError={(event) => {

@@ -120,10 +120,7 @@ export default function FilesList({ files }: { files: DocumentItem[] }) {
                   }}
                   onDoubleClick={() => handleFolderOpen(document)}
                 >
-                  <DocumentIcon
-                    type={document.type}
-                    mimeType={document.mimeType}
-                  />
+                  <DocumentIcon document={document} />
                   <DocumentName
                     documentId={document.documentId}
                     name={document.name}

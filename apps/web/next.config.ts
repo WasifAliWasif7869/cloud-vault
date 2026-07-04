@@ -10,7 +10,12 @@ const nextConfig: NextConfig = {
           "data-nest.6bbd5fbd35dc2699d3e65ea22cb48ead.r2.cloudflarestorage.com",
       },
       {
+        protocol: "https",
         hostname: "*.googleusercontent.com",
+      },
+      {
+        protocol: "https",
+        hostname: "drive.google.com",
       },
     ],
   },
