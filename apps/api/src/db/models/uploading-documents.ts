@@ -23,6 +23,20 @@ const uploadingDocuments = new mongoose.Schema(
       type: String,
       required: true,
     },
+    mimeType: {
+      type: String,
+      required: false,
+      default: null,
+    },
+    fileExtension: {
+      type: String,
+      required: false,
+      default: null,
+    },
+    parentId: {
+      type: String,
+      required: true,
+    },
   },
   { timestamps: true },
 );

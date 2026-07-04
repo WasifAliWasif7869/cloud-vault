@@ -1,11 +1,15 @@
 import { Router } from "express";
-import { validateSchema } from "../../../middleware/validator.js";
+import { validateSchema } from "../../../middleware/validator.middleware.js";
 import * as documentsController from "./documents.controller.js";
 import * as documentsSchema from "./documents.schema.js";
 
 export const documentsRouter: Router = Router();
 
-documentsRouter.get("/initiate", documentsController.initiateUpload);
+documentsRouter.post(
+  "/initiate",
+  validateSchema(documentsSchema.initiateUploadSchema),
+  documentsController.initiateUpload,
+);
 documentsRouter.post("/stitch/:uploadId", documentsController.stitchDocument);
 documentsRouter.post(
   "/create-folder",

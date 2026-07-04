@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { validateSchema } from "../../../middleware/validator.js";
+import { validateSchema } from "../../../middleware/validator.middleware.js";
 import {
   googleLoginCallbackHandler,
   googleLoginHandler,

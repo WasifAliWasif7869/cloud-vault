@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { authValidator } from "../../middleware/auth-validator.js";
+import { authMiddleware } from "../../middleware/auth.middleware.js";
 import { authRouter } from "./auth/auth.routes.js";
 import { documentsRouter } from "./documents/documents.routes.js";
 import { integrationsRouter } from "./integrations/integrations.routes.js";
@@ -9,7 +9,7 @@ import { webhooksRouter } from "./webhooks/webhooks.routes.js";
 export const v1Router: Router = Router();
 
 v1Router.use("/auth", authRouter);
-v1Router.use("/profile", authValidator, profileRouter);
-v1Router.use("/documents", authValidator, documentsRouter);
-v1Router.use("/integrations", authValidator, integrationsRouter);
+v1Router.use("/profile", authMiddleware, profileRouter);
+v1Router.use("/documents", authMiddleware, documentsRouter);
+v1Router.use("/integrations", authMiddleware, integrationsRouter);
 v1Router.use("/webhooks", webhooksRouter);

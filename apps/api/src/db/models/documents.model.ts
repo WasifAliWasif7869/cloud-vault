@@ -9,9 +9,20 @@ const documentsConfig = {
   trashed: { type: Boolean, required: false, default: false },
   documentId: { type: String, required: false, default: undefined },
   fileExtension: { type: String, require: false, default: null },
-  fileUri: { type: String, required: false, default: null },
+  fileUri: {
+    type: String,
+    required: false,
+    default: null,
+  },
   mimeType: { type: String, required: false, default: null },
-  thumbnail: { type: String, required: false, default: null },
+  thumbnail: {
+    type: String,
+    required: false,
+    default: null,
+    get: function (value: string | null) {
+      return "asda";
+    },
+  },
   originViewLink: { type: String, required: false, default: null },
   hash: { type: String, required: false, default: null },
   integrationId: {

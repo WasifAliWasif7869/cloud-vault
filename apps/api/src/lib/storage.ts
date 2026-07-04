@@ -3,17 +3,17 @@ import {
   CreateMultipartUploadCommand,
   DeleteObjectCommand,
   GetObjectCommand,
-  HeadObjectCommand,
   ListPartsCommand,
   PutObjectCommand,
   S3Client,
   UploadPartCommand,
 } from "@aws-sdk/client-s3";
+import { Upload } from "@aws-sdk/lib-storage";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import type { UploadedFile } from "express-fileupload";
+import type { Readable } from "node:stream";
 import { SIGNED_URL_MAX_DURATION } from "../config/constants.js";
 import { config } from "../config/index.js";
-import { AppError } from "./app-error.js";
 import { generateUUID, tryFn } from "./global-functions.js";
 
 export const BUCKET_PATHS = ["profile_pics"] as const;
@@ -166,4 +166,25 @@ export const completeMultiPartUpload = async ({
     }),
   );
   return res;
+};
+
+export const getFileStream = async (key: string) => {
+  const command = new GetObjectCommand({
+    Bucket: config.r2BucketName,
+    Key: key,
+  });
+  return await s3Client.send(command);
+};
+
+export const uploadFileWithStream = async (key: string, stream: Readable, contentType?: string) => {
+  const putObject = new Upload({
+    client: s3Client,
+    params: {
+      Bucket: config.r2BucketName,
+      Key: key,
+      Body: stream,
+      ContentType: contentType,
+    },
+  });
+  return await putObject.done();
 };

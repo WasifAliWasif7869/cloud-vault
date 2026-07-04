@@ -1,31 +1,35 @@
-import type { Document } from "mongoose"
-import type { UserModelType } from "./src/db/models/user.model.ts"
-import type { DeviceDetails } from "./src/middleware/device.middleware.ts"
-import type { GeoLocation } from "./src/lib/geo-location.ts"
+import type { Document } from "mongoose";
+import type { UserModelType } from "./src/db/models/user.model.ts";
+import type { DeviceDetails } from "./src/middleware/device.middleware.ts";
+import type { GeoLocation } from "./src/lib/geo-location.ts";
 
 declare global {
   interface SessionType {
-    sessionId: string
-    user: UserModelType & Omit<UserModelType, keyof Document | "password">
-    deviceDetails: DeviceDetails
-    geo: GeoLocation | null
+    sessionId: string;
+    user: UserModelType &
+      Omit<UserModelType, keyof Document | "password" | "_id" | "parentDirectoryId"> & {
+        _id: string;
+        parentDirectoryId: string;
+      };
+    deviceDetails: DeviceDetails;
+    geo: GeoLocation | null;
   }
   namespace Express {
     export interface Response {
-      badRequest: (message: string) => void
-      unauthorized: (message: string) => void
-      forbidden: (message: string) => void
-      notFound: (message?: string) => void
-      internalServerError: (message?: string) => void
-      ok: (data: Record<"message", string> & Record<string, unknown>) => void
+      badRequest: (message: string) => void;
+      unauthorized: (message: string) => void;
+      forbidden: (message: string) => void;
+      notFound: (message?: string) => void;
+      internalServerError: (message?: string) => void;
+      ok: (data: Record<"message", string> & Record<string, unknown>) => void;
     }
     export interface Request {
-      sessionId: string
-      user: SessionType["user"]
-      deviceDetails: DeviceDetails
-      loggedDeviceDetails: SessionType["deviceDetails"]
+      sessionId: string;
+      user: SessionType["user"];
+      deviceDetails: DeviceDetails;
+      loggedDeviceDetails: SessionType["deviceDetails"];
     }
   }
 }
 
-export {}
+export {};

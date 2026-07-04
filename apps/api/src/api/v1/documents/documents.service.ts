@@ -6,10 +6,11 @@ import GoogleDriveModel from "../../../db/models/google-drive.model.js";
 import UploadingDocuments from "../../../db/models/uploading-documents.js";
 import type { UserModelType } from "../../../db/models/user.model.js";
 import { AppError } from "../../../lib/app-error.js";
-import { generateUUID } from "../../../lib/global-functions.js";
+import { generateUUID, tryFn } from "../../../lib/global-functions.js";
 import * as storage from "../../../lib/storage.js";
+import { generateThumbnailQueue } from "../../../queues/generate-thumbnail.js";
 import type {
-  InitiateUploadHeaders,
+  InitiateUploadPayload,
   ListDocumentsParams,
   NewFolderParams,
   UploadDocumentPayload,
@@ -39,55 +40,79 @@ export const listDocuments = async (user: UserModelType, params: ListDocumentsPa
     }
     filterParams.parentId = { $in: parentIds.filter((v): v is string => !!v) };
   }
-  const files = await DocumentsModel.aggregate([
-    {
-      $match: {
-        userId: new mongoose.Types.ObjectId(user._id),
-        parentId: filterParams.parentId,
-        name: { $regex: search || "", $options: "i" },
-        trashed: { $ne: true },
-      },
-    },
-    {
-      $sort: {
-        type: -1,
-        name: 1,
-      },
-    },
-    {
-      $lookup: {
-        from: "documents",
-        let: {
-          folderId: "$documentId",
-          isFolder: { $eq: ["$type", "folder"] },
+  const files = await Promise.all(
+    (
+      await DocumentsModel.aggregate([
+        {
+          $match: {
+            userId: new mongoose.Types.ObjectId(user._id),
+            parentId: filterParams.parentId,
+            name: { $regex: search || "", $options: "i" },
+            trashed: { $ne: true },
+          },
         },
-        pipeline: [
-          {
-            $match: {
-              $expr: {
-                $eq: ["$parentId", "$$folderId"],
+        {
+          $sort: {
+            type: -1,
+            name: 1,
+          },
+        },
+        {
+          $lookup: {
+            from: "documents",
+            let: {
+              folderId: "$documentId",
+              isFolder: { $eq: ["$type", "folder"] },
+            },
+            pipeline: [
+              {
+                $match: {
+                  $expr: {
+                    $eq: ["$parentId", "$$folderId"],
+                  },
+                },
+              },
+              { $count: "count" },
+            ],
+            as: "childData",
+          },
+        },
+        {
+          $addFields: {
+            childCount: {
+              $arrayElemAt: ["$childData.count", 0],
+            },
+            thumbnail: {
+              $cond: {
+                if: {
+                  $and: [
+                    { $eq: ["$integrationId", "GoogleDrive"] },
+                    { $ne: ["$thumbnail", null] },
+                    { $ne: [{ indexOfCP: ["$thumbnail", "googleusercontent.com"] }, -1] },
+                  ],
+                },
+                // biome-ignore lint: false positive
+                then: { $concat: ["https://drive.google.com/thumbnail?authuser=0&sz=w320&id=", "$documentId"] },
+                else: "$thumbnail",
               },
             },
           },
-          { $count: "count" },
-        ],
-        as: "childData",
-      },
-    },
-    {
-      $addFields: {
-        childCount: {
-          $arrayElemAt: ["$childData.count", 0],
         },
-      },
-    },
-    {
-      $project: {
-        childData: 0,
-      },
-    },
-  ]);
-
+        {
+          $project: {
+            childData: 0,
+          },
+        },
+      ])
+    ).map(async (doc: DocumentsModelType) => {
+      const thumbnailUrl = doc.thumbnail || "";
+      if (thumbnailUrl.startsWith("thumbnails/")) {
+        const signedUrl = await storage.generateSignedUrl(thumbnailUrl);
+        return { ...doc, thumbnail: signedUrl };
+      }
+      return doc;
+    }),
+  );
   if (!userSentId) {
     return { files, breadcrumbs: [] };
   }
@@ -172,8 +197,9 @@ export const createUploadUrls = async (payload: UploadDocumentPayload, userId: s
   return urls;
 };
 
-export const initiateFileUpload = async (data: InitiateUploadHeaders & { userId: string }) => {
-  const { hash, userId, name, size } = data;
+export const initiateFileUpload = async (data: InitiateUploadPayload & { userId: string; userParentId: string }) => {
+  const { hash, userId, name, size, mimeType, parentId, userParentId } = data;
+
   const existingDoc = await DocumentsModel.findOne({ userId, hash });
   if (existingDoc) {
     return {
@@ -209,7 +235,16 @@ export const initiateFileUpload = async (data: InitiateUploadHeaders & { userId:
     const bucketKey = `documents/${userId}/${generateUUID()}`;
     const result = await storage.generateMultiPartUpload({ bucketKey, hash });
     const uploadId = result.UploadId!;
-    await UploadingDocuments.insertOne({ userId, name, uploadId, bucketKey, hash, size });
+    await UploadingDocuments.insertOne({
+      userId,
+      name,
+      uploadId,
+      bucketKey,
+      hash,
+      size,
+      parentId: parentId ?? userParentId,
+      mimeType,
+    });
 
     const signedUrls = await storage.generateMultipartSignedUrls({
       bucketKey,
@@ -227,7 +262,40 @@ export const mergeDocumentChunks = async ({ uploadId }: { uploadId: string }) =>
   }
   const res = await storage.completeMultiPartUpload({ bucketKey: file.bucketKey, uploadId, hash: file.hash });
   if (!res) throw AppError.badRequest("Invalid Upload Id");
-  console.log(res);
+
+  const session = await mongoose.startSession();
+  session.startTransaction();
+  const [error, document] = await tryFn(async () => {
+    const data = await DocumentsModel.insertOne(
+      {
+        documentId: new mongoose.Types.ObjectId().toString(),
+        fileExtension: file.fileExtension,
+        name: file.name,
+        fileUri: file.bucketKey,
+        hash: file.hash,
+        integrationId: "uploaded",
+        mimeType: file.mimeType,
+        userId: file.userId,
+        size: file.size,
+        parentId: file.parentId,
+        type: "file",
+      },
+      { session },
+    );
+    await file.deleteOne({ session });
+    await session.commitTransaction();
+    await session.endSession();
+
+    return data;
+  });
+
+  if (error) {
+    await session.abortTransaction();
+    await session.endSession();
+    throw error;
+  }
+
+  await generateThumbnailQueue.add("generateThumbnail", document);
 
   return res;
 };

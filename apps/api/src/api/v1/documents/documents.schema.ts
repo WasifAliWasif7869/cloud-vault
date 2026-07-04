@@ -33,5 +33,7 @@ export const initiateUploadSchema = z.object({
   name: z.string().min(1),
   size: z.coerce.number(),
   hash: z.string().min(1),
+  mimeType: z.string().nullable(),
+  parentId: z.string().nullable().optional(),
 });
-export type InitiateUploadHeaders = z.infer<typeof initiateUploadSchema>;
+export type InitiateUploadPayload = z.infer<typeof initiateUploadSchema>;

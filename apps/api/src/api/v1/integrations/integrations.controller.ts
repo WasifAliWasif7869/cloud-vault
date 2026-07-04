@@ -14,7 +14,7 @@ export const googleDriveAuthUrl = (_req: Request, res: Response) => {
 };
 
 export const deleteDriveIntegration = async (req: Request, res: Response) => {
-  const userId = req.user._id.toString();
+  const userId = req.user._id;
   await deleteDriveIntegrationAndFiles(userId);
   return res.ok({ message: "Drive disconnected successfully" });
 };
@@ -29,19 +29,19 @@ export const generateAuthUrl = async (_req: Request, res: Response) => {
 
 export const googleDriveCallback = async (req: Request, res: Response) => {
   const { code } = req.query as { code: string };
-  const userId = req.user._id.toString();
+  const userId = req.user._id;
   await connectGoogleDrive(userId, code);
   return res.redirect(`${config.frontendBaseUrl}/callback`);
 };
 
 export const forceDriveSync = async (req: Request, res: Response) => {
-  const userId = req.user._id.toString();
+  const userId = req.user._id;
   await forceSyncDriveForUser(userId);
   return res.ok({ message: "Resync triggered successfully" });
 };
 
 export const googleDriveStatus = async (req: Request, res: Response) => {
-  const userId = req.user._id.toString();
+  const userId = req.user._id;
   const driveStatus = await getDriveStatus({ userId });
   return res.ok({ message: "Status Fetched Successfully", driveStatus });
 };

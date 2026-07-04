@@ -1,11 +1,10 @@
 import type { Request, Response } from "express";
-import { AppError } from "../../../lib/app-error.js";
-import {
-  initiateUploadSchema,
-  type ListDocumentsParams,
-  type NewFolderParams,
-  type RenameDocumentParams,
-  type UploadDocumentPayload,
+import type {
+  InitiateUploadPayload,
+  ListDocumentsParams,
+  NewFolderParams,
+  RenameDocumentParams,
+  UploadDocumentPayload,
 } from "./documents.schema.js";
 import {
   createNewFolder,
@@ -28,7 +27,7 @@ export const listMyDocuments = async (req: Request, res: Response) => {
 };
 
 export const createFolder = async (req: Request, res: Response) => {
-  const userId = req.user._id.toString();
+  const userId = req.user._id;
   const { name, parentId: sentParentId } = req.body as NewFolderParams;
   const parentId = sentParentId ?? req.user.parentDirectoryId.toString();
   await createNewFolder({ userId, name, parentId });
@@ -36,7 +35,7 @@ export const createFolder = async (req: Request, res: Response) => {
 };
 
 export const renameDocument = async (req: Request, res: Response) => {
-  const userId = req.user._id.toString();
+  const userId = req.user._id;
   const name = (req.body as RenameDocumentParams).name;
   const documentId = req.params.documentId as string;
   await renameExistingDocument({ userId, documentId, name });
@@ -45,17 +44,18 @@ export const renameDocument = async (req: Request, res: Response) => {
 
 export const uploadDocument = async (req: Request, res: Response) => {
   const payload = req.body as UploadDocumentPayload;
-  const userId = req.user._id.toString();
+  const userId = req.user._id;
   const urls = await createUploadUrls(payload, userId);
   return res.ok({ message: "Signed Urls generated Successfully", urls });
 };
 
 export const initiateUpload = async (req: Request, res: Response) => {
-  const userId = req.user._id.toString();
-  const validationResult = await initiateUploadSchema.safeParseAsync(req.headers);
-  if (!validationResult.success) throw AppError.badRequest();
-  const result = await initiateFileUpload({ userId, ...validationResult.data });
-  console.log(result);
+  const data = req.body as InitiateUploadPayload;
+  const result = await initiateFileUpload({
+    ...data,
+    userId: req.user._id,
+    userParentId: req.user.parentDirectoryId.toString(),
+  });
   return res.ok({ message: "Upload Initiated", result });
 };
 
