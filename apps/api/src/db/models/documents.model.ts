@@ -19,9 +19,6 @@ const documentsConfig = {
     type: String,
     required: false,
     default: null,
-    get: function (value: string | null) {
-      return "asda";
-    },
   },
   originViewLink: { type: String, required: false, default: null },
   hash: { type: String, required: false, default: null },
@@ -37,6 +34,7 @@ const documentsConfig = {
     required: false,
     default: null,
   },
+  meta: { type: Map, of: mongoose.Schema.Types.Mixed, required: false, default: {} },
 } as const;
 
 export type DocumentsModelType = InferRawDocType<typeof documentsConfig>;

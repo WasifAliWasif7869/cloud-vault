@@ -16,3 +16,11 @@ export const isGoogleDriveFolder = (mimeType: string) => {
   if (mimeType === "application/vnd.google-apps.folder") return true;
   return false;
 };
+
+export const getOptimalInterval = (durationInSeconds: number): number => {
+  if (durationInSeconds <= 30) return 0.5; // Smooth 0.5s for short clips/TikToks
+  if (durationInSeconds <= 120) return 1; // 1s for short videos (2 mins)
+  if (durationInSeconds <= 600) return 3; // 3s for medium videos (10 mins)
+  if (durationInSeconds <= 1800) return 10; // 10s for long videos (30 mins)
+  return 30; // 30s for movies/hours-long streams
+};

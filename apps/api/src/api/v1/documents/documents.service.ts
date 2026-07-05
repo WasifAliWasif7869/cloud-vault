@@ -232,8 +232,8 @@ export const initiateFileUpload = async (data: InitiateUploadPayload & { userId:
       uploadId,
     };
   } else {
-    const bucketKey = `documents/${userId}/${generateUUID()}`;
-    const result = await storage.generateMultiPartUpload({ bucketKey, hash });
+    const bucketKey = `documents/${userId}/${generateUUID()}.${name.split(".").pop()}`;
+    const result = await storage.generateMultiPartUpload({ bucketKey, hash, mimeType });
     const uploadId = result.UploadId!;
     await UploadingDocuments.insertOne({
       userId,

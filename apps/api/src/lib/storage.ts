@@ -99,10 +99,19 @@ export const generateSignedUrl = async (key: string) => {
   return result;
 };
 
-export const generateMultiPartUpload = async ({ bucketKey, hash }: { bucketKey: string; hash: string }) => {
+export const generateMultiPartUpload = async ({
+  bucketKey,
+  hash,
+  mimeType,
+}: {
+  bucketKey: string;
+  hash: string;
+  mimeType: string | null;
+}) => {
   const multiPartUpload = new CreateMultipartUploadCommand({
     Bucket: config.r2BucketName,
     Key: bucketKey,
+    ContentType: mimeType || undefined,
     // ChecksumType: "FULL_OBJECT",
     // ChecksumAlgorithm: "SHA256",
     Metadata: {
