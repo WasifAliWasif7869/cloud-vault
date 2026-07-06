@@ -90,23 +90,23 @@ const generateThumbnailWorker = new Worker<DocumentsModelType>(
       await Promise.all([
         uploadFileWithStream(thumbnailKey, thumbnailFfmpeg.stdout.pipe(thumbnailSharp), "image/webp"),
         uploadFileWithStream(spriteKey, spriteSheetFfmpeg.stdout.pipe(spriteSharp), "image/webp"),
-        DocumentsModel.updateOne(
-          { _id: document._id },
-          {
-            $set: {
-              thumbnail: thumbnailKey,
-              meta: {
-                spriteUri: spriteKey,
-                columns: COLUMNS,
-                rows,
-                width: FRAME_WIDTH,
-                totalFrames,
-                interval: INTERVAL_SECONDS,
-              },
+      ]);
+      await DocumentsModel.updateOne(
+        { _id: document._id },
+        {
+          $set: {
+            thumbnail: thumbnailKey,
+            meta: {
+              spriteUri: spriteKey,
+              columns: COLUMNS,
+              rows,
+              width: FRAME_WIDTH,
+              totalFrames,
+              interval: INTERVAL_SECONDS,
             },
           },
-        ),
-      ]);
+        },
+      );
       return;
     } else {
       console.info(

@@ -86,7 +86,7 @@ export const generateUploadPartUrl = async (key: string, uploadId: string, partN
   return result;
 };
 
-export const generateSignedUrl = async (key: string) => {
+export const generateSignedUrl = async (key?: string | null) => {
   if (!key) return null;
   const getObject = new GetObjectCommand({
     Bucket: config.r2BucketName,
