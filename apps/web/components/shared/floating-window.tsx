@@ -140,7 +140,7 @@ export const FloatingWindowHeader = ({
   return (
     <div
       className={cn(
-        "flex [background:var(--window-header)] border-b border-white/10 rounded-t-lg flex-nowrap pl-2 items-center",
+        "flex [background:var(--window-header)] border-b border-white/10 rounded-t-lg flex-nowrap pl-2 items-center z-50 shrink-0",
         className,
       )}
       {...props}
@@ -181,13 +181,16 @@ export const FloatingWindowHeader = ({
   );
 };
 
-export const FloatingWindowContent = ({
+const FloatingWindowContent = ({
   className,
   ...props
 }: PropsWithChildren<HTMLAttributes<HTMLDivElement>>) => {
   return (
     <div
-      className={cn("flex min-h-0 flex-1 flex-col bg-transparent", className)}
+      className={cn(
+        "flex min-h-0 flex-1 flex-col bg-transparent grow",
+        className,
+      )}
       {...props}
     />
   );

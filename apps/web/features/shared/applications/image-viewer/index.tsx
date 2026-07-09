@@ -1,0 +1,18 @@
+import React from "react";
+import { DocumentItem } from "../../types/documents";
+import { Image } from "@/components/shared/image";
+// import ImageTools from "./components/image-tools";
+
+export default function ImageViewer({ document }: { document: DocumentItem }) {
+  console.log(document);
+  return (
+    <div className="overflow-hidden">
+      {/* <ImageTools /> */}
+      <Image
+        src={document.fileUri!}
+        alt={document.name}
+        className="object-center object-none w-full h-full static!"
+      />
+    </div>
+  );
+}

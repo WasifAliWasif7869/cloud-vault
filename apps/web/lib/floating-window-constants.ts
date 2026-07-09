@@ -1,5 +1,5 @@
-export const FLOATING_WINDOW_MIN_WIDTH = 300;
-export const FLOATING_WINDOW_MIN_HEIGHT = 250;
+export const FLOATING_WINDOW_MIN_WIDTH = 500;
+export const FLOATING_WINDOW_MIN_HEIGHT = 500;
 
 export type WindowFill =
   | `#${string}`
@@ -12,7 +12,7 @@ export interface WindowColorPair {
   background: WindowFill;
 }
 
-export const WINDOW_COLOR_PRESETS = {
+const WINDOW_COLOR_PRESETS = {
   indigo: {
     header: "linear-gradient(135deg, #2C2A52 0%, #1C1A36 100%)",
     background: "linear-gradient(135deg, #1A1832 0%, #0B0A14 70%)",

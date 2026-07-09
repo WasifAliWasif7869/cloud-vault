@@ -15,10 +15,16 @@ import { useHotkeys } from "@tanstack/react-hotkeys";
 import { useState } from "react";
 import { useGetColumnCount } from "../hooks/use-add-navigation-events";
 import { useDocumentFilters } from "../hooks/use-documents-filters";
+import { useWindowsStore } from "@/stores/use-windows-store";
+import PNG from "@/components/icons/files-cons/png";
+import ImageViewer from "@/features/shared/applications/image-viewer";
+import MKV from "@/components/icons/files-cons/mkv";
+import VideoPlayer from "@/features/shared/applications/video-player";
 
 export default function FilesList({ files }: { files: DocumentItem[] }) {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
+  const openWindow = useWindowsStore((state) => state.openWindow);
   const { setParentId } = useDocumentFilters();
   const { ref, getCount } = useGetColumnCount();
 
@@ -49,9 +55,31 @@ export default function FilesList({ files }: { files: DocumentItem[] }) {
     });
   };
 
-  const handleFolderOpen = (document: DocumentItem) => {
+  const handleOpen = (document: DocumentItem) => {
     if (document.type === "folder") {
       return setParentId(document.documentId);
+    } else if (document.mimeType.startsWith("image/")) {
+      openWindow({
+        id: "image-viewer",
+        data: document,
+        meta: {
+          title: document.name,
+          icon: <PNG className="size-5" />,
+          color: "indigo",
+        },
+        render: <ImageViewer document={document} />,
+      });
+    } else if (document.mimeType.startsWith("video/")) {
+      openWindow({
+        id: "video-player",
+        data: document,
+        meta: {
+          title: document.name,
+          icon: <MKV className="size-5" />,
+          color: "violet",
+        },
+        render: <VideoPlayer document={document} />,
+      });
     }
   };
 
@@ -68,7 +96,7 @@ export default function FilesList({ files }: { files: DocumentItem[] }) {
             console.error("select file first");
             return;
           }
-          handleFolderOpen(files[activeIndex]);
+          handleOpen(files[activeIndex]);
         },
       },
       {
@@ -118,7 +146,7 @@ export default function FilesList({ files }: { files: DocumentItem[] }) {
                     e.stopPropagation();
                     setActiveIndex(index);
                   }}
-                  onDoubleClick={() => handleFolderOpen(document)}
+                  onDoubleClick={() => handleOpen(document)}
                 >
                   <DocumentIcon document={document} />
                   <DocumentName
@@ -138,7 +166,7 @@ export default function FilesList({ files }: { files: DocumentItem[] }) {
                 <ContextMenuItem
                   onClick={() => {
                     if (document.type === "folder") {
-                      handleFolderOpen(document);
+                      handleOpen(document);
                     }
                   }}
                 >

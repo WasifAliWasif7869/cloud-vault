@@ -20,6 +20,14 @@ export interface DocumentItem {
   trashed: boolean;
   type: DocumentType;
   childCount?: number;
+  meta: {
+    columns?: number;
+    interval?: number;
+    rows?: number;
+    spriteUri?: string;
+    totalFrames?: number;
+    width?: number;
+  } & Record<string, string | number | boolean>;
 }
 
 export interface DocumentsListResponse {
