@@ -11,12 +11,14 @@ import { DocumentItem } from "../../types/documents";
 
 export default function VideoPlayer({ document }: { document: DocumentItem }) {
   return (
-    <MediaPlayer title="Sprite Fight" src={document.fileUri!}>
-      <MediaProvider />
-      <DefaultVideoLayout
-        // thumbnails="https://files.vidstack.io/sprite-fight/thumbnails.vtt"
-        icons={defaultLayoutIcons}
-      />
-    </MediaPlayer>
+    <div className="flex grow items-center justify-center">
+      <MediaPlayer title="Sprite Fight" src={document.fileUri!}>
+        <MediaProvider />
+        <DefaultVideoLayout
+          // thumbnails="https://files.vidstack.io/sprite-fight/thumbnails.vtt"
+          icons={defaultLayoutIcons}
+        />
+      </MediaPlayer>
+    </div>
   );
 }
