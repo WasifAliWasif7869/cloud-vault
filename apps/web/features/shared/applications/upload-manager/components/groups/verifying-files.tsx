@@ -1,6 +1,5 @@
 import { useUploadStore } from "@/stores/use-upload-store";
-import { CancelFileButton } from "../cta/cancel-file-button";
-import { UploadGroupHeader } from "../header/upload-group-header";
+import { CancelFileButton, UploadGroupHeader } from "../common";
 import { UploadFile } from "../upload-file";
 
 export function VerifyingFiles() {

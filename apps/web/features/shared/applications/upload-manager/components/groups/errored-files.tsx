@@ -1,6 +1,5 @@
 import { useUploadStore } from "@/stores/use-upload-store";
-import { RemoveFileButton } from "../cta/remove-file-button";
-import { UploadGroupHeader } from "../header/upload-group-header";
+import { RemoveFileButton, UploadGroupHeader } from "../common";
 import { UploadFile } from "../upload-file";
 
 export function ErroredFiles() {

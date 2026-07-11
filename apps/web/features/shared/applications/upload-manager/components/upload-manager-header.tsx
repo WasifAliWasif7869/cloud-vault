@@ -1,12 +1,14 @@
+import { Button } from "@/components/ui/button";
 import { useUploadStore } from "@/stores/use-upload-store";
-import { CloudUpload } from "lucide-react";
-import { ClearCompletedButton } from "./clear-completed-button";
+import { CloudUpload, Trash2 } from "lucide-react";
 
 export function UploadManagerHeader() {
   const files = useUploadStore((s) => s.files);
+  const removeFile = useUploadStore((s) => s.removeFile);
   const verifying = files.filter((f) => f.status === "hashing").length;
   const uploading = files.filter((f) => f.status === "uploading").length;
   const paused = files.filter((f) => f.status === "paused").length;
+  const completed = files.filter((f) => f.status === "completed");
 
   return (
     <div className="flex items-center gap-3 border-b border-white/10 px-3 py-3">
@@ -22,7 +24,16 @@ export function UploadManagerHeader() {
         </p>
       </div>
       <div className="flex items-center gap-1">
-        <ClearCompletedButton />
+        {completed.length > 0 ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => completed.forEach((f) => removeFile(f.id))}
+          >
+            <Trash2 />
+            Clear completed
+          </Button>
+        ) : null}
       </div>
     </div>
   );

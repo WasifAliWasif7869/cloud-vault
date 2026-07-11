@@ -5,8 +5,8 @@ import { ErroredFiles } from "./components/groups/errored-files";
 import { PausedFiles } from "./components/groups/paused-files";
 import { UploadingFiles } from "./components/groups/uploading-files";
 import { VerifyingFiles } from "./components/groups/verifying-files";
-import { UploadManagerHeader } from "./components/header/upload-manager-header";
-import { UploadEmptyState } from "./components/upload-empty-state";
+import { UploadEmptyState } from "./components/common";
+import { UploadManagerHeader } from "./components/upload-manager-header";
 import { restoreUploads } from "./lib/upload-manager";
 
 export default function UploadManager() {

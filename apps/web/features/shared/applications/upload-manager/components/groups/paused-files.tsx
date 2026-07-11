@@ -1,7 +1,8 @@
+import { Button } from "@/components/ui/button";
 import { useUploadStore } from "@/stores/use-upload-store";
-import { CancelFileButton } from "../cta/cancel-file-button";
-import { ResumeFileButton } from "../cta/resume-file-button";
-import { UploadGroupHeader } from "../header/upload-group-header";
+import { Play } from "lucide-react";
+import { resumeUpload } from "../../lib/upload-manager";
+import { CancelFileButton, UploadGroupHeader } from "../common";
 import { UploadFile } from "../upload-file";
 
 export function PausedFiles() {
@@ -15,7 +16,14 @@ export function PausedFiles() {
       <UploadGroupHeader>Paused ({paused.length})</UploadGroupHeader>
       {paused.map((file) => (
         <UploadFile key={file.id} file={file}>
-          <ResumeFileButton id={file.id} />
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Resume"
+            onClick={() => resumeUpload(file.id)}
+          >
+            <Play />
+          </Button>
           <CancelFileButton id={file.id} />
         </UploadFile>
       ))}

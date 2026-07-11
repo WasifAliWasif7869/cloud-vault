@@ -1,8 +1,8 @@
 import { formatBytes } from "@/lib/utils";
 import type { ReactNode } from "react";
 import type { StatusEnum, StoreFile } from "../types";
+import { UploadStatusIcon } from "./common";
 import { UploadProgress } from "./upload-progress";
-import { UploadStatusIcon } from "./upload-status-icon";
 
 const STATUS_LABEL: Record<
   Exclude<StatusEnum, "hashing" | "uploading">,
