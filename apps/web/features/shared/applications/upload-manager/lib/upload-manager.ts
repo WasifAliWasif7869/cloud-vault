@@ -1,143 +1,284 @@
-import { useUploadStore } from "@/stores/use-upload-store";
-import { Handler, HashWorkerReturnMessage } from "../types";
-import { initiateFileUpload, stitchFile, uploadChunk } from "./apis";
-import { getFileChunks } from "./utilitiy-functions";
 import { UPLOAD_CHUNK_SIZE } from "@/lib/constants";
+import { useUploadStore } from "@/stores/use-upload-store";
+import { isCancel } from "axios";
+import pLimit from "p-limit";
+import { HashWorkerReturnMessage } from "../types";
+import { initiateFileUpload, stitchFile, uploadChunk } from "./apis";
+import {
+  deleteUploadJobFromDB,
+  getAllUploadJobsFromDB,
+  getUploadJobFromDB,
+  saveUploadJobInDB,
+  updateUploadJobInDB,
+} from "./db";
+import { getFileChunks } from "./utility-functions";
 
-const MAX_HASHING_ONCE = 3;
-const activeWorkers = new Map<string, Worker>();
-const pendingHashQueue: {
-  id: string;
-  handler: FileSystemFileHandle;
-  parentId?: string;
-}[] = [];
+const hashLimit = pLimit(3);
+const uploadLimit = pLimit(2);
+const CHUNKS_PER_FILE = 2;
 
-const MAX_UPLOADING_ONCE = 2;
-const activeUploading = new Map<string, AbortController>();
-const pendingUploadQueue: {
-  hash: string;
-  handler: FileSystemFileHandle;
-  parentId?: string;
-}[] = [];
+const activeControllers = new Map<string, AbortController>();
+const sessionJobs = new Map<
+  string,
+  { handler: FileSystemFileHandle; parentId?: string }
+>();
 
-const MAX_CHUNK_UPLOAD_ONCE = 2;
-const activeChunksUploadQueue: Promise<void>[] = [];
+const isAbortError = (error: unknown) =>
+  isCancel(error) ||
+  (error instanceof DOMException && error.name === "AbortError");
+
+const ensureReadPermission = async (handler: FileSystemFileHandle) => {
+  if ((await handler.queryPermission()) === "granted") return true;
+  return (await handler.requestPermission()) === "granted";
+};
 
 export const initUpload = async (parentId: string) => {
   const handlers = await window.showOpenFilePicker({ multiple: true });
-  handlers.forEach((handler) => addFile({ handler, parentId }));
-};
-const addFile = ({ handler, parentId }: Handler & { parentId?: string }) => {
-  const id = crypto.randomUUID();
-  pendingHashQueue.push({ handler, id, parentId });
-  useUploadStore
-    .getState()
-    .addFile({ id, handler, status: "hashing", progress: 0, speed: 0 });
-  startHashing();
-};
 
-const startHashing = async () => {
-  if (activeWorkers.size === MAX_HASHING_ONCE || pendingHashQueue.length <= 0)
-    return;
-  const { handler, id, parentId } = pendingHashQueue.shift()!;
-  const worker = new Worker(
-    new URL(`@/workers/hash.worker.ts`, import.meta.url),
-  );
-  worker.postMessage({ handler });
-  worker.onmessage = (e: MessageEvent<HashWorkerReturnMessage>) => {
-    const { hash, progress } = e.data;
-    if (hash) {
-      worker.terminate();
-      useUploadStore
-        .getState()
-        .updateFile({ id, progress, hash, status: "ready-to-upload" });
-      pendingUploadQueue.push({ hash, handler, parentId });
-      // addFileInDB({ handler, hash, status: "ready-to-upload" });
-      startUploading();
-      return;
-    }
-    useUploadStore.getState().updateFile({ id, progress, hash });
-  };
-  worker.onerror = (e) => {
-    console.error(e);
-  };
-};
+  handlers.forEach((handler) => {
+    const id = crypto.randomUUID();
+    sessionJobs.set(id, { handler, parentId });
+    useUploadStore
+      .getState()
+      .addFile({ id, handler, status: "hashing", progress: 0, speed: 0 });
 
-const startUploading = async () => {
-  if (
-    activeUploading.size === MAX_UPLOADING_ONCE ||
-    pendingUploadQueue.length <= 0
-  )
-    return;
-  const { handler, hash, parentId } = pendingUploadQueue.shift()!;
-  const file = await handler.getFile();
-  const result = await initiateFileUpload({
-    hash,
-    file,
-    parentId,
+    startProcessing(id, handler, parentId);
   });
-  const totalChunks = Math.ceil(file.size / UPLOAD_CHUNK_SIZE);
-  const status = result.status;
-  if (status === "new") {
-    const signedUrls = result.signedUrls;
-    const parts = signedUrls.map((_, i) => i + 1);
-    const chunks = getFileChunks({ file, missingChunks: parts });
-    for (const { blob, index } of chunks) {
-      const url = signedUrls[index];
-      if (activeChunksUploadQueue.length >= MAX_CHUNK_UPLOAD_ONCE) {
-        await Promise.race(activeChunksUploadQueue);
-      }
-      const uploadChunkFn = async () => {
-        try {
-          await uploadChunk({ url, blob });
-        } catch (error) {
-          console.log({ error });
-        }
-      };
-      const uploadPromise = uploadChunkFn().finally(() => {
-        const index = activeChunksUploadQueue.indexOf(uploadPromise);
-        activeChunksUploadQueue.splice(index, 1);
-      });
-      activeChunksUploadQueue.push(uploadPromise);
-    }
-    await Promise.all(activeChunksUploadQueue);
-  } else if (status === "progress") {
-    const signedUrls = result.signedUrls;
-    const uploadedPartsSet = new Set(
-      result.uploadedParts.map((p) => p.partNumber),
+};
+
+export const restoreUploads = async () => {
+  const jobs = await getAllUploadJobsFromDB();
+  const { files, restoreFile } = useUploadStore.getState();
+
+  jobs.forEach((job) => {
+    if (files.some((f) => f.id === job.id)) return;
+    restoreFile({
+      id: job.id,
+      name: job.name,
+      size: job.size,
+      mimeType: job.mimeType,
+      status: "paused",
+      progress: job.progress,
+      speed: 0,
+      hash: job.hash,
+    });
+  });
+};
+
+const startProcessing = (
+  id: string,
+  handler: FileSystemFileHandle,
+  parentId?: string,
+  existingHash?: string,
+) => {
+  const controller = new AbortController();
+  activeControllers.set(id, controller);
+
+  if (existingHash) {
+    uploadLimit(() =>
+      processUpload(id, handler, existingHash, parentId, controller.signal),
+    );
+    return;
+  }
+
+  hashLimit(() => processHash(id, handler, parentId, controller.signal));
+};
+
+const processHash = (
+  id: string,
+  handler: FileSystemFileHandle,
+  parentId: string | undefined,
+  signal: AbortSignal,
+): Promise<void> => {
+  return new Promise((resolve) => {
+    if (signal.aborted) return resolve();
+
+    const worker = new Worker(
+      new URL(`@/workers/hash.worker.ts`, import.meta.url),
     );
 
-    const parts = new Set(Array.from({ length: totalChunks }, (_, i) => i + 1));
-    const missingParts = Array.from(parts.difference(uploadedPartsSet));
+    signal.addEventListener("abort", () => {
+      worker.terminate();
+      resolve();
+    });
 
-    const chunks = getFileChunks({ file, missingChunks: missingParts });
-    for (const { blob, index } of chunks) {
-      const url = signedUrls[index];
-      if (activeChunksUploadQueue.length >= MAX_CHUNK_UPLOAD_ONCE) {
-        await Promise.race(activeChunksUploadQueue);
+    worker.postMessage({ handler });
+
+    worker.onmessage = (e: MessageEvent<HashWorkerReturnMessage>) => {
+      const { hash, progress } = e.data;
+
+      if (hash) {
+        worker.terminate();
+        const file = useUploadStore.getState().files.find((f) => f.id === id);
+        useUploadStore
+          .getState()
+          .updateFile({ id, progress, hash, status: "uploading" });
+
+        saveUploadJobInDB({
+          id,
+          handler,
+          hash,
+          parentId,
+          status: "uploading",
+          progress: 0,
+          name: file?.name ?? "",
+          size: file?.size ?? 0,
+          mimeType: file?.mimeType ?? "",
+        });
+
+        uploadLimit(() => processUpload(id, handler, hash, parentId, signal));
+        resolve();
+      } else {
+        useUploadStore.getState().updateFile({ id, progress, hash });
       }
-      const uploadChunkFn = async () => {
-        try {
-          await uploadChunk({ url, blob });
-        } catch (error) {
-          console.log({ error });
-        }
+    };
+
+    worker.onerror = (e) => {
+      console.error(e);
+      worker.terminate();
+      useUploadStore.getState().updateFile({ id, status: "error" });
+      resolve();
+    };
+  });
+};
+
+const processUpload = async (
+  id: string,
+  handler: FileSystemFileHandle,
+  hash: string,
+  parentId: string | undefined,
+  signal: AbortSignal,
+) => {
+  if (signal.aborted) return;
+  useUploadStore.getState().updateFile({ id, status: "uploading" });
+
+  try {
+    const file = await handler.getFile();
+    const result = await initiateFileUpload({ hash, file, parentId, signal });
+    const totalChunks = Math.ceil(file.size / UPLOAD_CHUNK_SIZE);
+    const status = result.status;
+
+    if (status === "new" || status === "progress") {
+      let missingParts: number[] = [];
+
+      if (status === "new") {
+        missingParts = result.signedUrls.map((_, i) => i + 1);
+      } else if (status === "progress") {
+        const uploadedPartsSet = new Set(
+          result.uploadedParts.map((p) => Number(p.partNumber)),
+        );
+        const parts = new Set(
+          Array.from({ length: totalChunks }, (_, i) => i + 1),
+        );
+        missingParts = Array.from(parts.difference(uploadedPartsSet));
+      }
+
+      const chunks = getFileChunks({ file, missingChunks: missingParts });
+      const chunkLimit = pLimit(CHUNKS_PER_FILE);
+
+      const alreadyUploadedBytes =
+        (totalChunks - missingParts.length) * UPLOAD_CHUNK_SIZE;
+      const chunkLoadedBytes = new Map<number, number>();
+      let lastBytes = alreadyUploadedBytes;
+      let lastTime = performance.now();
+
+      const reportProgress = () => {
+        const loaded =
+          alreadyUploadedBytes +
+          chunkLoadedBytes.values().reduce((sum, bytes) => sum + bytes, 0);
+        const now = performance.now();
+        const elapsedMs = now - lastTime;
+        if (elapsedMs < 500) return;
+
+        const speed = ((loaded - lastBytes) / elapsedMs) * 1000;
+        lastBytes = loaded;
+        lastTime = now;
+        useUploadStore.getState().updateFile({
+          id,
+          progress: Math.min(100, (loaded / file.size) * 100),
+          speed,
+        });
       };
-      const uploadPromise = uploadChunkFn().finally(() => {
-        const index = activeChunksUploadQueue.indexOf(uploadPromise);
-        activeChunksUploadQueue.splice(index, 1);
+
+      const uploadPromises = chunks.map(({ blob, index }) => {
+        const url = result.signedUrls[index];
+
+        return chunkLimit(async () => {
+          if (signal.aborted) return;
+          try {
+            await uploadChunk({
+              url,
+              blob,
+              signal,
+              onUploadProgress: (event) => {
+                chunkLoadedBytes.set(index, event.loaded);
+                reportProgress();
+              },
+            });
+          } catch (error) {
+            if (isAbortError(error)) return;
+            throw error;
+          }
+        });
       });
-      activeChunksUploadQueue.push(uploadPromise);
+
+      await Promise.all(uploadPromises);
     }
-    await Promise.all(activeChunksUploadQueue);
-    console.log("please process existing file");
-  } else if (status === "exist") {
-    console.log("file already exists and upload!");
-  } else {
-    console.log("file is uploaded complete it please");
+
+    if (!signal.aborted) {
+      if (status !== "exist") {
+        await stitchFile({ uploadId: result.uploadId });
+      }
+      useUploadStore
+        .getState()
+        .updateFile({ id, status: "completed", progress: 100, speed: 0 });
+      activeControllers.delete(id);
+      deleteUploadJobFromDB(id);
+    }
+  } catch (error) {
+    if (isAbortError(error)) return;
+    console.error(error);
+    useUploadStore.getState().updateFile({ id, status: "error", speed: 0 });
+    updateUploadJobInDB(id, { status: "error" });
   }
-  if (!(status === "exist")) {
-    await stitchFile({ uploadId: result.uploadId });
-  }
-  console.log("file upload complete");
+};
+
+export const pauseUpload = (id: string) => {
+  const controller = activeControllers.get(id);
+  if (!controller) return;
+
+  controller.abort();
+  activeControllers.delete(id);
+  useUploadStore.getState().updateFile({ id, status: "paused", speed: 0 });
+
+  const file = useUploadStore.getState().files.find((f) => f.id === id);
+  updateUploadJobInDB(id, { status: "paused", progress: file?.progress ?? 0 });
+};
+
+export const resumeUpload = async (id: string) => {
+  const fileState = useUploadStore.getState().files.find((f) => f.id === id);
+  if (!fileState || fileState.status !== "paused") return;
+
+  const job = await getUploadJobFromDB(id);
+  const handler = job?.handler ?? sessionJobs.get(id)?.handler;
+  const parentId = job?.parentId ?? sessionJobs.get(id)?.parentId;
+  if (!handler || !(await ensureReadPermission(handler))) return;
+
+  sessionJobs.set(id, { handler, parentId });
+  useUploadStore.getState().updateFile({
+    id,
+    status: job?.hash ? "uploading" : "hashing",
+    progress: job?.progress ?? 0,
+    hash: job?.hash,
+  });
+
+  startProcessing(id, handler, parentId, job?.hash);
+};
+
+export const cancelUpload = (id: string) => {
+  activeControllers.get(id)?.abort();
+  activeControllers.delete(id);
+  sessionJobs.delete(id);
+  useUploadStore.getState().removeFile(id);
+  deleteUploadJobFromDB(id);
 };

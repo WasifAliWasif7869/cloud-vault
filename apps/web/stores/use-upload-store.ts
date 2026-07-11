@@ -1,7 +1,7 @@
 import { UploadStore } from "@/features/shared/applications/upload-manager/types";
 import { create } from "zustand";
 
-export const useUploadStore = create<UploadStore>((set, get) => {
+export const useUploadStore = create<UploadStore>((set) => {
   return {
     files: [],
     addFile: async ({ id, handler, status, progress, speed }) => {
@@ -24,6 +24,14 @@ export const useUploadStore = create<UploadStore>((set, get) => {
         return {
           files: prev.files.map((f) => (f.id === id ? { ...f, ...rest } : f)),
         };
+      }),
+    removeFile: (id) =>
+      set((prev) => {
+        return { files: prev.files.filter((f) => f.id !== id) };
+      }),
+    restoreFile: (file) =>
+      set((prev) => {
+        return { files: [...prev.files, file] };
       }),
   };
 });

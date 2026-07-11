@@ -1,10 +1,11 @@
 type StatusEnum =
   | "hashing"
-  | "ready-to-upload"
   | "uploading"
-  | "uploading-cancelled"
-  | "hashing-failed"
-  | "uploading-failed";
+  | "paused"
+  | "cancelled"
+  | "failed"
+  | "error"
+  | "completed";
 
 export interface AddFileParams {
   handler: FileSystemFileHandle;
@@ -28,6 +29,20 @@ export interface UploadStore {
   files: StoreFile[];
   addFile: (args: FileOperationProps) => Promise<void>;
   updateFile: (args: Partial<Omit<FileOperationProps, "handler">>) => void;
+  removeFile: (id: string) => void;
+  restoreFile: (file: StoreFile) => void;
+}
+
+export interface UploadJobRecord {
+  id: string;
+  handler: FileSystemFileHandle;
+  hash: string;
+  parentId?: string;
+  status: StatusEnum;
+  progress: number;
+  name: string;
+  size: number;
+  mimeType: string;
 }
 
 export interface StoreFile {
@@ -50,6 +65,7 @@ export interface UploadFileApiParams {
   hash: string;
   file: File;
   parentId?: string;
+  signal: AbortSignal;
 }
 
 interface UploadFileApiNewFile {
