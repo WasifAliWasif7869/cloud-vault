@@ -6,7 +6,7 @@ import { Image } from "@/components/shared/image";
 export default function ImageViewer({ document }: { document: DocumentItem }) {
   console.log(document);
   return (
-    <div className="overflow-hidden">
+    <div className="grow flex items-center justify-center">
       {/* <ImageTools /> */}
       <Image
         src={document.fileUri!}

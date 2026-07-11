@@ -27,10 +27,7 @@ export const initUpload = async (parentId: string) => {
   const handlers = await window.showOpenFilePicker({ multiple: true });
   handlers.forEach((handler) => addFile({ handler, parentId }));
 };
-export const addFile = ({
-  handler,
-  parentId,
-}: Handler & { parentId?: string }) => {
+const addFile = ({ handler, parentId }: Handler & { parentId?: string }) => {
   const id = crypto.randomUUID();
   pendingHashQueue.push({ handler, id, parentId });
   useUploadStore
@@ -39,7 +36,7 @@ export const addFile = ({
   startHashing();
 };
 
-export const startHashing = async () => {
+const startHashing = async () => {
   if (activeWorkers.size === MAX_HASHING_ONCE || pendingHashQueue.length <= 0)
     return;
   const { handler, id, parentId } = pendingHashQueue.shift()!;
@@ -66,7 +63,7 @@ export const startHashing = async () => {
   };
 };
 
-export const startUploading = async () => {
+const startUploading = async () => {
   if (
     activeUploading.size === MAX_UPLOADING_ONCE ||
     pendingUploadQueue.length <= 0
