@@ -1,8 +1,13 @@
 import { formatBytes } from "@/lib/utils";
 import type { ReactNode } from "react";
-import type { StatusEnum, StoreFile } from "../types";
+import type { StatusEnum, StoreFile, TagEnum } from "../types";
 import { UploadStatusIcon } from "./common";
 import { UploadProgress } from "./upload-progress";
+
+const TAG_LABEL: Record<TagEnum, string> = {
+  "already-exists": "(Already Exist)",
+  waiting: "(Waiting)",
+};
 
 const STATUS_LABEL: Record<
   Exclude<StatusEnum, "hashing" | "uploading">,
@@ -37,9 +42,9 @@ export function UploadFile({
             <p className="truncate text-sm font-medium text-foreground-strong">
               {file.name}
             </p>
-            {file.alreadyExists ? (
+            {file.tag ? (
               <span className="shrink-0 text-xs text-muted-foreground">
-                (Already Exist)
+                {TAG_LABEL[file.tag] ?? file.tag}
               </span>
             ) : null}
           </div>

@@ -110,9 +110,13 @@ const processHash = (
       if (hash) {
         worker.terminate();
         const file = useUploadStore.getState().files.find((f) => f.id === id);
-        useUploadStore
-          .getState()
-          .updateFile({ id, progress: 0, hash, status: "uploading" });
+        useUploadStore.getState().updateFile({
+          id,
+          progress: 0,
+          hash,
+          status: "uploading",
+          tag: "waiting",
+        });
 
         saveUploadJobInDB({
           id,
@@ -150,7 +154,9 @@ const processUpload = async (
   signal: AbortSignal,
 ) => {
   if (signal.aborted) return;
-  useUploadStore.getState().updateFile({ id, status: "uploading" });
+  useUploadStore
+    .getState()
+    .updateFile({ id, status: "uploading", tag: undefined });
 
   try {
     const file = await handler.getFile();
@@ -234,7 +240,7 @@ const processUpload = async (
         status: "completed",
         progress: 100,
         speed: 0,
-        alreadyExists: status === "exist",
+        tag: status === "exist" ? "already-exists" : undefined,
       });
       activeControllers.delete(id);
       deleteUploadJobFromDB(id);
@@ -253,7 +259,9 @@ export const pauseUpload = (id: string) => {
 
   controller.abort();
   activeControllers.delete(id);
-  useUploadStore.getState().updateFile({ id, status: "paused", speed: 0 });
+  useUploadStore
+    .getState()
+    .updateFile({ id, status: "paused", speed: 0, tag: undefined });
 
   const file = useUploadStore.getState().files.find((f) => f.id === id);
   updateUploadJobInDB(id, { status: "paused", progress: file?.progress ?? 0 });
@@ -274,6 +282,7 @@ export const resumeUpload = async (id: string) => {
     status: job?.hash ? "uploading" : "hashing",
     progress: job?.progress ?? 0,
     hash: job?.hash,
+    tag: job?.hash ? "waiting" : undefined,
   });
 
   startProcessing(id, handler, parentId, job?.hash);

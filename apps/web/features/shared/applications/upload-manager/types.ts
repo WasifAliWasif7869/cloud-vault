@@ -1,3 +1,5 @@
+export type TagEnum = "already-exists" | "waiting";
+
 export type StatusEnum =
   | "hashing"
   | "uploading"
@@ -14,7 +16,7 @@ interface FileOperationProps {
   progress: number;
   speed: number;
   hash?: string;
-  alreadyExists?: boolean;
+  tag?: TagEnum;
 }
 export interface UploadStore {
   files: StoreFile[];
@@ -45,7 +47,7 @@ export interface StoreFile {
   speed: number;
   progress: number;
   hash?: string;
-  alreadyExists?: boolean;
+  tag?: TagEnum;
 }
 
 export interface HashWorkerReturnMessage {
