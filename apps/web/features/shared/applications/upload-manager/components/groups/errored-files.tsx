@@ -5,7 +5,9 @@ import { UploadFile } from "../upload-file";
 
 export function ErroredFiles() {
   const files = useUploadStore((s) => s.files);
-  const errored = files.filter((f) => f.status === "error");
+  const errored = files.filter(
+    (f) => f.status === "error" || f.status === "failed",
+  );
 
   if (errored.length === 0) return null;
 
@@ -13,8 +15,8 @@ export function ErroredFiles() {
     <section>
       <UploadGroupHeader>Failed ({errored.length})</UploadGroupHeader>
       {errored.map((file) => (
-        <UploadFile key={file.jobId} file={file}>
-          <RemoveFileButton jobId={file.jobId} />
+        <UploadFile key={file.id} file={file}>
+          <RemoveFileButton id={file.id} />
         </UploadFile>
       ))}
     </section>

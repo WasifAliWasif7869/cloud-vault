@@ -1,16 +1,17 @@
 import { formatBytes } from "@/lib/utils";
-import type { FileStatus, SelectedFile } from "@/stores/use-file-store";
 import type { ReactNode } from "react";
+import type { StatusEnum, StoreFile } from "../types";
 import { UploadProgress } from "./upload-progress";
 import { UploadStatusIcon } from "./upload-status-icon";
 
-// Footer text per status; active states fall back to the live percentage.
 const STATUS_LABEL: Record<
-  Exclude<FileStatus, "hashing" | "uploading">,
+  Exclude<StatusEnum, "hashing" | "uploading">,
   string
 > = {
-  complete: "Complete",
+  paused: "Paused",
+  completed: "Complete",
   cancelled: "Cancelled",
+  failed: "Failed",
   error: "Failed",
 };
 
@@ -18,12 +19,12 @@ export function UploadFile({
   file,
   children,
 }: {
-  file: SelectedFile;
+  file: StoreFile;
   children?: ReactNode;
 }) {
-  const progress = file.status === "complete" ? 100 : (file.progress ?? 0);
-  const total = file.file.size;
-  const loaded = Math.round((progress / 100) * total);
+  const isActive = file.status === "hashing" || file.status === "uploading";
+  const progress = file.status === "completed" ? 100 : (file.progress ?? 0);
+  const loaded = Math.round((progress / 100) * file.size);
 
   return (
     <div className="border-b border-white/4 px-3 py-2.5 last:border-b-0">
@@ -32,14 +33,20 @@ export function UploadFile({
           <UploadStatusIcon status={file.status} />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium text-foreground-strong">
-            {file.file.name}
-          </p>
+          <div className="flex items-center gap-1.5">
+            <p className="truncate text-sm font-medium text-foreground-strong">
+              {file.name}
+            </p>
+            {file.alreadyExists ? (
+              <span className="shrink-0 text-xs text-muted-foreground">
+                (Already Exist)
+              </span>
+            ) : null}
+          </div>
           <p className="text-xs text-muted-foreground">
-            {formatBytes(loaded)} / {formatBytes(total)}
+            {formatBytes(loaded)} / {formatBytes(file.size)}
           </p>
         </div>
-        {/* CTA slot — composed by the parent group */}
         <div className="flex items-center">{children}</div>
       </div>
 
@@ -50,13 +57,13 @@ export function UploadFile({
       <div className="mt-1 flex items-center justify-between text-xs">
         <span
           data-status={file.status}
-          className="font-medium data-[status=hashing]:text-info data-[status=uploading]:text-primary data-[status=complete]:text-success data-[status=cancelled]:text-muted-foreground data-[status=error]:text-destructive"
+          className="font-medium data-[status=hashing]:text-info data-[status=uploading]:text-primary data-[status=paused]:text-muted-foreground data-[status=completed]:text-success data-[status=cancelled]:text-muted-foreground data-[status=failed]:text-destructive data-[status=error]:text-destructive"
         >
           {file.status === "hashing" || file.status === "uploading"
             ? `${Math.round(progress)}%`
             : STATUS_LABEL[file.status]}
         </span>
-        {file.status === "hashing" && file.speed ? (
+        {isActive && file.speed ? (
           <span className="text-muted-foreground">
             {formatBytes(file.speed)}/s
           </span>

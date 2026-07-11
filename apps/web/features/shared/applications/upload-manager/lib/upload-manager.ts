@@ -112,7 +112,7 @@ const processHash = (
         const file = useUploadStore.getState().files.find((f) => f.id === id);
         useUploadStore
           .getState()
-          .updateFile({ id, progress, hash, status: "uploading" });
+          .updateFile({ id, progress: 0, hash, status: "uploading" });
 
         saveUploadJobInDB({
           id,
@@ -229,9 +229,13 @@ const processUpload = async (
       if (status !== "exist") {
         await stitchFile({ uploadId: result.uploadId });
       }
-      useUploadStore
-        .getState()
-        .updateFile({ id, status: "completed", progress: 100, speed: 0 });
+      useUploadStore.getState().updateFile({
+        id,
+        status: "completed",
+        progress: 100,
+        speed: 0,
+        alreadyExists: status === "exist",
+      });
       activeControllers.delete(id);
       deleteUploadJobFromDB(id);
     }

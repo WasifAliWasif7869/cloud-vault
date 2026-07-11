@@ -1,4 +1,4 @@
-type StatusEnum =
+export type StatusEnum =
   | "hashing"
   | "uploading"
   | "paused"
@@ -7,16 +7,6 @@ type StatusEnum =
   | "error"
   | "completed";
 
-export interface AddFileParams {
-  handler: FileSystemFileHandle;
-  status: StatusEnum;
-  hash?: string;
-}
-
-export interface Handler {
-  handler: FileSystemFileHandle;
-}
-
 interface FileOperationProps {
   id: string;
   handler: FileSystemFileHandle;
@@ -24,6 +14,7 @@ interface FileOperationProps {
   progress: number;
   speed: number;
   hash?: string;
+  alreadyExists?: boolean;
 }
 export interface UploadStore {
   files: StoreFile[];
@@ -54,6 +45,7 @@ export interface StoreFile {
   speed: number;
   progress: number;
   hash?: string;
+  alreadyExists?: boolean;
 }
 
 export interface HashWorkerReturnMessage {

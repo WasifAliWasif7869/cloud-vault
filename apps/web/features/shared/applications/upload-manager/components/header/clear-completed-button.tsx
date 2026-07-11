@@ -4,13 +4,17 @@ import { Trash2 } from "lucide-react";
 
 export function ClearCompletedButton() {
   const files = useUploadStore((s) => s.files);
-  const clearCompleted = useUploadStore((s) => s.clearCompleted);
-  const hasCompleted = files.some((f) => f.status === "complete");
+  const removeFile = useUploadStore((s) => s.removeFile);
+  const completed = files.filter((f) => f.status === "completed");
 
-  if (!hasCompleted) return null;
+  if (completed.length === 0) return null;
 
   return (
-    <Button variant="ghost" size="sm" onClick={clearCompleted}>
+    <Button
+      variant="ghost"
+      size="sm"
+      onClick={() => completed.forEach((f) => removeFile(f.id))}
+    >
       <Trash2 />
       Clear completed
     </Button>

@@ -1,17 +1,18 @@
 import { cn } from "@/lib/utils";
-import type { FileStatus } from "@/stores/use-file-store";
 import { cva, type VariantProps } from "class-variance-authority";
+import type { StatusEnum } from "../types";
 
-// Bar color per status — uses the shared semantic theme tokens.
 const progressBarVariants = cva("h-full rounded-full transition-[width]", {
   variants: {
     variant: {
       hashing: "bg-info",
       uploading: "bg-primary",
-      complete: "bg-success",
+      paused: "bg-muted-foreground",
+      completed: "bg-success",
       cancelled: "bg-muted-foreground",
+      failed: "bg-destructive",
       error: "bg-destructive",
-    } satisfies Record<FileStatus, string>,
+    } satisfies Record<StatusEnum, string>,
   },
   defaultVariants: { variant: "hashing" },
 });

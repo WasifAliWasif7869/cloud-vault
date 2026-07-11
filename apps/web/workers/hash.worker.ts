@@ -1,4 +1,3 @@
-import { Handler } from "@/features/shared/applications/upload-manager/types";
 import { UPLOAD_CHUNK_SIZE as CHUNK_SIZE } from "@/lib/constants";
 import { createSHA256 } from "hash-wasm";
 
@@ -18,7 +17,9 @@ export type HashWorkerResponse =
   | HashWorkerResponseSuccess
   | HashWorkerResponseError;
 
-self.onmessage = async function (event: MessageEvent<Handler>) {
+self.onmessage = async function (
+  event: MessageEvent<{ handler: FileSystemFileHandle }>,
+) {
   const handler = event.data.handler;
 
   try {

@@ -5,7 +5,7 @@ import { UploadFile } from "../upload-file";
 
 export function CompletedFiles() {
   const files = useUploadStore((s) => s.files);
-  const completed = files.filter((f) => f.status === "complete");
+  const completed = files.filter((f) => f.status === "completed");
 
   if (completed.length === 0) return null;
 
@@ -13,8 +13,8 @@ export function CompletedFiles() {
     <section>
       <UploadGroupHeader>Completed ({completed.length})</UploadGroupHeader>
       {completed.map((file) => (
-        <UploadFile key={file.jobId} file={file}>
-          <RemoveFileButton jobId={file.jobId} />
+        <UploadFile key={file.id} file={file}>
+          <RemoveFileButton id={file.id} />
         </UploadFile>
       ))}
     </section>
