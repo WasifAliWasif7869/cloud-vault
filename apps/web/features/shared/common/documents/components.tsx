@@ -105,6 +105,10 @@ export const DocumentIcon = ({ document }: { document: DocumentItem }) => {
   const mapKey =
     customExtensions[document.mimeType] ?? mime.extension(document.mimeType);
   const IconFile = iconMap[mapKey] || Empty;
+
+  if (!document.thumbnail) {
+    return <IconFile className="size-15" />;
+  }
   return (
     <Image
       src={document.thumbnail || ""}
@@ -113,8 +117,6 @@ export const DocumentIcon = ({ document }: { document: DocumentItem }) => {
       height={60}
       unoptimized={document.integrationId === "GoogleDrive"}
       className="size-15 object-cover rounded-md"
-    >
-      <IconFile className="size-15" />
-    </Image>
+    />
   );
 };

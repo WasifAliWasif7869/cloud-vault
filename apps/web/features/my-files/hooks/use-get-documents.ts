@@ -8,7 +8,7 @@ export const useGetDocuments = () => {
   return useQuery({
     queryKey: ["documents-list", filters],
     queryFn: () => {
-      return get<DocumentsListResponse>(`/documents`, {
+      return get<DocumentsListResponse>(`/documents/list`, {
         params: {
           source: filters.source,
           search: filters.search,

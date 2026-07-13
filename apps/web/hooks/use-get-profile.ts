@@ -18,6 +18,7 @@ export interface User {
   provider: string | null;
   providerUserId: string | null;
   profileImage: string | null;
+  parentDirectoryId: string;
   subscription: Subscription;
   createdAt: string;
   updatedAt: string;
