@@ -158,26 +158,30 @@ export const createNewFolder = async ({
   userId,
   name,
   parentId,
+  source,
   userParentId,
 }: { userId: string; userParentId: string } & NewFolderParams) => {
-  const driveDoc = await GoogleDriveModel.findOne({ userId }).lean();
-  const driveRootFolderId = driveDoc?.details?.driveRootFolderId ?? null;
-
-  const isLocalRoot = parentId === userParentId;
-  const isDriveRoot = !!driveRootFolderId && parentId === driveRootFolderId;
-
-  let parentFolder: DocumentsModelType | null = null;
-  if (!isLocalRoot && !isDriveRoot) {
-    parentFolder = await DocumentsModel.findOne({ userId, documentId: parentId, type: "folder" }).lean();
-    if (!parentFolder) {
-      throw AppError.badRequest("Invalid parentId");
+  if (source === "drive") {
+    const driveDoc = await GoogleDriveModel.findOne({ userId }).lean();
+    const driveRootFolderId = driveDoc?.details?.driveRootFolderId ?? null;
+    if (!driveRootFolderId) {
+      throw AppError.badRequest("Google Drive is not connected");
     }
-  }
 
-  const isDriveParent = isDriveRoot || parentFolder?.integrationId === "GoogleDrive";
+    const targetParentId = parentId || driveRootFolderId;
+    if (targetParentId !== driveRootFolderId) {
+      const parentFolder = await DocumentsModel.findOne({
+        userId,
+        documentId: targetParentId,
+        type: "folder",
+        integrationId: "GoogleDrive",
+      }).lean();
+      if (!parentFolder) {
+        throw AppError.badRequest("Invalid parentId");
+      }
+    }
 
-  if (isDriveParent) {
-    const driveFile = await createDriveFolder({ userId, name, parentId });
+    const driveFile = await createDriveFolder({ userId, name, parentId: targetParentId });
     if (!driveFile.id) throw AppError.internal("Failed to create folder in Google Drive");
     return await DocumentsModel.insertOne({
       name: driveFile.name ?? name,
@@ -185,10 +189,23 @@ export const createNewFolder = async ({
       integrationId: "GoogleDrive",
       type: "folder",
       documentId: driveFile.id,
-      parentId,
+      parentId: targetParentId,
       mimeType: driveFile.mimeType ?? DRIVE_FOLDER_MIME_TYPE,
       originViewLink: driveFile.webViewLink ?? null,
     });
+  }
+
+  const targetParentId = parentId || userParentId;
+  if (targetParentId !== userParentId) {
+    const parentFolder = await DocumentsModel.findOne({
+      userId,
+      documentId: targetParentId,
+      type: "folder",
+      integrationId: "uploaded",
+    }).lean();
+    if (!parentFolder) {
+      throw AppError.badRequest("Invalid parentId");
+    }
   }
 
   const documentId = new mongoose.Types.ObjectId();
@@ -198,7 +215,7 @@ export const createNewFolder = async ({
     integrationId: "uploaded",
     type: "folder",
     documentId: documentId.toString(),
-    parentId,
+    parentId: targetParentId,
   });
 };
 

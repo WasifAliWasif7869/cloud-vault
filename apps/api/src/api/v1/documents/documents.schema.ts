@@ -22,7 +22,8 @@ export type ListDocumentsParams = z.infer<typeof listDocumentsParamsSchema>;
 
 export const newFolderSchema = z.object({
   name: z.string("Invalid Name").min(1, "Folder Name is required"),
-  parentId: z.string("parentId is required").min(1, "parentId is required"),
+  parentId: z.string().optional().nullable(),
+  source: z.enum(["uploaded", "drive"], { error: "source must be one of uploaded, drive" }),
 });
 export type NewFolderParams = z.infer<typeof newFolderSchema>;
 
