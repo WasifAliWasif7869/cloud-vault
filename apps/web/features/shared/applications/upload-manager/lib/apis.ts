@@ -8,6 +8,7 @@ export const initiateFileUpload = async ({
   hash,
   file,
   parentId,
+  source,
   signal,
 }: UploadFileApiParams) => {
   return (
@@ -19,6 +20,7 @@ export const initiateFileUpload = async ({
         hash,
         mimeType: file.type,
         parentId,
+        source,
       },
       { signal },
     )

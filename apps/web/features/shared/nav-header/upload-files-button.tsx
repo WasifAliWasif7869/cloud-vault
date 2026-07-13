@@ -4,10 +4,12 @@ import { Button } from "@/components/ui/button";
 import { useWindowsStore } from "@/stores/use-windows-store";
 import dynamic from "next/dynamic";
 import { initUpload } from "../applications/upload-manager/lib/upload-manager";
-import { useParams } from "next/navigation";
+import { useParams, usePathname } from "next/navigation";
 import { useEffect } from "react";
 import { apiEvents } from "../applications/upload-manager/lib/apis";
 import { useQueryClient } from "@tanstack/react-query";
+import { ROUTES } from "@/lib/routes";
+import { useDocumentFilters } from "@/features/my-files/hooks/use-documents-filters";
 const UploadManager = dynamic(() => import("../applications/upload-manager"), {
   ssr: false,
 });
@@ -15,7 +17,15 @@ const UploadManager = dynamic(() => import("../applications/upload-manager"), {
 export default function UploadFilesButton() {
   // const startUpload = useFileStore((s) => s.startUpload);
   const parentId = useParams().parentId as string;
+  const pathname = usePathname();
+  const { filters } = useDocumentFilters();
   const queryClient = useQueryClient();
+
+  const source = pathname.startsWith(ROUTES.GOOGLE_DRIVE)
+    ? "drive"
+    : filters.source === "all"
+      ? "uploaded"
+      : filters.source;
 
   const openWindow = useWindowsStore((state) => state.openWindow);
 
@@ -37,7 +47,7 @@ export default function UploadFilesButton() {
       size="sm"
       variant="ghost"
       onClick={async () => {
-        await initUpload(parentId);
+        await initUpload(parentId, source);
         openWindow({
           id: "upload-manager",
           meta: {

@@ -31,6 +31,7 @@ export interface UploadJobRecord {
   handler: FileSystemFileHandle;
   hash: string;
   parentId?: string;
+  source?: string;
   status: StatusEnum;
   progress: number;
   name: string;
@@ -59,6 +60,7 @@ export interface UploadFileApiParams {
   hash: string;
   file: File;
   parentId?: string;
+  source?: string;
   signal: AbortSignal;
 }
 

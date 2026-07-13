@@ -20,7 +20,7 @@ const CHUNKS_PER_FILE = 2;
 const activeControllers = new Map<string, AbortController>();
 const sessionJobs = new Map<
   string,
-  { handler: FileSystemFileHandle; parentId?: string }
+  { handler: FileSystemFileHandle; parentId?: string; source?: string }
 >();
 
 const isAbortError = (error: unknown) =>
@@ -32,17 +32,17 @@ const ensureReadPermission = async (handler: FileSystemFileHandle) => {
   return (await handler.requestPermission()) === "granted";
 };
 
-export const initUpload = async (parentId: string) => {
+export const initUpload = async (parentId: string, source: string) => {
   const handlers = await window.showOpenFilePicker({ multiple: true });
 
   handlers.forEach((handler) => {
     const id = crypto.randomUUID();
-    sessionJobs.set(id, { handler, parentId });
+    sessionJobs.set(id, { handler, parentId, source });
     useUploadStore
       .getState()
       .addFile({ id, handler, status: "hashing", progress: 0, speed: 0 });
 
-    startProcessing(id, handler, parentId);
+    startProcessing(id, handler, parentId, source);
   });
 };
 
@@ -69,6 +69,7 @@ const startProcessing = (
   id: string,
   handler: FileSystemFileHandle,
   parentId?: string,
+  source?: string,
   existingHash?: string,
 ) => {
   const controller = new AbortController();
@@ -76,18 +77,26 @@ const startProcessing = (
 
   if (existingHash) {
     uploadLimit(() =>
-      processUpload(id, handler, existingHash, parentId, controller.signal),
+      processUpload(
+        id,
+        handler,
+        existingHash,
+        parentId,
+        source,
+        controller.signal,
+      ),
     );
     return;
   }
 
-  hashLimit(() => processHash(id, handler, parentId, controller.signal));
+  hashLimit(() => processHash(id, handler, parentId, source, controller.signal));
 };
 
 const processHash = (
   id: string,
   handler: FileSystemFileHandle,
   parentId: string | undefined,
+  source: string | undefined,
   signal: AbortSignal,
 ): Promise<void> => {
   return new Promise((resolve) => {
@@ -123,6 +132,7 @@ const processHash = (
           handler,
           hash,
           parentId,
+          source,
           status: "uploading",
           progress: 0,
           name: file?.name ?? "",
@@ -130,7 +140,9 @@ const processHash = (
           mimeType: file?.mimeType ?? "",
         });
 
-        uploadLimit(() => processUpload(id, handler, hash, parentId, signal));
+        uploadLimit(() =>
+          processUpload(id, handler, hash, parentId, source, signal),
+        );
         resolve();
       } else {
         useUploadStore.getState().updateFile({ id, progress, hash });
@@ -151,6 +163,7 @@ const processUpload = async (
   handler: FileSystemFileHandle,
   hash: string,
   parentId: string | undefined,
+  source: string | undefined,
   signal: AbortSignal,
 ) => {
   if (signal.aborted) return;
@@ -160,7 +173,13 @@ const processUpload = async (
 
   try {
     const file = await handler.getFile();
-    const result = await initiateFileUpload({ hash, file, parentId, signal });
+    const result = await initiateFileUpload({
+      hash,
+      file,
+      parentId,
+      source,
+      signal,
+    });
     const totalChunks = Math.ceil(file.size / UPLOAD_CHUNK_SIZE);
     const status = result.status;
 
@@ -274,9 +293,10 @@ export const resumeUpload = async (id: string) => {
   const job = await getUploadJobFromDB(id);
   const handler = job?.handler ?? sessionJobs.get(id)?.handler;
   const parentId = job?.parentId ?? sessionJobs.get(id)?.parentId;
+  const source = job?.source ?? sessionJobs.get(id)?.source;
   if (!handler || !(await ensureReadPermission(handler))) return;
 
-  sessionJobs.set(id, { handler, parentId });
+  sessionJobs.set(id, { handler, parentId, source });
   useUploadStore.getState().updateFile({
     id,
     status: job?.hash ? "uploading" : "hashing",
@@ -285,7 +305,7 @@ export const resumeUpload = async (id: string) => {
     tag: job?.hash ? "waiting" : undefined,
   });
 
-  startProcessing(id, handler, parentId, job?.hash);
+  startProcessing(id, handler, parentId, source, job?.hash);
 };
 
 export const cancelUpload = (id: string) => {
