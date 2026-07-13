@@ -1,4 +1,4 @@
-import { post, put } from "@/lib/axios";
+import { del, post, put } from "@/lib/axios";
 import type { AxiosProgressEvent } from "axios";
 import { UploadFileApiParams, UploadFileApiResponse } from "../types";
 
@@ -43,6 +43,63 @@ export const uploadChunk = async ({
   ).headers;
   console.log(res);
   return res;
+};
+
+export const getDriveUploadedBytes = async ({
+  sessionUrl,
+  size,
+  signal,
+}: {
+  sessionUrl: string;
+  size: number;
+  signal: AbortSignal;
+}) => {
+  const res = await put(sessionUrl, null, {
+    withCredentials: false,
+    signal,
+    headers: { "Content-Range": `bytes */${size}` },
+    validateStatus: (status) =>
+      status === 308 || status === 200 || status === 201,
+  });
+  if (res.status === 200 || res.status === 201) return size;
+  const range = res.headers["range"];
+  if (!range) return 0;
+  return Number(range.split("-")[1]) + 1;
+};
+
+export const uploadDriveChunk = async ({
+  sessionUrl,
+  blob,
+  start,
+  total,
+  signal,
+  onUploadProgress,
+}: {
+  sessionUrl: string;
+  blob: Blob;
+  start: number;
+  total: number;
+  signal: AbortSignal;
+  onUploadProgress?: (event: AxiosProgressEvent) => void;
+}) => {
+  const end = start + blob.size - 1;
+  const res = await put(sessionUrl, blob, {
+    withCredentials: false,
+    signal,
+    onUploadProgress,
+    headers: { "Content-Range": `bytes ${start}-${end}/${total}` },
+    validateStatus: (status) =>
+      status === 308 || status === 200 || status === 201,
+  });
+  return res.status === 200 || res.status === 201;
+};
+
+export const cancelDriveUpload = async (sessionUrl: string) => {
+  await del(sessionUrl, {
+    withCredentials: false,
+    validateStatus: (status) =>
+      status === 499 || (status >= 200 && status < 300),
+  });
 };
 
 export const stitchFile = async ({ uploadId }: { uploadId: string }) => {

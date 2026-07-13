@@ -3,7 +3,14 @@ import { useUploadStore } from "@/stores/use-upload-store";
 import { isCancel } from "axios";
 import pLimit from "p-limit";
 import { HashWorkerReturnMessage } from "../types";
-import { initiateFileUpload, stitchFile, uploadChunk } from "./apis";
+import {
+  cancelDriveUpload,
+  getDriveUploadedBytes,
+  initiateFileUpload,
+  stitchFile,
+  uploadChunk,
+  uploadDriveChunk,
+} from "./apis";
 import {
   deleteUploadJobFromDB,
   getAllUploadJobsFromDB,
@@ -20,7 +27,12 @@ const CHUNKS_PER_FILE = 2;
 const activeControllers = new Map<string, AbortController>();
 const sessionJobs = new Map<
   string,
-  { handler: FileSystemFileHandle; parentId?: string; source?: string }
+  {
+    handler: FileSystemFileHandle;
+    parentId?: string;
+    source?: string;
+    driveSessionUrl?: string;
+  }
 >();
 
 const isAbortError = (error: unknown) =>
@@ -40,7 +52,14 @@ export const initUpload = async (parentId: string, source: string) => {
     sessionJobs.set(id, { handler, parentId, source });
     useUploadStore
       .getState()
-      .addFile({ id, handler, status: "hashing", progress: 0, speed: 0, source });
+      .addFile({
+        id,
+        handler,
+        status: "hashing",
+        progress: 0,
+        speed: 0,
+        source,
+      });
 
     startProcessing(id, handler, parentId, source);
   });
@@ -90,7 +109,9 @@ const startProcessing = (
     return;
   }
 
-  hashLimit(() => processHash(id, handler, parentId, source, controller.signal));
+  hashLimit(() =>
+    processHash(id, handler, parentId, source, controller.signal),
+  );
 };
 
 const processHash = (
@@ -181,6 +202,32 @@ const processUpload = async (
       source,
       signal,
     });
+
+    if (result.source === "drive") {
+      if (result.status === "exist") {
+        useUploadStore.getState().updateFile({
+          id,
+          status: "completed",
+          progress: 100,
+          speed: 0,
+          tag: "already-exists",
+        });
+        activeControllers.delete(id);
+        deleteUploadJobFromDB(id);
+        return;
+      }
+
+      await processDriveUpload(
+        id,
+        file,
+        result.sessionUrl,
+        result.uploadId,
+        result.status,
+        signal,
+      );
+      return;
+    }
+
     const totalChunks = Math.ceil(file.size / UPLOAD_CHUNK_SIZE);
     const status = result.status;
 
@@ -273,6 +320,75 @@ const processUpload = async (
   }
 };
 
+const processDriveUpload = async (
+  id: string,
+  file: File,
+  sessionUrl: string,
+  uploadId: string,
+  status: "new" | "progress",
+  signal: AbortSignal,
+) => {
+  const existing = sessionJobs.get(id);
+  if (existing)
+    sessionJobs.set(id, { ...existing, driveSessionUrl: sessionUrl });
+  updateUploadJobInDB(id, { sessionUrl });
+
+  const total = file.size;
+  let uploaded =
+    status === "progress"
+      ? await getDriveUploadedBytes({ sessionUrl, size: total, signal })
+      : 0;
+  if (signal.aborted) return;
+
+  let lastBytes = uploaded;
+  let lastTime = performance.now();
+
+  const reportProgress = (loaded: number) => {
+    const now = performance.now();
+    const elapsedMs = now - lastTime;
+    if (elapsedMs < 500) return;
+
+    const speed = ((loaded - lastBytes) / elapsedMs) * 1000;
+    lastBytes = loaded;
+    lastTime = now;
+    useUploadStore.getState().updateFile({
+      id,
+      progress: Math.min(100, (loaded / total) * 100),
+      speed,
+    });
+  };
+
+  while (uploaded < total) {
+    if (signal.aborted) return;
+
+    const blob = file.slice(uploaded, uploaded + UPLOAD_CHUNK_SIZE);
+    const start = uploaded;
+
+    await uploadDriveChunk({
+      sessionUrl,
+      blob,
+      start,
+      total,
+      signal,
+      onUploadProgress: (event) => reportProgress(start + event.loaded),
+    });
+
+    uploaded += blob.size;
+  }
+
+  if (signal.aborted) return;
+
+  await stitchFile({ uploadId });
+  useUploadStore.getState().updateFile({
+    id,
+    status: "completed",
+    progress: 100,
+    speed: 0,
+  });
+  activeControllers.delete(id);
+  deleteUploadJobFromDB(id);
+};
+
 export const pauseUpload = (id: string) => {
   const controller = activeControllers.get(id);
   if (!controller) return;
@@ -295,9 +411,11 @@ export const resumeUpload = async (id: string) => {
   const handler = job?.handler ?? sessionJobs.get(id)?.handler;
   const parentId = job?.parentId ?? sessionJobs.get(id)?.parentId;
   const source = job?.source ?? sessionJobs.get(id)?.source;
+  const driveSessionUrl =
+    job?.sessionUrl ?? sessionJobs.get(id)?.driveSessionUrl;
   if (!handler || !(await ensureReadPermission(handler))) return;
 
-  sessionJobs.set(id, { handler, parentId, source });
+  sessionJobs.set(id, { handler, parentId, source, driveSessionUrl });
   useUploadStore.getState().updateFile({
     id,
     status: job?.hash ? "uploading" : "hashing",
@@ -309,10 +427,21 @@ export const resumeUpload = async (id: string) => {
   startProcessing(id, handler, parentId, source, job?.hash);
 };
 
-export const cancelUpload = (id: string) => {
+export const cancelUpload = async (id: string) => {
   activeControllers.get(id)?.abort();
   activeControllers.delete(id);
+
+  const driveSessionUrl =
+    sessionJobs.get(id)?.driveSessionUrl ??
+    (await getUploadJobFromDB(id))?.sessionUrl;
+
   sessionJobs.delete(id);
   useUploadStore.getState().removeFile(id);
   deleteUploadJobFromDB(id);
+
+  if (driveSessionUrl) {
+    cancelDriveUpload(driveSessionUrl).catch((error: unknown) =>
+      console.error(error),
+    );
+  }
 };
