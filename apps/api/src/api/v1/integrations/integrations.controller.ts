@@ -42,6 +42,6 @@ export const forceDriveSync = async (req: Request, res: Response) => {
 
 export const googleDriveStatus = async (req: Request, res: Response) => {
   const userId = req.user._id;
-  const driveStatus = await getDriveStatus({ userId });
-  return res.ok({ message: "Status Fetched Successfully", driveStatus });
+  const { driveStatus, driveFolderId } = await getDriveStatus({ userId });
+  return res.ok({ message: "Status Fetched Successfully", driveStatus, driveFolderId });
 };

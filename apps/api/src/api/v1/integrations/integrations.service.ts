@@ -360,5 +360,5 @@ export const renewAllDriveWebhooks = async () => {
 
 export const getDriveStatus = async ({ userId }: { userId: string }) => {
   const exists = await GoogleDriveModel.findOne({ userId });
-  return !!exists;
+  return { driveStatus: !!exists, driveFolderId: exists?.details?.driveRootFolderId ?? null };
 };
