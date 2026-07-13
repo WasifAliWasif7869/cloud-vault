@@ -1,17 +1,22 @@
-import React from "react";
-import { useDisconnectGoogleDrive } from "../hook/use-disconnect-google-drive";
 import { Button } from "@/components/ui/button";
+import { Unplug } from "lucide-react";
+import dynamic from "next/dynamic";
+import { useState } from "react";
+
+const DisconnectDriveModal = dynamic(() => import("./disconnect-drive-modal"), {
+  ssr: false,
+});
 
 export default function DisconnectGoogleDriveButton() {
-  const { mutate, isPending } = useDisconnectGoogleDrive();
+  const [open, setOpen] = useState(false);
+
   return (
-    <Button
-      variant="outline"
-      size="sm"
-      onClick={() => mutate()}
-      disabled={isPending}
-    >
-      Disconnect Drive
-    </Button>
+    <>
+      <Button variant="destructive" size="sm" onClick={() => setOpen(true)}>
+        <Unplug />
+        Disconnect Drive
+      </Button>
+      <DisconnectDriveModal open={open} setOpen={setOpen} />
+    </>
   );
 }
