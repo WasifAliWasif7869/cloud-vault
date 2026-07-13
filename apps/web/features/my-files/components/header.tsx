@@ -17,7 +17,7 @@ export default function Header() {
             All sources
           </TabsTrigger>
           <TabsTrigger
-            value="local"
+            value="uploaded"
             className={buttonVariants({
               variant: "active-primary",
               size: "sm",
