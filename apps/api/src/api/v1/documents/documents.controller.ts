@@ -28,9 +28,8 @@ export const listMyDocuments = async (req: Request, res: Response) => {
 
 export const createFolder = async (req: Request, res: Response) => {
   const userId = req.user._id;
-  const { name, parentId: sentParentId } = req.body as NewFolderParams;
-  const parentId = sentParentId ?? req.user.parentDirectoryId.toString();
-  await createNewFolder({ userId, name, parentId });
+  const { name, parentId } = req.body as NewFolderParams;
+  await createNewFolder({ userId, name, parentId, userParentId: req.user.parentDirectoryId.toString() });
   return res.ok({ message: "Folder Created Successfully" });
 };
 

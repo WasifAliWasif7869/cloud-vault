@@ -10,3 +10,5 @@ export const SIGNED_URL_MAX_DURATION = 7 * 24 * 60 * 60; // & Days
 export const PROVIDERS = {
   GOOGLE: "google",
 } as const;
+
+export const DRIVE_FOLDER_MIME_TYPE = "application/vnd.google-apps.folder";

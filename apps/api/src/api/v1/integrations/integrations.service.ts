@@ -2,7 +2,7 @@ import type { drive_v3 } from "@googleapis/drive";
 import { UnrecoverableError } from "bullmq";
 import { gaxios } from "google-auth-library";
 import mongoose, { type AnyBulkWriteOperation } from "mongoose";
-import { WEB_HOOK_EXPIRY_TIME } from "../../../config/constants.js";
+import { DRIVE_FOLDER_MIME_TYPE, WEB_HOOK_EXPIRY_TIME } from "../../../config/constants.js";
 import { config } from "../../../config/index.js";
 import type { DocumentsModelType } from "../../../db/models/documents.model.js";
 import DocumentsModel from "../../../db/models/documents.model.js";
@@ -361,4 +361,28 @@ export const renewAllDriveWebhooks = async () => {
 export const getDriveStatus = async ({ userId }: { userId: string }) => {
   const exists = await GoogleDriveModel.findOne({ userId });
   return { driveStatus: !!exists, driveFolderId: exists?.details?.driveRootFolderId ?? null };
+};
+
+export const createDriveFolder = async ({
+  userId,
+  name,
+  parentId,
+}: {
+  userId: string;
+  name: string;
+  parentId: string;
+}) => {
+  const integration = await GoogleDriveModel.findOne({ userId });
+  if (!integration) throw AppError.notFound("Google Drive integration not found");
+
+  const drive = createDriveClientForIntegration(integration);
+  const res = await drive.files.create({
+    requestBody: {
+      name,
+      mimeType: DRIVE_FOLDER_MIME_TYPE,
+      parents: [parentId],
+    },
+    fields: "id, name, mimeType, parents, webViewLink",
+  });
+  return res.data;
 };

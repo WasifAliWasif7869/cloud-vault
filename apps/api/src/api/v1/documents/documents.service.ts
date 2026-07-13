@@ -1,6 +1,6 @@
 import type { QueryFilter } from "mongoose";
 import mongoose from "mongoose";
-import { DOCUMENT_CHUNK_SIZE } from "../../../config/constants.js";
+import { DOCUMENT_CHUNK_SIZE, DRIVE_FOLDER_MIME_TYPE } from "../../../config/constants.js";
 import DocumentsModel, { type DocumentsModelType } from "../../../db/models/documents.model.js";
 import GoogleDriveModel from "../../../db/models/google-drive.model.js";
 import UploadingDocuments from "../../../db/models/uploading-documents.js";
@@ -9,6 +9,7 @@ import { AppError } from "../../../lib/app-error.js";
 import { generateUUID, tryFn } from "../../../lib/global-functions.js";
 import * as storage from "../../../lib/storage.js";
 import { generateThumbnailQueue } from "../../../queues/generate-thumbnail.js";
+import { createDriveFolder } from "../integrations/integrations.service.js";
 import type {
   InitiateUploadPayload,
   ListDocumentsParams,
@@ -153,17 +154,52 @@ export const listDocuments = async (user: UserModelType, params: ListDocumentsPa
   return { files, breadcrumbs };
 };
 
-export const createNewFolder = async ({ userId, name, parentId }: { userId: string } & NewFolderParams) => {
+export const createNewFolder = async ({
+  userId,
+  name,
+  parentId,
+  userParentId,
+}: { userId: string; userParentId: string } & NewFolderParams) => {
+  const driveDoc = await GoogleDriveModel.findOne({ userId }).lean();
+  const driveRootFolderId = driveDoc?.details?.driveRootFolderId ?? null;
+
+  const isLocalRoot = parentId === userParentId;
+  const isDriveRoot = !!driveRootFolderId && parentId === driveRootFolderId;
+
+  let parentFolder: DocumentsModelType | null = null;
+  if (!isLocalRoot && !isDriveRoot) {
+    parentFolder = await DocumentsModel.findOne({ userId, documentId: parentId, type: "folder" }).lean();
+    if (!parentFolder) {
+      throw AppError.badRequest("Invalid parentId");
+    }
+  }
+
+  const isDriveParent = isDriveRoot || parentFolder?.integrationId === "GoogleDrive";
+
+  if (isDriveParent) {
+    const driveFile = await createDriveFolder({ userId, name, parentId });
+    if (!driveFile.id) throw AppError.internal("Failed to create folder in Google Drive");
+    return await DocumentsModel.insertOne({
+      name: driveFile.name ?? name,
+      userId: new mongoose.Types.ObjectId(userId),
+      integrationId: "GoogleDrive",
+      type: "folder",
+      documentId: driveFile.id,
+      parentId,
+      mimeType: driveFile.mimeType ?? DRIVE_FOLDER_MIME_TYPE,
+      originViewLink: driveFile.webViewLink ?? null,
+    });
+  }
+
   const documentId = new mongoose.Types.ObjectId();
-  const newFolderObject: Omit<DocumentsModelType, "_id"> = {
+  return await DocumentsModel.insertOne({
     name,
     userId: new mongoose.Types.ObjectId(userId),
     integrationId: "uploaded",
     type: "folder",
     documentId: documentId.toString(),
-  };
-  if (parentId) newFolderObject.parentId = parentId;
-  return await DocumentsModel.insertOne(newFolderObject);
+    parentId,
+  });
 };
 
 export const renameExistingDocument = async ({

@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { DRIVE_FOLDER_MIME_TYPE } from "../config/constants.js";
 
 export const tryFn = async <T>(callback: () => Promise<T>): Promise<[Error, null] | [null, Awaited<T>]> => {
   try {
@@ -13,7 +14,7 @@ export const tryFn = async <T>(callback: () => Promise<T>): Promise<[Error, null
 export const generateUUID = () => crypto.randomUUID();
 
 export const isGoogleDriveFolder = (mimeType: string) => {
-  if (mimeType === "application/vnd.google-apps.folder") return true;
+  if (mimeType === DRIVE_FOLDER_MIME_TYPE) return true;
   return false;
 };
 
