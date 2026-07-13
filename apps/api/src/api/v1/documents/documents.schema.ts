@@ -36,5 +36,6 @@ export const initiateUploadSchema = z.object({
   hash: z.string().min(1),
   mimeType: z.string().nullable(),
   parentId: z.string().nullable().optional(),
+  source: z.enum(["uploaded", "drive"], { error: "source must be one of uploaded, drive" }),
 });
 export type InitiateUploadPayload = z.infer<typeof initiateUploadSchema>;

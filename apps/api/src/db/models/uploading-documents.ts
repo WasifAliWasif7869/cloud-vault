@@ -37,6 +37,11 @@ const uploadingDocuments = new mongoose.Schema(
       type: String,
       required: true,
     },
+    source: {
+      type: String,
+      enum: ["uploaded", "drive"],
+      required: true,
+    },
   },
   { timestamps: true },
 );

@@ -270,12 +270,18 @@ export const createUploadUrls = async (payload: UploadDocumentPayload, userId: s
 };
 
 export const initiateFileUpload = async (data: InitiateUploadPayload & { userId: string; userParentId: string }) => {
-  const { hash, userId, name, size, mimeType, parentId, userParentId } = data;
+  const { hash, userId, name, size, mimeType, parentId, userParentId, source } = data;
+
+  // TODO: when source is "drive", handle the separate drive upload flow instead of the multipart upload flow below.
+  if (source !== "uploaded") {
+    // TODO: implement drive flow
+  }
 
   const existingDoc = await DocumentsModel.findOne({ userId, hash });
   if (existingDoc) {
     return {
       status: "exist",
+      source,
     };
   }
   const totalChunks = Math.ceil(size / DOCUMENT_CHUNK_SIZE);
@@ -290,7 +296,7 @@ export const initiateFileUpload = async (data: InitiateUploadPayload & { userId:
     const uploadedPartNumbers = alreadyUploadedParts?.map((p) => p.PartNumber);
     const remainingParts = Array.from(new Set(allPartNumbers).difference(new Set(uploadedPartNumbers)));
     if (remainingParts.length <= 0) {
-      return { status: "completed", uploadId };
+      return { status: "completed", uploadId, source };
     }
     const signedUrls = await storage.generateMultipartSignedUrls({
       bucketKey,
@@ -302,6 +308,7 @@ export const initiateFileUpload = async (data: InitiateUploadPayload & { userId:
       signedUrls,
       uploadedParts: alreadyUploadedParts?.map((p) => ({ partNumber: p.PartNumber, eTag: p.ETag })) || [],
       uploadId,
+      source,
     };
   } else {
     const bucketKey = `documents/${userId}/${generateUUID()}.${name.split(".").pop()}`;
@@ -316,6 +323,7 @@ export const initiateFileUpload = async (data: InitiateUploadPayload & { userId:
       size,
       parentId: parentId ?? userParentId,
       mimeType,
+      source,
     });
 
     const signedUrls = await storage.generateMultipartSignedUrls({
@@ -323,7 +331,7 @@ export const initiateFileUpload = async (data: InitiateUploadPayload & { userId:
       partNumbers: allPartNumbers,
       uploadId,
     });
-    return { status: "new", signedUrls, uploadId };
+    return { status: "new", signedUrls, uploadId, source };
   }
 };
 
