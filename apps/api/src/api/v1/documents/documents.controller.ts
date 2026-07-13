@@ -13,6 +13,7 @@ import {
   listDocuments,
   mergeDocumentChunks,
   renameExistingDocument,
+  trashExistingDocument,
 } from "./documents.service.js";
 
 export const listMyDocuments = async (req: Request, res: Response) => {
@@ -39,6 +40,13 @@ export const renameDocument = async (req: Request, res: Response) => {
   const documentId = req.params.documentId as string;
   await renameExistingDocument({ userId, documentId, name });
   return res.ok({ message: "Folder renamed successfully" });
+};
+
+export const trashDocument = async (req: Request, res: Response) => {
+  const userId = req.user._id;
+  const documentId = req.params.documentId as string;
+  await trashExistingDocument({ userId, documentId });
+  return res.ok({ message: "Document trashed successfully" });
 };
 
 export const uploadDocument = async (req: Request, res: Response) => {

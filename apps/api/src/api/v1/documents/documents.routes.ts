@@ -21,6 +21,7 @@ documentsRouter.patch(
   validateSchema(documentsSchema.renameDocumentSchema),
   documentsController.renameDocument,
 );
+documentsRouter.delete("/trash/:documentId", documentsController.trashDocument);
 documentsRouter.post(
   "/upload",
   validateSchema(documentsSchema.uploadDocumentSchema),

@@ -9,7 +9,7 @@ import { AppError } from "../../../lib/app-error.js";
 import { generateUUID, tryFn } from "../../../lib/global-functions.js";
 import * as storage from "../../../lib/storage.js";
 import { generateThumbnailQueue } from "../../../queues/generate-thumbnail.js";
-import { createDriveFolder } from "../integrations/integrations.service.js";
+import { createDriveFolder, trashDriveFile } from "../integrations/integrations.service.js";
 import type {
   InitiateUploadPayload,
   ListDocumentsParams,
@@ -230,6 +230,21 @@ export const renameExistingDocument = async ({
 }) => {
   const updatedDoc = DocumentsModel.updateOne({ userId, documentId }, { $set: { name } });
   return updatedDoc;
+};
+
+export const trashExistingDocument = async ({ userId, documentId }: { userId: string; documentId: string }) => {
+  const document = await DocumentsModel.findOne({ userId, documentId });
+  if (!document) {
+    throw AppError.notFound("Document not found");
+  }
+
+  if (document.integrationId === "GoogleDrive") {
+    await trashDriveFile({ userId, fileId: documentId });
+  }
+
+  document.trashed = true;
+  await document.save();
+  return document;
 };
 
 export const createUploadUrls = async (payload: UploadDocumentPayload, userId: string) => {

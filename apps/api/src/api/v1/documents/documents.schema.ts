@@ -14,7 +14,7 @@ export const uploadDocumentSchema = z.object({
 export type UploadDocumentPayload = z.infer<typeof uploadDocumentSchema>;
 
 export const listDocumentsParamsSchema = z.object({
-  source: z.enum(["all", "local", "drive", ""]).optional(),
+  source: z.enum(["all", "uploaded", "drive", ""]).optional(),
   parentId: z.string("Id must be string").optional(),
   search: z.string().optional(),
 });
