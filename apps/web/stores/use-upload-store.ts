@@ -4,7 +4,7 @@ import { create } from "zustand";
 export const useUploadStore = create<UploadStore>((set) => {
   return {
     files: [],
-    addFile: async ({ id, handler, status, progress, speed }) => {
+    addFile: async ({ id, handler, status, progress, speed, source }) => {
       const file = await handler.getFile();
       const newFile = {
         name: file.name,
@@ -14,6 +14,7 @@ export const useUploadStore = create<UploadStore>((set) => {
         speed,
         progress,
         id,
+        source,
       };
       return set((f) => {
         return { files: [...f.files, newFile] };

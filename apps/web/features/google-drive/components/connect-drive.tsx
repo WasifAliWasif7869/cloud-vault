@@ -1,6 +1,7 @@
+import GoogleDriveIcon from "@/components/icons/google-drive-icon";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { HardDriveIcon, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { useGoogleDriveLogin } from "@/features/google-drive/hooks/use-google-drive-login";
 
 export default function ConnectDrive() {
@@ -9,7 +10,7 @@ export default function ConnectDrive() {
   return (
     <div className="section-container items-center justify-center gap-2">
       <div className="bg-primary/40 p-3 rounded-lg">
-        <HardDriveIcon className="size-15" />
+        <GoogleDriveIcon className="size-15" />
       </div>
       <span className="text font-semibold">Connect Google Drive</span>
       <span className="text-muted-foreground text-center">

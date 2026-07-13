@@ -17,6 +17,7 @@ interface FileOperationProps {
   speed: number;
   hash?: string;
   tag?: TagEnum;
+  source?: string;
 }
 export interface UploadStore {
   files: StoreFile[];
@@ -49,6 +50,7 @@ export interface StoreFile {
   progress: number;
   hash?: string;
   tag?: TagEnum;
+  source?: string;
 }
 
 export interface HashWorkerReturnMessage {

@@ -40,7 +40,7 @@ export const initUpload = async (parentId: string, source: string) => {
     sessionJobs.set(id, { handler, parentId, source });
     useUploadStore
       .getState()
-      .addFile({ id, handler, status: "hashing", progress: 0, speed: 0 });
+      .addFile({ id, handler, status: "hashing", progress: 0, speed: 0, source });
 
     startProcessing(id, handler, parentId, source);
   });
@@ -61,6 +61,7 @@ export const restoreUploads = async () => {
       progress: job.progress,
       speed: 0,
       hash: job.hash,
+      source: job.source,
     });
   });
 };

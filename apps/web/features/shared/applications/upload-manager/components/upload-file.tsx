@@ -1,3 +1,5 @@
+import GoogleDriveIcon from "@/components/icons/google-drive-icon";
+import { Badge } from "@/components/ui/badge";
 import { formatBytes } from "@/lib/utils";
 import type { ReactNode } from "react";
 import type { StatusEnum, StoreFile, TagEnum } from "../types";
@@ -42,6 +44,12 @@ export function UploadFile({
             <p className="truncate text-sm font-medium text-foreground-strong">
               {file.name}
             </p>
+            {file.source === "drive" ? (
+              <Badge variant="neutral" className="shrink-0">
+                <GoogleDriveIcon />
+                Drive
+              </Badge>
+            ) : null}
             {file.tag ? (
               <span className="shrink-0 text-xs text-muted-foreground">
                 {TAG_LABEL[file.tag] ?? file.tag}
