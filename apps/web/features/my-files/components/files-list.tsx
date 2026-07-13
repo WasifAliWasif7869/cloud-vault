@@ -12,6 +12,7 @@ import {
 import { DocumentItem } from "@/features/shared/types/documents";
 import { formatBytes } from "@/lib/utils";
 import { useHotkeys } from "@tanstack/react-hotkeys";
+import dynamic from "next/dynamic";
 import { useState } from "react";
 import { useGetColumnCount } from "../hooks/use-add-navigation-events";
 import { useDocumentFilters } from "../hooks/use-documents-filters";
@@ -21,9 +22,15 @@ import ImageViewer from "@/features/shared/applications/image-viewer";
 import MKV from "@/components/icons/files-cons/mkv";
 import VideoPlayer from "@/features/shared/applications/video-player";
 
+const DeleteDocumentModal = dynamic(
+  () => import("@/features/shared/common/delete-document-modal"),
+  { ssr: false },
+);
+
 export default function FilesList({ files }: { files: DocumentItem[] }) {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const openWindow = useWindowsStore((state) => state.openWindow);
   const { setParentId } = useDocumentFilters();
   const { ref, getCount } = useGetColumnCount();
@@ -175,11 +182,26 @@ export default function FilesList({ files }: { files: DocumentItem[] }) {
                 <ContextMenuItem onClick={() => setEditingIndex(index)}>
                   Rename
                 </ContextMenuItem>
+                <ContextMenuItem
+                  variant="destructive"
+                  onClick={() => setDeletingId(document.documentId)}
+                >
+                  Delete
+                </ContextMenuItem>
               </ContextMenuContent>
             </ContextMenu>
           );
         })}
       </div>
+      {deletingId ? (
+        <DeleteDocumentModal
+          documentId={deletingId}
+          open={!!deletingId}
+          setOpen={(value) => {
+            if (!value) setDeletingId(null);
+          }}
+        />
+      ) : null}
     </div>
   );
 }
