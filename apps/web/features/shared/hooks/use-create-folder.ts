@@ -6,7 +6,7 @@ import { ROUTES } from "@/lib/routes";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { usePathname } from "next/navigation";
 
-export type CreateFolderPayload = {
+type CreateFolderPayload = {
   name: string;
   parentId: string | undefined;
 };
