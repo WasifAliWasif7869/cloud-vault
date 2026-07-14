@@ -5,6 +5,7 @@ import NuqsProvider from "../providers/nuqs-provider";
 import ReactQueryProvider from "../providers/react-query-provider";
 import ToasterProvider from "@/providers/toaster-provider";
 import NavigationStack from "@/providers/navigation-stack";
+import SocketProvider from "@/providers/socket-provider";
 
 export const metadata: Metadata = {
   title: {
@@ -69,7 +70,9 @@ export default function RootLayout({
         <NuqsProvider>
           <ToasterProvider />
           <NavigationStack />
-          <ReactQueryProvider>{children}</ReactQueryProvider>
+          <ReactQueryProvider>
+            <SocketProvider>{children}</SocketProvider>
+          </ReactQueryProvider>
         </NuqsProvider>
       </body>
     </html>
