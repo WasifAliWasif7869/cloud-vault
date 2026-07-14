@@ -1,4 +1,4 @@
-import { post, put } from "@/lib/axios";
+import { del, post, put } from "@/lib/axios";
 import type { AxiosProgressEvent } from "axios";
 import { UploadFileApiParams, UploadFileApiResponse } from "../types";
 
@@ -100,7 +100,7 @@ export const uploadDriveChunk = async ({
 };
 
 export const terminateUpload = async (documentId: string) => {
-  await post(`/documents/terminate-upload/${documentId}`);
+  await del(`/documents/terminate-upload/${documentId}`);
 };
 
 export const stitchFile = async ({
