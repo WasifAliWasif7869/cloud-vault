@@ -437,6 +437,10 @@ export const resumeUpload = async (id: string) => {
 };
 
 export const cancelUpload = async (id: string) => {
+  const isCompleted =
+    useUploadStore.getState().files.find((f) => f.id === id)?.status ===
+    "completed";
+
   activeControllers.get(id)?.abort();
   activeControllers.delete(id);
 
@@ -448,7 +452,7 @@ export const cancelUpload = async (id: string) => {
   useUploadStore.getState().removeFile(id);
   deleteUploadJobFromDB(id);
 
-  if (documentId) {
+  if (documentId && !isCompleted) {
     terminateUpload(documentId).catch((error: unknown) =>
       console.error(error),
     );
