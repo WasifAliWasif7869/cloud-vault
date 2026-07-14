@@ -9,7 +9,7 @@ import { AppError } from "../../../lib/app-error.js";
 import { generateUUID, tryFn } from "../../../lib/global-functions.js";
 import * as storage from "../../../lib/storage.js";
 import { generateThumbnailQueue } from "../../../queues/generate-thumbnail.js";
-import { createDriveFolder, trashDriveFile } from "../integrations/integrations.service.js";
+import { createDriveFolder, createDriveResumableUpload, trashDriveFile } from "../integrations/integrations.service.js";
 import type {
   InitiateUploadPayload,
   ListDocumentsParams,
@@ -272,15 +272,42 @@ export const createUploadUrls = async (payload: UploadDocumentPayload, userId: s
 export const initiateFileUpload = async (data: InitiateUploadPayload & { userId: string; userParentId: string }) => {
   const { hash, userId, name, size, mimeType, parentId, userParentId, source } = data;
 
-  // TODO: when source is "drive", handle the separate drive upload flow instead of the multipart upload flow below.
-  if (source !== "uploaded") {
-    // TODO: implement drive flow
+  if (source === "drive") {
+    const existingDoc = await DocumentsModel.findOne({ userId, hash, integrationId: "GoogleDrive" });
+    if (existingDoc) {
+      return { status: "exist", id: existingDoc._id, url: existingDoc.originViewLink, source };
+    }
+
+    const existingUpload = await UploadingDocuments.findOne({ userId, hash, source: "drive" });
+    if (existingUpload?.sessionUrl) {
+      return { status: "progress", id: existingUpload._id, sessionUrl: existingUpload.sessionUrl, source };
+    }
+
+    const { sessionUrl, parentId: driveParentId } = await createDriveResumableUpload({
+      userId,
+      name,
+      mimeType,
+      size,
+      parentId,
+    });
+    const uploadingDoc = await UploadingDocuments.insertOne({
+      userId,
+      name,
+      hash,
+      size,
+      mimeType,
+      parentId: driveParentId,
+      sessionUrl,
+      source,
+    });
+    return { status: "new", id: uploadingDoc._id, sessionUrl, source };
   }
 
   const existingDoc = await DocumentsModel.findOne({ userId, hash });
   if (existingDoc) {
     return {
       status: "exist",
+      id: existingDoc._id,
       source,
     };
   }
@@ -291,12 +318,13 @@ export const initiateFileUpload = async (data: InitiateUploadPayload & { userId:
 
   const uploadingDoc = await UploadingDocuments.findOne({ userId, hash });
   if (uploadingDoc) {
-    const { uploadId, bucketKey } = uploadingDoc;
+    const uploadId = uploadingDoc.uploadId!;
+    const bucketKey = uploadingDoc.bucketKey!;
     const alreadyUploadedParts = await storage.getUploadedParts({ bucketKey, uploadId });
     const uploadedPartNumbers = alreadyUploadedParts?.map((p) => p.PartNumber);
     const remainingParts = Array.from(new Set(allPartNumbers).difference(new Set(uploadedPartNumbers)));
     if (remainingParts.length <= 0) {
-      return { status: "completed", uploadId, source };
+      return { status: "completed", id: uploadingDoc._id, uploadId, source };
     }
     const signedUrls = await storage.generateMultipartSignedUrls({
       bucketKey,
@@ -305,6 +333,7 @@ export const initiateFileUpload = async (data: InitiateUploadPayload & { userId:
     });
     return {
       status: "progress",
+      id: uploadingDoc._id,
       signedUrls,
       uploadedParts: alreadyUploadedParts?.map((p) => ({ partNumber: p.PartNumber, eTag: p.ETag })) || [],
       uploadId,
@@ -314,7 +343,7 @@ export const initiateFileUpload = async (data: InitiateUploadPayload & { userId:
     const bucketKey = `documents/${userId}/${generateUUID()}.${name.split(".").pop()}`;
     const result = await storage.generateMultiPartUpload({ bucketKey, hash, mimeType });
     const uploadId = result.UploadId!;
-    await UploadingDocuments.insertOne({
+    const newUpload = await UploadingDocuments.insertOne({
       userId,
       name,
       uploadId,
@@ -331,7 +360,7 @@ export const initiateFileUpload = async (data: InitiateUploadPayload & { userId:
       partNumbers: allPartNumbers,
       uploadId,
     });
-    return { status: "new", signedUrls, uploadId, source };
+    return { status: "new", id: newUpload._id, signedUrls, uploadId, source };
   }
 };
 
@@ -340,7 +369,7 @@ export const mergeDocumentChunks = async ({ uploadId }: { uploadId: string }) =>
   if (!file) {
     throw AppError.notFound();
   }
-  const res = await storage.completeMultiPartUpload({ bucketKey: file.bucketKey, uploadId, hash: file.hash });
+  const res = await storage.completeMultiPartUpload({ bucketKey: file.bucketKey!, uploadId, hash: file.hash });
   if (!res) throw AppError.badRequest("Invalid Upload Id");
 
   const session = await mongoose.startSession();
@@ -351,7 +380,7 @@ export const mergeDocumentChunks = async ({ uploadId }: { uploadId: string }) =>
         documentId: new mongoose.Types.ObjectId().toString(),
         fileExtension: file.fileExtension,
         name: file.name,
-        fileUri: file.bucketKey,
+        fileUri: file.bucketKey!,
         hash: file.hash,
         integrationId: "uploaded",
         mimeType: file.mimeType,

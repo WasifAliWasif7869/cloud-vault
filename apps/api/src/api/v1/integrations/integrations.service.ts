@@ -1,6 +1,6 @@
 import type { drive_v3 } from "@googleapis/drive";
 import { UnrecoverableError } from "bullmq";
-import { gaxios } from "google-auth-library";
+import { type Credentials, gaxios } from "google-auth-library";
 import mongoose, { type AnyBulkWriteOperation } from "mongoose";
 import { DRIVE_FOLDER_MIME_TYPE, WEB_HOOK_EXPIRY_TIME } from "../../../config/constants.js";
 import { config } from "../../../config/index.js";
@@ -9,7 +9,12 @@ import DocumentsModel from "../../../db/models/documents.model.js";
 import GoogleDriveModel, { type GoogleDriveSchemaType } from "../../../db/models/google-drive.model.js";
 import { AppError } from "../../../lib/app-error.js";
 import { generateUUID, isGoogleDriveFolder, tryFn } from "../../../lib/global-functions.js";
-import { getGoogleDriveAuthUrl, getGoogleDriveTokens, getUserDriveClient } from "../../../lib/google-auth.js";
+import {
+  getGoogleDriveAuthUrl,
+  getGoogleDriveTokens,
+  getUserDriveClient,
+  getUserDriveOAuthClient,
+} from "../../../lib/google-auth.js";
 import { driveDeltaSyncQueue } from "../../../queues/drive-delta-sync.js";
 import { driveFullSycQueue } from "../../../queues/drive-full-sync.js";
 
@@ -109,16 +114,16 @@ const toDocumentInsertOp = (userId: string, file: drive_v3.Schema$File): AnyBulk
   },
 });
 
-/** Builds an authenticated Drive client that persists refreshed tokens back to the integration. */
-const createDriveClientForIntegration = (integration: GoogleDriveIntegration): DriveClient => {
+/** Resolves stored credentials plus a refresh handler that persists rotated tokens back to the integration. */
+const driveCredentialsForIntegration = (integration: GoogleDriveIntegration) => {
   const details = integration.details!;
-  return getUserDriveClient({
+  return {
     tokens: {
       access_token: details.accessToken,
       refresh_token: details.refreshToken,
       expiry_date: details.expiryDate,
     },
-    onTokensRefresh: async (newTokens) => {
+    onTokensRefresh: async (newTokens: Credentials) => {
       await GoogleDriveModel.findByIdAndUpdate(integration.id, {
         $set: {
           "details.accessToken": newTokens.access_token,
@@ -127,7 +132,12 @@ const createDriveClientForIntegration = (integration: GoogleDriveIntegration): D
         },
       });
     },
-  });
+  };
+};
+
+/** Builds an authenticated Drive client that persists refreshed tokens back to the integration. */
+const createDriveClientForIntegration = (integration: GoogleDriveIntegration): DriveClient => {
+  return getUserDriveClient(driveCredentialsForIntegration(integration));
 };
 
 /**
@@ -385,6 +395,45 @@ export const createDriveFolder = async ({
     fields: "id, name, mimeType, parents, webViewLink",
   });
   return res.data;
+};
+
+export const createDriveResumableUpload = async ({
+  userId,
+  name,
+  mimeType,
+  size,
+  parentId,
+}: {
+  userId: string;
+  name: string;
+  mimeType: string | null;
+  size: number;
+  parentId?: string | null;
+}) => {
+  const integration = await GoogleDriveModel.findOne({ userId });
+  if (!integration) throw AppError.notFound("Google Drive integration not found");
+
+  const driveRootFolderId = integration.details?.driveRootFolderId;
+  if (!driveRootFolderId) throw AppError.badRequest("Google Drive is not connected");
+  const targetParentId = parentId || driveRootFolderId;
+
+  const authClient = getUserDriveOAuthClient(driveCredentialsForIntegration(integration));
+  const res = await authClient.request({
+    url: "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable",
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json; charset=UTF-8",
+      "X-Upload-Content-Type": mimeType ?? "application/octet-stream",
+      "X-Upload-Content-Length": String(size),
+      Origin: config.frontendBaseUrl,
+    },
+    data: JSON.stringify({ name, parents: [targetParentId] }),
+  });
+
+  const sessionUrl = res.headers.get("location");
+  if (!sessionUrl) throw AppError.internal("Failed to create Google Drive upload session");
+
+  return { sessionUrl, parentId: targetParentId };
 };
 
 export const trashDriveFile = async ({ userId, fileId }: { userId: string; fileId: string }) => {

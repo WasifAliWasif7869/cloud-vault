@@ -17,11 +17,24 @@ const uploadingDocuments = new mongoose.Schema(
     },
     bucketKey: {
       type: String,
-      required: true,
+      required: function (this: { sessionUrl?: string | null }) {
+        return !this.sessionUrl;
+      },
+      default: null,
     },
     uploadId: {
       type: String,
-      required: true,
+      required: function (this: { sessionUrl?: string | null }) {
+        return !this.sessionUrl;
+      },
+      default: null,
+    },
+    sessionUrl: {
+      type: String,
+      required: function (this: { uploadId?: string | null }) {
+        return !this.uploadId;
+      },
+      default: null,
     },
     mimeType: {
       type: String,

@@ -49,7 +49,7 @@ export const getGoogleAuthTokens = async (code: string) => {
   }
 };
 
-export const getUserDriveClient = ({
+export const getUserDriveOAuthClient = ({
   tokens,
   onTokensRefresh,
 }: {
@@ -61,7 +61,17 @@ export const getUserDriveClient = ({
     credentials: tokens,
   });
   localClient.on("tokens", (tokens) => onTokensRefresh?.(tokens));
-  return drive({ version: "v3", auth: localClient });
+  return localClient;
+};
+
+export const getUserDriveClient = ({
+  tokens,
+  onTokensRefresh,
+}: {
+  tokens: Credentials;
+  onTokensRefresh?: (tokens: Credentials) => void;
+}) => {
+  return drive({ version: "v3", auth: getUserDriveOAuthClient({ tokens, onTokensRefresh }) });
 };
 
 export const getGoogleDriveTokens = async (code: string) => {
