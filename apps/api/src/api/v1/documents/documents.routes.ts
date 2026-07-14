@@ -15,7 +15,7 @@ documentsRouter.post(
   validateSchema(documentsSchema.stitchDocumentSchema),
   documentsController.stitchDocument,
 );
-documentsRouter.delete("/terminate-upload/:id", documentsController.terminateUpload);
+documentsRouter.delete("/terminate-upload/:id/", documentsController.terminateUpload);
 documentsRouter.post(
   "/create-folder",
   validateSchema(documentsSchema.newFolderSchema),
