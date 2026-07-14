@@ -450,6 +450,22 @@ export const createDriveDocumentFromUpload = async ({ userId, fileId }: { userId
   return file;
 };
 
+export const cancelDriveResumableUpload = async ({ userId, sessionUrl }: { userId: string; sessionUrl: string }) => {
+  const integration = await GoogleDriveModel.findOne({ userId });
+  if (!integration) throw AppError.notFound("Google Drive integration not found");
+
+  const authClient = getUserDriveOAuthClient(driveCredentialsForIntegration(integration));
+  const [err] = await tryFn(() =>
+    authClient.request({
+      url: sessionUrl,
+      method: "DELETE",
+      headers: { "Content-Length": "0" },
+    }),
+  );
+  if (err instanceof gaxios.GaxiosError && err.status === 499) return;
+  if (err) throw err;
+};
+
 export const trashDriveFile = async ({ userId, fileId }: { userId: string; fileId: string }) => {
   const integration = await GoogleDriveModel.findOne({ userId });
   if (!integration) throw AppError.notFound("Google Drive integration not found");

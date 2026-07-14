@@ -1,4 +1,6 @@
+import type { Readable } from "node:stream";
 import {
+  AbortMultipartUploadCommand,
   CompleteMultipartUploadCommand,
   CreateMultipartUploadCommand,
   DeleteObjectCommand,
@@ -11,7 +13,6 @@ import {
 import { Upload } from "@aws-sdk/lib-storage";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import type { UploadedFile } from "express-fileupload";
-import type { Readable } from "node:stream";
 import { SIGNED_URL_MAX_DURATION } from "../config/constants.js";
 import { config } from "../config/index.js";
 import { generateUUID, tryFn } from "./global-functions.js";
@@ -175,6 +176,15 @@ export const completeMultiPartUpload = async ({
     }),
   );
   return res;
+};
+
+export const abortMultiPartUpload = async ({ bucketKey, uploadId }: { bucketKey: string; uploadId: string }) => {
+  const command = new AbortMultipartUploadCommand({
+    Bucket: config.r2BucketName,
+    Key: bucketKey,
+    UploadId: uploadId,
+  });
+  return await s3Client.send(command);
 };
 
 export const getFileStream = async (key: string) => {

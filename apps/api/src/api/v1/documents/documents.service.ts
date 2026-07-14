@@ -10,6 +10,7 @@ import { generateUUID, tryFn } from "../../../lib/global-functions.js";
 import * as storage from "../../../lib/storage.js";
 import { generateThumbnailQueue } from "../../../queues/generate-thumbnail.js";
 import {
+  cancelDriveResumableUpload,
   createDriveDocumentFromUpload,
   createDriveFolder,
   createDriveResumableUpload,
@@ -432,4 +433,22 @@ export const mergeDocumentChunks = async ({
   await generateThumbnailQueue.add("generateThumbnail", document);
 
   return res;
+};
+
+export const terminateFileUpload = async ({ id, userId }: { id: string; userId: string }) => {
+  const file = await UploadingDocuments.findOne({ _id: id, userId });
+  if (!file) {
+    throw AppError.notFound();
+  }
+
+  if (file.source === "drive") {
+    if (file.sessionUrl) {
+      await cancelDriveResumableUpload({ userId, sessionUrl: file.sessionUrl });
+    }
+  } else {
+    await storage.abortMultiPartUpload({ bucketKey: file.bucketKey!, uploadId: file.uploadId! });
+  }
+
+  await file.deleteOne();
+  return file;
 };

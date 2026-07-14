@@ -14,6 +14,7 @@ import {
   listDocuments,
   mergeDocumentChunks,
   renameExistingDocument,
+  terminateFileUpload,
   trashExistingDocument,
 } from "./documents.service.js";
 
@@ -65,6 +66,13 @@ export const initiateUpload = async (req: Request, res: Response) => {
     userParentId: req.user.parentDirectoryId.toString(),
   });
   return res.ok({ message: "Upload Initiated", result });
+};
+
+export const terminateUpload = async (req: Request, res: Response) => {
+  const id = req.params.id as string;
+  const userId = req.user._id;
+  await terminateFileUpload({ id, userId });
+  return res.ok({ message: "Upload terminated" });
 };
 
 export const stitchDocument = async (req: Request, res: Response) => {
