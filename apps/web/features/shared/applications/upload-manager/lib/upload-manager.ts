@@ -4,10 +4,10 @@ import { isCancel } from "axios";
 import pLimit from "p-limit";
 import { HashWorkerReturnMessage } from "../types";
 import {
-  cancelDriveUpload,
   getDriveUploadedBytes,
   initiateFileUpload,
   stitchFile,
+  terminateUpload,
   uploadChunk,
   uploadDriveChunk,
 } from "./apis";
@@ -31,13 +31,16 @@ const sessionJobs = new Map<
     handler: FileSystemFileHandle;
     parentId?: string;
     source?: string;
-    driveSessionUrl?: string;
+    documentId?: string;
   }
 >();
 
 const isAbortError = (error: unknown) =>
   isCancel(error) ||
   (error instanceof DOMException && error.name === "AbortError");
+
+const getDriveFileId = (data: unknown) =>
+  (data as { id?: string } | null | undefined)?.id;
 
 const ensureReadPermission = async (handler: FileSystemFileHandle) => {
   if ((await handler.queryPermission()) === "granted") return true;
@@ -217,11 +220,15 @@ const processUpload = async (
         return;
       }
 
+      const existing = sessionJobs.get(id);
+      if (existing) sessionJobs.set(id, { ...existing, documentId: result.id });
+      updateUploadJobInDB(id, { documentId: result.id });
+
       await processDriveUpload(
         id,
         file,
         result.sessionUrl,
-        result.uploadId,
+        result.id,
         result.status,
         signal,
       );
@@ -300,7 +307,7 @@ const processUpload = async (
 
     if (!signal.aborted) {
       if (status !== "exist") {
-        await stitchFile({ uploadId: result.uploadId });
+        await stitchFile({ documentId: result.id });
       }
       useUploadStore.getState().updateFile({
         id,
@@ -324,20 +331,19 @@ const processDriveUpload = async (
   id: string,
   file: File,
   sessionUrl: string,
-  uploadId: string,
+  documentId: string,
   status: "new" | "progress",
   signal: AbortSignal,
 ) => {
-  const existing = sessionJobs.get(id);
-  if (existing)
-    sessionJobs.set(id, { ...existing, driveSessionUrl: sessionUrl });
-  updateUploadJobInDB(id, { sessionUrl });
-
   const total = file.size;
-  let uploaded =
-    status === "progress"
-      ? await getDriveUploadedBytes({ sessionUrl, size: total, signal })
-      : 0;
+  let uploaded = 0;
+  let driveFileId: string | undefined;
+
+  if (status === "progress") {
+    const probe = await getDriveUploadedBytes({ sessionUrl, size: total, signal });
+    uploaded = probe.uploaded;
+    driveFileId = getDriveFileId(probe.data);
+  }
   if (signal.aborted) return;
 
   let lastBytes = uploaded;
@@ -364,7 +370,7 @@ const processDriveUpload = async (
     const blob = file.slice(uploaded, uploaded + UPLOAD_CHUNK_SIZE);
     const start = uploaded;
 
-    await uploadDriveChunk({
+    const result = await uploadDriveChunk({
       sessionUrl,
       blob,
       start,
@@ -373,12 +379,16 @@ const processDriveUpload = async (
       onUploadProgress: (event) => reportProgress(start + event.loaded),
     });
 
+    if (result.completed) driveFileId = getDriveFileId(result.data);
     uploaded += blob.size;
   }
 
   if (signal.aborted) return;
 
-  await stitchFile({ uploadId });
+  driveFileId ??= (await getUploadJobFromDB(id))?.driveFileId;
+  if (driveFileId) await updateUploadJobInDB(id, { driveFileId });
+
+  await stitchFile({ documentId, driveFileId });
   useUploadStore.getState().updateFile({
     id,
     status: "completed",
@@ -411,11 +421,10 @@ export const resumeUpload = async (id: string) => {
   const handler = job?.handler ?? sessionJobs.get(id)?.handler;
   const parentId = job?.parentId ?? sessionJobs.get(id)?.parentId;
   const source = job?.source ?? sessionJobs.get(id)?.source;
-  const driveSessionUrl =
-    job?.sessionUrl ?? sessionJobs.get(id)?.driveSessionUrl;
+  const documentId = job?.documentId ?? sessionJobs.get(id)?.documentId;
   if (!handler || !(await ensureReadPermission(handler))) return;
 
-  sessionJobs.set(id, { handler, parentId, source, driveSessionUrl });
+  sessionJobs.set(id, { handler, parentId, source, documentId });
   useUploadStore.getState().updateFile({
     id,
     status: job?.hash ? "uploading" : "hashing",
@@ -431,16 +440,16 @@ export const cancelUpload = async (id: string) => {
   activeControllers.get(id)?.abort();
   activeControllers.delete(id);
 
-  const driveSessionUrl =
-    sessionJobs.get(id)?.driveSessionUrl ??
-    (await getUploadJobFromDB(id))?.sessionUrl;
+  const documentId =
+    sessionJobs.get(id)?.documentId ??
+    (await getUploadJobFromDB(id))?.documentId;
 
   sessionJobs.delete(id);
   useUploadStore.getState().removeFile(id);
   deleteUploadJobFromDB(id);
 
-  if (driveSessionUrl) {
-    cancelDriveUpload(driveSessionUrl).catch((error: unknown) =>
+  if (documentId) {
+    terminateUpload(documentId).catch((error: unknown) =>
       console.error(error),
     );
   }

@@ -1,4 +1,4 @@
-import { del, post, put } from "@/lib/axios";
+import { post, put } from "@/lib/axios";
 import type { AxiosProgressEvent } from "axios";
 import { UploadFileApiParams, UploadFileApiResponse } from "../types";
 
@@ -61,10 +61,12 @@ export const getDriveUploadedBytes = async ({
     validateStatus: (status) =>
       status === 308 || status === 200 || status === 201,
   });
-  if (res.status === 200 || res.status === 201) return size;
+  if (res.status === 200 || res.status === 201) {
+    return { uploaded: size, data: res.data };
+  }
   const range = res.headers["range"];
-  if (!range) return 0;
-  return Number(range.split("-")[1]) + 1;
+  if (!range) return { uploaded: 0 };
+  return { uploaded: Number(range.split("-")[1]) + 1 };
 };
 
 export const uploadDriveChunk = async ({
@@ -91,19 +93,27 @@ export const uploadDriveChunk = async ({
     validateStatus: (status) =>
       status === 308 || status === 200 || status === 201,
   });
-  return res.status === 200 || res.status === 201;
+  return {
+    completed: res.status === 200 || res.status === 201,
+    data: res.data,
+  };
 };
 
-export const cancelDriveUpload = async (sessionUrl: string) => {
-  await del(sessionUrl, {
-    withCredentials: false,
-    validateStatus: (status) =>
-      status === 499 || (status >= 200 && status < 300),
-  });
+export const terminateUpload = async (documentId: string) => {
+  await post(`/documents/terminate-upload/${documentId}`);
 };
 
-export const stitchFile = async ({ uploadId }: { uploadId: string }) => {
-  const res = await post(`/documents/stitch/${uploadId}`);
+export const stitchFile = async ({
+  documentId,
+  driveFileId,
+}: {
+  documentId: string;
+  driveFileId?: string;
+}) => {
+  const res = await post(
+    `/documents/stitch/${documentId}`,
+    driveFileId ? { driveFileId } : undefined,
+  );
   if (res.status === 200) {
     apiEvents.dispatchEvent(new CustomEvent("document-uploaded"));
   }

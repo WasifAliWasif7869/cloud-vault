@@ -33,7 +33,8 @@ export interface UploadJobRecord {
   hash: string;
   parentId?: string;
   source?: string;
-  sessionUrl?: string;
+  documentId?: string;
+  driveFileId?: string;
   status: StatusEnum;
   progress: number;
   name: string;
@@ -68,6 +69,7 @@ export interface UploadFileApiParams {
 }
 
 interface UploadFileApiNewFile {
+  id: string;
   source: "uploaded";
   status: "new";
   signedUrls: string[];
@@ -75,6 +77,7 @@ interface UploadFileApiNewFile {
 }
 
 interface UploadFileApiProgressingFile {
+  id: string;
   source: "uploaded";
   status: "progress";
   signedUrls: string[];
@@ -82,21 +85,25 @@ interface UploadFileApiProgressingFile {
   uploadId: string;
 }
 interface UploadFileApiCompletedFile {
+  id: string;
   source: "uploaded";
   status: "completed";
   uploadId: string;
 }
 interface UploadFileApiExistingFile {
+  id: string;
   source: "uploaded";
   status: "exist";
 }
 interface UploadFileApiDriveFile {
+  id: string;
   source: "drive";
   status: "new" | "progress";
   sessionUrl: string;
   uploadId: string;
 }
 interface UploadFileApiDriveExistingFile {
+  id: string;
   source: "drive";
   status: "exist";
 }
