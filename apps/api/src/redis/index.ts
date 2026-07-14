@@ -4,8 +4,10 @@ export const redisClient: RedisClientType = redis.createClient();
 
 async function connectToRedis() {
   try {
-    await redisClient.connect();
+    const pubClient = await redisClient.connect();
+    const subClient = await redisClient.duplicate().connect();
     console.log("Successfully Connected to Redis DB");
+    return { pubClient, subClient };
   } catch (err) {
     console.error("Redis Connect Failed", err);
     process.exit(1);

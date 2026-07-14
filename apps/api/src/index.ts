@@ -1,9 +1,11 @@
 import { createServer } from "node:http";
+import { Server } from "socket.io";
 import { createApp } from "./app.js";
 import { config } from "./config/index.js";
 import { connectToDB } from "./db/connection.js";
+import { socketAuthMiddleware } from "./middleware/socket.middleware.js";
 import connectToRedis from "./redis/index.js";
-import { Server } from "socket.io";
+import { createAdapter } from "@socket.io/redis-adapter";
 
 const app = createApp();
 
@@ -16,6 +18,8 @@ const io = new Server(httpServer, {
   },
 });
 
+io.use(socketAuthMiddleware);
+
 io.on("connection", (socket) => {
   console.log("socket mil gaee");
   console.log(socket.id);
@@ -25,7 +29,9 @@ io.on("connection", (socket) => {
 });
 
 await connectToDB();
-await connectToRedis();
+const res = await connectToRedis();
+
+io.adapter(createAdapter(res.pubClient, res.subClient));
 
 httpServer.listen(config.port, () => {
   console.log(`Server running on http://localhost:${config.port}`);
