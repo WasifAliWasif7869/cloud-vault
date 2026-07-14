@@ -4,6 +4,7 @@ import type {
   ListDocumentsParams,
   NewFolderParams,
   RenameDocumentParams,
+  StitchDocumentPayload,
   UploadDocumentPayload,
 } from "./documents.schema.js";
 import {
@@ -67,7 +68,9 @@ export const initiateUpload = async (req: Request, res: Response) => {
 };
 
 export const stitchDocument = async (req: Request, res: Response) => {
-  const uploadId = req.params.uploadId as string;
-  await mergeDocumentChunks({ uploadId });
+  const id = req.params.id as string;
+  const userId = req.user._id;
+  const { driveFileId } = req.body as StitchDocumentPayload;
+  await mergeDocumentChunks({ id, userId, driveFileId });
   return res.ok({ message: "Document Created" });
 };

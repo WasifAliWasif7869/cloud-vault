@@ -30,6 +30,14 @@ export type NewFolderParams = z.infer<typeof newFolderSchema>;
 export const renameDocumentSchema = z.object({ name: z.string("Invalid Name").min(1, "Name is required") });
 export type RenameDocumentParams = z.infer<typeof renameDocumentSchema>;
 
+export const stitchDocumentSchema = z.object({
+  driveFileId: z
+    .string({ error: "driveFileId is required" })
+    .min(1, { error: "driveFileId cannot be empty" })
+    .optional(),
+});
+export type StitchDocumentPayload = z.infer<typeof stitchDocumentSchema>;
+
 export const initiateUploadSchema = z.object({
   name: z.string().min(1),
   size: z.coerce.number(),

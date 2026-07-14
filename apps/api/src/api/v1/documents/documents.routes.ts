@@ -10,7 +10,11 @@ documentsRouter.post(
   validateSchema(documentsSchema.initiateUploadSchema),
   documentsController.initiateUpload,
 );
-documentsRouter.post("/stitch/:uploadId", documentsController.stitchDocument);
+documentsRouter.post(
+  "/stitch/:id",
+  validateSchema(documentsSchema.stitchDocumentSchema),
+  documentsController.stitchDocument,
+);
 documentsRouter.post(
   "/create-folder",
   validateSchema(documentsSchema.newFolderSchema),

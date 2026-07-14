@@ -9,11 +9,17 @@ import { AppError } from "../../../lib/app-error.js";
 import { generateUUID, tryFn } from "../../../lib/global-functions.js";
 import * as storage from "../../../lib/storage.js";
 import { generateThumbnailQueue } from "../../../queues/generate-thumbnail.js";
-import { createDriveFolder, createDriveResumableUpload, trashDriveFile } from "../integrations/integrations.service.js";
+import {
+  createDriveDocumentFromUpload,
+  createDriveFolder,
+  createDriveResumableUpload,
+  trashDriveFile,
+} from "../integrations/integrations.service.js";
 import type {
   InitiateUploadPayload,
   ListDocumentsParams,
   NewFolderParams,
+  StitchDocumentPayload,
   UploadDocumentPayload,
 } from "./documents.schema.js";
 import type { BreadcrumbAggregationResult } from "./documents.types.js";
@@ -364,11 +370,30 @@ export const initiateFileUpload = async (data: InitiateUploadPayload & { userId:
   }
 };
 
-export const mergeDocumentChunks = async ({ uploadId }: { uploadId: string }) => {
-  const file = await UploadingDocuments.findOne({ uploadId });
+export const mergeDocumentChunks = async ({
+  id,
+  userId,
+  driveFileId,
+}: {
+  id: string;
+  userId: string;
+  driveFileId?: StitchDocumentPayload["driveFileId"];
+}) => {
+  const file = await UploadingDocuments.findOne({ _id: id, userId });
   if (!file) {
     throw AppError.notFound();
   }
+
+  if (file.source === "drive") {
+    if (!driveFileId) {
+      throw AppError.badRequest("Drive file details are required");
+    }
+    const driveDocument = await createDriveDocumentFromUpload({ userId, fileId: driveFileId });
+    await file.deleteOne();
+    return driveDocument;
+  }
+
+  const uploadId = file.uploadId!;
   const res = await storage.completeMultiPartUpload({ bucketKey: file.bucketKey!, uploadId, hash: file.hash });
   if (!res) throw AppError.badRequest("Invalid Upload Id");
 
