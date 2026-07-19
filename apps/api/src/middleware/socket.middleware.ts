@@ -1,6 +1,7 @@
-import type { ExtendedError, Socket } from "socket.io";
+import type { ExtendedError } from "socket.io";
 import { SESSION_ID_COOKIE_KEY } from "../config/constants.js";
 import { getSessionDetails } from "../redis/auth-session.js";
+import type { TypedSocket } from "../types/socket.js";
 
 const parseCookies = (cookieHeader?: string): Record<string, string> => {
   const cookies: Record<string, string> = {};
@@ -15,7 +16,7 @@ const parseCookies = (cookieHeader?: string): Record<string, string> => {
   return cookies;
 };
 
-export const socketAuthMiddleware = async (socket: Socket, next: (err?: ExtendedError) => void) => {
+export const socketAuthMiddleware = async (socket: TypedSocket, next: (err?: ExtendedError) => void) => {
   const cookies = parseCookies(socket.handshake.headers.cookie);
   const sid = cookies[SESSION_ID_COOKIE_KEY];
   if (!sid) {

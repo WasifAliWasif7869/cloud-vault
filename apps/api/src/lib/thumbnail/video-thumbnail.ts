@@ -4,8 +4,10 @@ import os from "node:os";
 import path from "node:path";
 import { Readable } from "node:stream";
 import sharp from "sharp";
+import { config } from "../../config/index.js";
 import type { DocumentsModelType } from "../../db/models/documents.model.js";
 import DocumentsModel from "../../db/models/documents.model.js";
+import { emitThumbnailGenerated } from "../../types/socket.js";
 import { getOptimalInterval } from "../global-functions.js";
 import { generateSignedUrl, uploadFileWithStream } from "../storage.js";
 
@@ -134,6 +136,24 @@ export const generateVideoStoryboard = async (document: DocumentsModelType, thum
         },
       },
     );
+
+    if (document.documentId) {
+      const thumbnail = await generateSignedUrl(thumbnailKey);
+      emitThumbnailGenerated(document.userId.toString(), {
+        documentId: document.documentId,
+        thumbnail,
+        meta: {
+          columns: GRID_COLUMNS,
+          rows: GRID_ROWS,
+          width: FRAME_WIDTH,
+          height: frameHeight,
+          totalFrames,
+          interval: INTERVAL_SECONDS,
+          duration,
+          storyboard: `${config.baseUrl}/api/v1/documents/${document.documentId}/storyboard.vtt`,
+        },
+      });
+    }
   } finally {
     await fs.rm(tempDir, { recursive: true, force: true });
   }

@@ -1,18 +1,19 @@
 import { createServer } from "node:http";
+import { createAdapter } from "@socket.io/redis-adapter";
+import type { DefaultEventsMap } from "socket.io";
 import { Server } from "socket.io";
 import { createApp } from "./app.js";
 import { config } from "./config/index.js";
 import { connectToDB } from "./db/connection.js";
 import { socketAuthMiddleware } from "./middleware/socket.middleware.js";
 import connectToRedis from "./redis/index.js";
-import { createAdapter } from "@socket.io/redis-adapter";
-import type { ClientToServerEvents, ServerToClientEvents } from "./types/socket.js";
+import type { ClientToServerEvents, ServerToClientEvents, SocketData } from "./types/socket.js";
 
 const app = createApp();
 
 const httpServer = createServer(app);
 
-const io = new Server<ClientToServerEvents, ServerToClientEvents>(httpServer, {
+const io = new Server<ClientToServerEvents, ServerToClientEvents, DefaultEventsMap, SocketData>(httpServer, {
   cors: {
     origin: config.frontendBaseUrl,
     credentials: true,
@@ -22,8 +23,8 @@ const io = new Server<ClientToServerEvents, ServerToClientEvents>(httpServer, {
 io.use(socketAuthMiddleware);
 
 io.on("connection", (socket) => {
-  console.log("socket mil gaee");
-  console.log(socket.id);
+  const userId = socket.data.user?._id;
+  if (userId) socket.join(userId.toString());
   socket.on("disconnect", (e) => {
     console.log(e);
   });

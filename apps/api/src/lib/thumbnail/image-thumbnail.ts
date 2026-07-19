@@ -2,7 +2,8 @@ import { PassThrough, type Readable } from "node:stream";
 import sharp from "sharp";
 import type { DocumentsModelType } from "../../db/models/documents.model.js";
 import DocumentsModel from "../../db/models/documents.model.js";
-import { getFileStream, uploadFileWithStream } from "../storage.js";
+import { emitThumbnailGenerated } from "../../types/socket.js";
+import { generateSignedUrl, getFileStream, uploadFileWithStream } from "../storage.js";
 
 export const generateImageThumbnail = async (document: DocumentsModelType, thumbnailKey: string) => {
   const response = await getFileStream(document.fileUri || "");
@@ -16,4 +17,8 @@ export const generateImageThumbnail = async (document: DocumentsModelType, thumb
   downloadedImageStream.pipe(sharpTransform).pipe(resizedImageStream);
   await uploadFileWithStream(thumbnailKey, resizedImageStream, "image/webp");
   await DocumentsModel.updateOne({ _id: document._id }, { $set: { thumbnail: thumbnailKey } });
+  if (document.documentId) {
+    const thumbnail = await generateSignedUrl(thumbnailKey);
+    emitThumbnailGenerated(document.userId.toString(), { documentId: document.documentId, thumbnail });
+  }
 };
