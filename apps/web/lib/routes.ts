@@ -7,7 +7,7 @@ export const ROUTES = {
   MY_FILES: "/my-files",
   RECENT: "/recent",
   SHARED: "/shared",
-  RECYCLE_BIN: "/recycle-bin",
+  TRASHED: "/trashed",
   GOOGLE_DRIVE: "/google-drive",
   ANALYTICS: "/analytics",
 } as const satisfies Record<string, Route>;

@@ -46,8 +46,8 @@ export const SIDEBAR_GROUP: SidebarGroup[] = [
         icon: Share2,
       },
       {
-        title: "Recycle Bin",
-        href: ROUTES.RECYCLE_BIN,
+        title: "Trashed",
+        href: ROUTES.TRASHED,
         icon: Trash2,
       },
     ],

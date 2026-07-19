@@ -14,6 +14,7 @@ export const useGetDocuments = () => {
       : filters.source,
     search: filters.search,
     parentId: filters.parentId ? filters.parentId : undefined,
+    trashed: pathname.startsWith(ROUTES.TRASHED) ? true : undefined,
   };
 
   return useQuery({

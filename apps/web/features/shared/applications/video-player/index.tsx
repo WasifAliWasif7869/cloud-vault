@@ -12,7 +12,11 @@ import { DocumentItem } from "../../types/documents";
 export default function VideoPlayer({ document }: { document: DocumentItem }) {
   return (
     <div className="flex grow items-center justify-center">
-      <MediaPlayer title="Sprite Fight" src={document.fileUri!}>
+      <MediaPlayer
+        title="Sprite Fight"
+        src={document.fileUri!}
+        crossOrigin="use-credentials"
+      >
         <MediaProvider />
         <DefaultVideoLayout
           thumbnails={document.meta.storyboard}
