@@ -115,12 +115,14 @@ export const listDocuments = async (user: UserModelType, params: ListDocumentsPa
     ).map(async (doc: DocumentsModelType) => {
       const thumbnailUrl = doc.thumbnail || "";
       if (thumbnailUrl.startsWith("thumbnails/") || doc.integrationId === "uploaded") {
-        const [thumbnail, fileUri, spriteUri] = await Promise.all([
+        const spriteKeys: string[] = doc.meta?.spriteUris ?? [];
+        const [thumbnail, fileUri, storyboardVtt, ...spriteUris] = await Promise.all([
           storage.generateSignedUrl(thumbnailUrl),
           storage.generateSignedUrl(doc.fileUri),
-          storage.generateSignedUrl(doc.meta?.spriteUri),
+          storage.generateSignedUrl(doc.meta?.storyboardVtt),
+          ...spriteKeys.map((key) => storage.generateSignedUrl(key)),
         ]);
-        return { ...doc, thumbnail, fileUri, meta: { ...doc.meta, spriteUri } };
+        return { ...doc, thumbnail, fileUri, meta: { ...doc.meta, storyboardVtt, spriteUris } };
       }
       return doc;
     }),
