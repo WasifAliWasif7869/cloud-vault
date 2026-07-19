@@ -32,6 +32,7 @@ documentsRouter.post(
   validateSchema(documentsSchema.uploadDocumentSchema),
   documentsController.uploadDocument,
 );
+documentsRouter.get("/:documentId/storyboard.vtt", documentsController.getStoryboard);
 documentsRouter.get(
   "{/:parentId}",
   validateSchema(documentsSchema.listDocumentsParamsSchema),

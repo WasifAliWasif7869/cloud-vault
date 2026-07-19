@@ -2,12 +2,12 @@ import { spawn } from "node:child_process";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { PassThrough, Readable } from "node:stream";
+import { Readable } from "node:stream";
 import sharp from "sharp";
-import type { DocumentsModelType } from "../db/models/documents.model.js";
-import DocumentsModel from "../db/models/documents.model.js";
-import { getOptimalInterval } from "./global-functions.js";
-import { generateSignedUrl, getFileStream, uploadFileWithStream } from "./storage.js";
+import type { DocumentsModelType } from "../../db/models/documents.model.js";
+import DocumentsModel from "../../db/models/documents.model.js";
+import { getOptimalInterval } from "../global-functions.js";
+import { generateSignedUrl, uploadFileWithStream } from "../storage.js";
 
 const FRAME_WIDTH = 160;
 const GRID_COLUMNS = 5;
@@ -38,21 +38,7 @@ const formatVttTimestamp = (totalSeconds: number) => {
   return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}.${pad(milliseconds, 3)}`;
 };
 
-const generateImageThumbnail = async (document: DocumentsModelType, thumbnailKey: string) => {
-  const response = await getFileStream(document.fileUri || "");
-  if (!response.Body) throw new Error(`Failed to retrieve the image for document ${document._id}`);
-  const sharpTransform = sharp()
-    .rotate()
-    .resize({ width: 300, height: 300, fit: "inside", withoutEnlargement: true })
-    .webp({ quality: 80 });
-  const downloadedImageStream = response.Body as Readable;
-  const resizedImageStream = new PassThrough();
-  downloadedImageStream.pipe(sharpTransform).pipe(resizedImageStream);
-  await uploadFileWithStream(thumbnailKey, resizedImageStream, "image/webp");
-  await DocumentsModel.updateOne({ _id: document._id }, { $set: { thumbnail: thumbnailKey } });
-};
-
-const generateVideoStoryboard = async (document: DocumentsModelType, thumbnailKey: string) => {
+export const generateVideoStoryboard = async (document: DocumentsModelType, thumbnailKey: string) => {
   const signedUrl = await generateSignedUrl(document.fileUri!);
   if (!signedUrl) throw new Error(`Failed to sign the video url for document ${document._id}`);
 
@@ -128,24 +114,6 @@ const generateVideoStoryboard = async (document: DocumentsModelType, thumbnailKe
       spriteUris.push(spriteKey);
     }
 
-    let vttContent = "WEBVTT\n\n";
-    for (let frameIndex = 0; frameIndex < totalFrames; frameIndex++) {
-      const sheetIndex = Math.floor(frameIndex / FRAMES_PER_SHEET);
-      const indexInSheet = frameIndex % FRAMES_PER_SHEET;
-      const x = (indexInSheet % GRID_COLUMNS) * FRAME_WIDTH;
-      const y = Math.floor(indexInSheet / GRID_COLUMNS) * frameHeight;
-      const startTime = frameIndex * INTERVAL_SECONDS;
-      const endTime = Math.min((frameIndex + 1) * INTERVAL_SECONDS, duration || (frameIndex + 1) * INTERVAL_SECONDS);
-      const spriteName = path.basename(spriteUris[sheetIndex]!);
-      vttContent += `${formatVttTimestamp(startTime)} --> ${formatVttTimestamp(endTime)}\n`;
-      vttContent += `${spriteName}#xywh=${x},${y},${FRAME_WIDTH},${frameHeight}\n\n`;
-    }
-
-    const vttPath = path.join(tempDir, "storyboard.vtt");
-    await fs.writeFile(vttPath, vttContent, "utf-8");
-    const vttKey = `storyboards/${document.userId}/${document.documentId}/storyboard.vtt`;
-    await uploadFileWithStream(vttKey, Readable.from(vttContent), "text/vtt");
-
     await uploadFileWithStream(thumbnailKey, Readable.from(posterBuffer), "image/webp");
 
     await DocumentsModel.updateOne(
@@ -154,7 +122,6 @@ const generateVideoStoryboard = async (document: DocumentsModelType, thumbnailKe
         $set: {
           thumbnail: thumbnailKey,
           meta: {
-            storyboardVtt: vttKey,
             spriteUris,
             columns: GRID_COLUMNS,
             rows: GRID_ROWS,
@@ -162,6 +129,7 @@ const generateVideoStoryboard = async (document: DocumentsModelType, thumbnailKe
             height: frameHeight,
             totalFrames,
             interval: INTERVAL_SECONDS,
+            duration,
           },
         },
       },
@@ -171,14 +139,38 @@ const generateVideoStoryboard = async (document: DocumentsModelType, thumbnailKe
   }
 };
 
-export const generateThumbnail = async (document: DocumentsModelType) => {
-  const mimeType = document.mimeType || "";
-  const thumbnailKey = `thumbnails/${document.userId}/${document.documentId}.webp`;
-  if (mimeType.startsWith("image/")) {
-    await generateImageThumbnail(document, thumbnailKey);
-  } else if (mimeType.startsWith("video/")) {
-    await generateVideoStoryboard(document, thumbnailKey);
-  } else {
-    console.info(`Document ${document._id} is of type ${mimeType}. Thumbnail generation not supported for this type.`);
+export const buildStoryboardVtt = ({
+  spriteUrls,
+  columns,
+  rows,
+  width,
+  height,
+  totalFrames,
+  interval,
+  duration,
+}: {
+  spriteUrls: (string | null | undefined)[];
+  columns: number;
+  rows: number;
+  width: number;
+  height: number;
+  totalFrames: number;
+  interval: number;
+  duration?: number;
+}) => {
+  const framesPerSheet = columns * rows;
+  let vttContent = "WEBVTT\n\n";
+  for (let frameIndex = 0; frameIndex < totalFrames; frameIndex++) {
+    const sheetIndex = Math.floor(frameIndex / framesPerSheet);
+    const indexInSheet = frameIndex % framesPerSheet;
+    const x = (indexInSheet % columns) * width;
+    const y = Math.floor(indexInSheet / columns) * height;
+    const startTime = frameIndex * interval;
+    const endTime = Math.min((frameIndex + 1) * interval, duration || (frameIndex + 1) * interval);
+    const spriteUrl = spriteUrls[sheetIndex];
+    if (!spriteUrl) continue;
+    vttContent += `${formatVttTimestamp(startTime)} --> ${formatVttTimestamp(endTime)}\n`;
+    vttContent += `${spriteUrl}#xywh=${x},${y},${width},${height}\n\n`;
   }
+  return vttContent;
 };

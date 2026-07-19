@@ -10,6 +10,7 @@ import type {
 import {
   createNewFolder,
   createUploadUrls,
+  getStoryboardVtt,
   initiateFileUpload,
   listDocuments,
   mergeDocumentChunks,
@@ -82,4 +83,12 @@ export const stitchDocument = async (req: Request, res: Response) => {
   const { driveFileId } = req.body as StitchDocumentPayload;
   await mergeDocumentChunks({ id, userId, driveFileId });
   return res.ok({ message: "Document Created" });
+};
+
+export const getStoryboard = async (req: Request, res: Response) => {
+  const userId = req.user._id;
+  const documentId = req.params.documentId as string;
+  const vtt = await getStoryboardVtt({ userId, documentId });
+  res.setHeader("Content-Type", "text/vtt");
+  return res.send(vtt);
 };

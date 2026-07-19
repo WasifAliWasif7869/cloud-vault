@@ -1,6 +1,7 @@
 import type { QueryFilter } from "mongoose";
 import mongoose from "mongoose";
 import { DOCUMENT_CHUNK_SIZE, DRIVE_FOLDER_MIME_TYPE } from "../../../config/constants.js";
+import { config } from "../../../config/index.js";
 import DocumentsModel, { type DocumentsModelType } from "../../../db/models/documents.model.js";
 import GoogleDriveModel from "../../../db/models/google-drive.model.js";
 import UploadingDocuments from "../../../db/models/uploading-documents.js";
@@ -8,6 +9,7 @@ import type { UserModelType } from "../../../db/models/user.model.js";
 import { AppError } from "../../../lib/app-error.js";
 import { generateUUID, tryFn } from "../../../lib/global-functions.js";
 import * as storage from "../../../lib/storage.js";
+import { buildStoryboardVtt } from "../../../lib/thumbnail/video-thumbnail.js";
 import { generateThumbnailQueue } from "../../../queues/generate-thumbnail.js";
 import {
   cancelDriveResumableUpload,
@@ -115,14 +117,17 @@ export const listDocuments = async (user: UserModelType, params: ListDocumentsPa
     ).map(async (doc: DocumentsModelType) => {
       const thumbnailUrl = doc.thumbnail || "";
       if (thumbnailUrl.startsWith("thumbnails/") || doc.integrationId === "uploaded") {
-        const spriteKeys: string[] = doc.meta?.spriteUris ?? [];
-        const [thumbnail, fileUri, storyboardVtt, ...spriteUris] = await Promise.all([
+        const [thumbnail, fileUri] = await Promise.all([
           storage.generateSignedUrl(thumbnailUrl),
           storage.generateSignedUrl(doc.fileUri),
-          storage.generateSignedUrl(doc.meta?.storyboardVtt),
-          ...spriteKeys.map((key) => storage.generateSignedUrl(key)),
         ]);
-        return { ...doc, thumbnail, fileUri, meta: { ...doc.meta, storyboardVtt, spriteUris } };
+        const meta: Record<string, unknown> = { ...doc.meta };
+        const spriteUris = meta.spriteUris;
+        const hasStoryboard = Array.isArray(spriteUris) && spriteUris.length > 0;
+        delete meta.spriteUris;
+        delete meta.storyboardVtt;
+        const storyboard = hasStoryboard ? `${config.baseUrl}/api/v1/documents/${doc.documentId}/storyboard.vtt` : null;
+        return { ...doc, thumbnail, fileUri, meta: { ...meta, storyboard } };
       }
       return doc;
     }),
@@ -453,4 +458,26 @@ export const terminateFileUpload = async ({ id, userId }: { id: string; userId: 
 
   await file.deleteOne();
   return file;
+};
+
+export const getStoryboardVtt = async ({ userId, documentId }: { userId: string; documentId: string }) => {
+  const doc = await DocumentsModel.findOne({ userId, documentId }).lean();
+  if (!doc) throw AppError.notFound("Document not found");
+
+  const meta = (doc.meta ?? {}) as Record<string, number | string[]>;
+  const spriteKeys = (meta.spriteUris as string[]) ?? [];
+  if (spriteKeys.length === 0) throw AppError.notFound("Storyboard not available for this document");
+
+  const spriteUrls = await Promise.all(spriteKeys.map((key) => storage.generateSignedUrl(key)));
+
+  return buildStoryboardVtt({
+    spriteUrls,
+    columns: meta.columns as number,
+    rows: meta.rows as number,
+    width: meta.width as number,
+    height: meta.height as number,
+    totalFrames: meta.totalFrames as number,
+    interval: meta.interval as number,
+    duration: meta.duration as number,
+  });
 };
