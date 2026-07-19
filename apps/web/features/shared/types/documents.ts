@@ -22,11 +22,13 @@ export interface DocumentItem {
   childCount?: number;
   meta: {
     columns?: number;
-    interval?: number;
     rows?: number;
-    spriteUri?: string;
-    totalFrames?: number;
     width?: number;
+    height?: number;
+    totalFrames?: number;
+    interval?: number;
+    duration?: number;
+    storyboard?: string;
   } & Record<string, string | number | boolean>;
 }
 

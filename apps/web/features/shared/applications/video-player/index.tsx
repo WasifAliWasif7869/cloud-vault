@@ -15,7 +15,7 @@ export default function VideoPlayer({ document }: { document: DocumentItem }) {
       <MediaPlayer title="Sprite Fight" src={document.fileUri!}>
         <MediaProvider />
         <DefaultVideoLayout
-          // thumbnails="https://files.vidstack.io/sprite-fight/thumbnails.vtt"
+          thumbnails={document.meta.storyboard}
           icons={defaultLayoutIcons}
         />
       </MediaPlayer>
