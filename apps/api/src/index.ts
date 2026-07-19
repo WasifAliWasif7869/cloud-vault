@@ -6,12 +6,13 @@ import { connectToDB } from "./db/connection.js";
 import { socketAuthMiddleware } from "./middleware/socket.middleware.js";
 import connectToRedis from "./redis/index.js";
 import { createAdapter } from "@socket.io/redis-adapter";
+import type { ClientToServerEvents, ServerToClientEvents } from "./types/socket.js";
 
 const app = createApp();
 
 const httpServer = createServer(app);
 
-const io = new Server(httpServer, {
+const io = new Server<ClientToServerEvents, ServerToClientEvents>(httpServer, {
   cors: {
     origin: config.frontendBaseUrl,
     credentials: true,
@@ -26,6 +27,11 @@ io.on("connection", (socket) => {
   socket.on("disconnect", (e) => {
     console.log(e);
   });
+});
+
+app.use((req, _res, next) => {
+  req.io = io;
+  next();
 });
 
 await connectToDB();

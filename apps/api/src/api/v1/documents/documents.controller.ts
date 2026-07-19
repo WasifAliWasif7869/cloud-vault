@@ -70,6 +70,7 @@ export const initiateUpload = async (req: Request, res: Response) => {
 
 export const terminateUpload = async (req: Request, res: Response) => {
   const id = req.params.id as string;
+
   const userId = req.user._id;
   await terminateFileUpload({ id, userId });
   return res.ok({ message: "Upload terminated" });

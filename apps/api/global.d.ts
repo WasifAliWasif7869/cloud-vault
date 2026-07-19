@@ -2,6 +2,7 @@ import type { Document } from "mongoose";
 import type { UserModelType } from "./src/db/models/user.model.ts";
 import type { DeviceDetails } from "./src/middleware/device.middleware.ts";
 import type { GeoLocation } from "./src/lib/geo-location.ts";
+import type { TypedSocketServer } from "./src/types/socket.ts";
 
 declare global {
   interface SessionType {
@@ -28,6 +29,7 @@ declare global {
       user: SessionType["user"];
       deviceDetails: DeviceDetails;
       loggedDeviceDetails: SessionType["deviceDetails"];
+      io: TypedSocketServer;
     }
   }
 }
