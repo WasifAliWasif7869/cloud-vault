@@ -10,16 +10,39 @@ import GoogleDriveModel, { type GoogleDriveSchemaType } from "../../../db/models
 import { AppError } from "../../../lib/app-error.js";
 import { generateUUID, isGoogleDriveFolder, tryFn } from "../../../lib/global-functions.js";
 import {
+  batchGetDriveThumbnailLinks,
   getGoogleDriveAuthUrl,
   getGoogleDriveTokens,
   getUserDriveClient,
   getUserDriveOAuthClient,
 } from "../../../lib/google-auth.js";
+import { uploadDriveThumbnail } from "../../../lib/thumbnail/drive-thumbnail.js";
+import { bucketFileCleaner } from "../../../queues/bucket-file-cleaner.js";
 import { driveDeltaSyncQueue } from "../../../queues/drive-delta-sync.js";
 import { driveFullSycQueue } from "../../../queues/drive-full-sync.js";
+import { driveThumbnailQueue } from "../../../queues/drive-thumbnail.js";
+import { emitDocumentsAdded, emitDocumentsDeleted, emitDocumentsUpdated } from "../../../types/socket.js";
+import { serializeDocumentForClient } from "../documents/documents.serializer.js";
 
 type GoogleDriveIntegration = InstanceType<typeof GoogleDriveModel>;
 type DriveClient = ReturnType<typeof getUserDriveClient>;
+
+const DRIVE_THUMBNAIL_BATCH_SIZE = 2;
+
+const partitionUpsertsByInsert = (
+  fileIdByIndex: (string | undefined)[],
+  result: Awaited<ReturnType<typeof DocumentsModel.bulkWrite>>,
+) => {
+  const insertedIndices = new Set(Object.keys(result.upsertedIds ?? {}));
+  const added: string[] = [];
+  const updated: string[] = [];
+  fileIdByIndex.forEach((fileId, index) => {
+    if (!fileId) return;
+    if (insertedIndices.has(String(index))) added.push(fileId);
+    else updated.push(fileId);
+  });
+  return { added, updated };
+};
 
 export const deleteDriveIntegrationAndFiles = async (userId: string) => {
   const driveIntegration = await GoogleDriveModel.findOne({ userId });
@@ -27,12 +50,28 @@ export const deleteDriveIntegrationAndFiles = async (userId: string) => {
     throw AppError.notFound();
   }
 
+  const driveDocs = await DocumentsModel.find({
+    userId,
+    integrationId: "GoogleDrive",
+  })
+    .select("documentId thumbnail")
+    .lean();
+
   const session = await mongoose.startSession();
   await session.withTransaction(async () => {
     await driveIntegration.deleteOne({ session });
     await DocumentsModel.deleteMany({ userId, integrationId: "GoogleDrive" }, { session });
   });
   session.endSession();
+
+  for (const doc of driveDocs) {
+    if (doc.thumbnail?.startsWith("thumbnails/"))
+      await bucketFileCleaner.add("bucketFileCleaner", { key: doc.thumbnail });
+  }
+  emitDocumentsDeleted(
+    userId,
+    driveDocs.map((doc) => doc.documentId).filter((id): id is string => !!id),
+  );
   if (driveIntegration?.details?.webhook?.id) {
     const drive = createDriveClientForIntegration(driveIntegration);
     const [stopErr] = await tryFn(() =>
@@ -158,8 +197,23 @@ const invalidateDriveAuth = async (integration: GoogleDriveIntegration) => {
   await GoogleDriveModel.findByIdAndUpdate(integration.id, { $set: { details: revokedDetails } });
 };
 
+const enqueueThumbnailCleanup = async (userId: string, documentIds: string[]) => {
+  if (!documentIds.length) return;
+  const docs = await DocumentsModel.find({
+    userId,
+    documentId: { $in: documentIds },
+    thumbnail: { $regex: "^thumbnails/" },
+  })
+    .select("thumbnail")
+    .lean();
+  for (const doc of docs) {
+    if (doc.thumbnail) await bucketFileCleaner.add("bucketFileCleaner", { key: doc.thumbnail });
+  }
+};
+
 /** Pages through every owned Drive file and mirrors it into the documents collection. */
 const mirrorDriveFiles = async (drive: DriveClient, integration: GoogleDriveIntegration) => {
+  const userId = integration.userId.toString();
   let nextPageToken = "";
   do {
     const [error] = await tryFn(async () => {
@@ -171,9 +225,16 @@ const mirrorDriveFiles = async (drive: DriveClient, integration: GoogleDriveInte
           "nextPageToken, files(id, name, fileExtension, mimeType, parents, thumbnailLink, webViewLink, size, starred, trashed, trashedTime)",
       });
 
-      const operations = data.files?.map((file) => toDocumentInsertOp(integration.userId.toString(), file)) ?? [];
+      const operations: AnyBulkWriteOperation<DocumentsModelType>[] = [];
+      const pageFileIds: (string | undefined)[] = [];
+      for (const file of data.files ?? []) {
+        operations.push(toDocumentInsertOp(userId, file));
+        pageFileIds.push(file.id ?? undefined);
+      }
       if (operations.length) {
-        await DocumentsModel.bulkWrite(operations, { ordered: false });
+        const result = await DocumentsModel.bulkWrite(operations, { ordered: false });
+        const { added } = partitionUpsertsByInsert(pageFileIds, result);
+        emitDocumentsAdded(userId, added);
       }
       nextPageToken = data?.nextPageToken || "";
     });
@@ -233,6 +294,88 @@ export const runGoogleDriveFullSync = async (userId: string) => {
 
   const [watchError] = await tryFn(() => registerDriveChangeWatch(drive, integration, userId));
   if (watchError) throw watchError;
+
+  await driveThumbnailQueue.add("driveThumbnail", { userId });
+};
+
+export const runGoogleDriveThumbnailSync = async (userId: string) => {
+  const integration = await GoogleDriveModel.findOne({ userId });
+  if (!integration) {
+    console.error("Integration details not found");
+    return;
+  }
+
+  const authClient = getUserDriveOAuthClient(driveCredentialsForIntegration(integration));
+  const documents = await DocumentsModel.find({
+    userId,
+    integrationId: "GoogleDrive",
+    type: "file",
+    thumbnail: { $regex: "^http" },
+  })
+    .select("documentId thumbnail")
+    .lean();
+
+  const downloadThumbnail = async (url: string) => {
+    const response = await authClient.request<ArrayBuffer>({ url, responseType: "arraybuffer" });
+    return Buffer.from(response.data);
+  };
+
+  const rethrowIfFatal = async (error: unknown) => {
+    if (error instanceof gaxios.GaxiosError) {
+      if (error.code === "invalid_grant" || error.status === 401) {
+        await invalidateDriveAuth(integration);
+        throw new UnrecoverableError("Drive Token revoked/expired or doesn't have required permissions.");
+      }
+      if (error.status === 429 || (error.status ?? 0) >= 500) throw error;
+    }
+  };
+
+  const bulkOps: AnyBulkWriteOperation<DocumentsModelType>[] = [];
+  const saveThumbnail = async (documentId: string, buffer: Buffer) => {
+    const [uploadError, thumbnailKey] = await tryFn(() => uploadDriveThumbnail(userId, documentId, buffer));
+    if (uploadError) {
+      console.error(`Failed to upload Drive thumbnail for document ${documentId}:`, uploadError);
+      return;
+    }
+    bulkOps.push({
+      updateOne: { filter: { userId, documentId }, update: { $set: { thumbnail: thumbnailKey } } },
+    });
+  };
+
+  const staleFileIds: string[] = [];
+  for (const document of documents) {
+    if (!document.documentId || !document.thumbnail) continue;
+    const [error, buffer] = await tryFn(() => downloadThumbnail(document.thumbnail!));
+    if (error) {
+      await rethrowIfFatal(error);
+      staleFileIds.push(document.documentId);
+      continue;
+    }
+    if (buffer) await saveThumbnail(document.documentId, buffer);
+  }
+
+  for (let i = 0; i < staleFileIds.length; i += DRIVE_THUMBNAIL_BATCH_SIZE) {
+    const chunk = staleFileIds.slice(i, i + DRIVE_THUMBNAIL_BATCH_SIZE);
+    const [batchError, freshLinks] = await tryFn(() => batchGetDriveThumbnailLinks(authClient, chunk));
+    if (batchError) {
+      await rethrowIfFatal(batchError);
+      console.error(`Failed to batch-fetch Drive thumbnail links for ${chunk.join(", ")}:`, batchError);
+      continue;
+    }
+    for (const documentId of chunk) {
+      const link = freshLinks?.get(documentId);
+      if (!link) continue;
+      const [error, buffer] = await tryFn(() => downloadThumbnail(link));
+      if (error) {
+        await rethrowIfFatal(error);
+        console.error(`Failed to download refreshed Drive thumbnail for document ${documentId}:`, error);
+        continue;
+      }
+      if (buffer) await saveThumbnail(documentId, buffer);
+    }
+  }
+
+  if (bulkOps.length) await DocumentsModel.bulkWrite(bulkOps, { ordered: false });
 };
 
 /**
@@ -278,19 +421,33 @@ export const runGoogleDriveDeltaSync = async (userId: string) => {
 
     const changes = data!.changes ?? [];
     const ops: AnyBulkWriteOperation<DocumentsModelType>[] = [];
+    const upsertFileIds: (string | undefined)[] = [];
+    const removedFileIds: string[] = [];
     for (const change of changes) {
       if (change.removed) {
         if (change.fileId) {
+          removedFileIds.push(change.fileId);
           ops.push({ deleteOne: { filter: { userId, documentId: change.fileId } } });
+          upsertFileIds.push(undefined);
         }
-      } else if (change.file?.trashed) {
-        ops.push(toDocumentInsertOp(userId, change.file));
       } else if (change.file) {
         ops.push(toDocumentInsertOp(userId, change.file));
+        upsertFileIds.push(change.file.id ?? undefined);
       }
     }
 
-    if (ops.length) await DocumentsModel.bulkWrite(ops, { ordered: false });
+    await enqueueThumbnailCleanup(userId, removedFileIds);
+    if (ops.length) {
+      const result = await DocumentsModel.bulkWrite(ops, { ordered: false });
+      const { added, updated } = partitionUpsertsByInsert(upsertFileIds, result);
+      emitDocumentsAdded(userId, added);
+      if (updated.length) {
+        const updatedDocs = await DocumentsModel.find({ userId, documentId: { $in: updated } }).lean();
+        const serialized = await Promise.all(updatedDocs.map((doc) => serializeDocumentForClient(doc)));
+        emitDocumentsUpdated(userId, serialized);
+      }
+    }
+    emitDocumentsDeleted(userId, removedFileIds);
 
     cursor = data!.nextPageToken || "";
     if (data!.newStartPageToken) newStartPageToken = data!.newStartPageToken;
@@ -300,6 +457,8 @@ export const runGoogleDriveDeltaSync = async (userId: string) => {
     integration.details!.startPageToken = newStartPageToken;
     await integration.save();
   }
+
+  await driveThumbnailQueue.add("driveThumbnail", { userId });
 };
 
 /**

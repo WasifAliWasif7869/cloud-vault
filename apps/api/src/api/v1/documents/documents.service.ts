@@ -1,7 +1,6 @@
 import type { QueryFilter } from "mongoose";
 import mongoose from "mongoose";
 import { DOCUMENT_CHUNK_SIZE, DRIVE_FOLDER_MIME_TYPE } from "../../../config/constants.js";
-import { config } from "../../../config/index.js";
 import DocumentsModel, { type DocumentsModelType } from "../../../db/models/documents.model.js";
 import GoogleDriveModel from "../../../db/models/google-drive.model.js";
 import UploadingDocuments from "../../../db/models/uploading-documents.js";
@@ -25,6 +24,7 @@ import type {
   StitchDocumentPayload,
   UploadDocumentPayload,
 } from "./documents.schema.js";
+import { serializeDocumentForClient } from "./documents.serializer.js";
 import type { BreadcrumbAggregationResult } from "./documents.types.js";
 
 export const listDocuments = async (user: UserModelType, params: ListDocumentsParams) => {
@@ -92,20 +92,6 @@ export const listDocuments = async (user: UserModelType, params: ListDocumentsPa
             childCount: {
               $arrayElemAt: ["$childData.count", 0],
             },
-            thumbnail: {
-              $cond: {
-                if: {
-                  $and: [
-                    { $eq: ["$integrationId", "GoogleDrive"] },
-                    { $ne: ["$thumbnail", null] },
-                    { $ne: [{ indexOfCP: ["$thumbnail", "googleusercontent.com"] }, -1] },
-                  ],
-                },
-                // biome-ignore lint: false positive
-                then: { $concat: ["https://drive.google.com/thumbnail?authuser=0&sz=w320&id=", "$documentId"] },
-                else: "$thumbnail",
-              },
-            },
           },
         },
         {
@@ -114,23 +100,7 @@ export const listDocuments = async (user: UserModelType, params: ListDocumentsPa
           },
         },
       ])
-    ).map(async (doc: DocumentsModelType) => {
-      const thumbnailUrl = doc.thumbnail || "";
-      if (thumbnailUrl.startsWith("thumbnails/") || doc.integrationId === "uploaded") {
-        const [thumbnail, fileUri] = await Promise.all([
-          storage.generateSignedUrl(thumbnailUrl),
-          storage.generateSignedUrl(doc.fileUri),
-        ]);
-        const meta: Record<string, unknown> = { ...doc.meta };
-        const spriteUris = meta.spriteUris;
-        const hasStoryboard = Array.isArray(spriteUris) && spriteUris.length > 0;
-        delete meta.spriteUris;
-        delete meta.storyboardVtt;
-        const storyboard = hasStoryboard ? `${config.baseUrl}/api/v1/documents/${doc.documentId}/storyboard.vtt` : null;
-        return { ...doc, thumbnail, fileUri, meta: { ...meta, storyboard } };
-      }
-      return doc;
-    }),
+    ).map((doc: DocumentsModelType) => serializeDocumentForClient(doc)),
   );
   if (!userSentId) {
     return { files, breadcrumbs: [] };

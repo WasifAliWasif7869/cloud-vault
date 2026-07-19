@@ -1,5 +1,5 @@
 import { drive } from "@googleapis/drive";
-import type { Credentials, OAuth2ClientOptions } from "google-auth-library";
+import type { Credentials, OAuth2Client, OAuth2ClientOptions } from "google-auth-library";
 import { google } from "googleapis";
 import { config } from "../config/index.js";
 
@@ -85,6 +85,43 @@ export const getGoogleDriveTokens = async (code: string) => {
     console.error("Failed to get Google Drive tokens", err);
     return null;
   }
+};
+
+export const batchGetDriveThumbnailLinks = async (authClient: OAuth2Client, fileIds: string[]) => {
+  const links = new Map<string, string>();
+  if (!fileIds.length) return links;
+
+  const boundary = "batch_drive_thumbnails";
+  const requestBody = `${fileIds
+    .map(
+      (id, index) =>
+        `--${boundary}\r\nContent-Type: application/http\r\nContent-ID: <item-${index}>\r\n\r\nGET /drive/v3/files/${id}?fields=id,thumbnailLink\r\n`,
+    )
+    .join("")}--${boundary}--`;
+
+  const response = await authClient.request<string>({
+    url: "https://www.googleapis.com/batch/drive/v3",
+    method: "POST",
+    headers: { "Content-Type": `multipart/mixed; boundary=${boundary}` },
+    data: requestBody,
+    responseType: "text",
+  });
+
+  const responseContentType = response.headers.get("content-type") ?? "";
+  const responseBoundary = /boundary=(?:")?([^";]+)/.exec(responseContentType)?.[1];
+  if (!responseBoundary) return links;
+
+  for (const segment of response.data.split(`--${responseBoundary}`)) {
+    const start = segment.indexOf("{");
+    const end = segment.lastIndexOf("}");
+    if (start === -1 || end <= start) continue;
+    try {
+      const parsed = JSON.parse(segment.slice(start, end + 1)) as { id?: string; thumbnailLink?: string };
+      if (parsed.id && parsed.thumbnailLink) links.set(parsed.id, parsed.thumbnailLink);
+    } catch {}
+  }
+
+  return links;
 };
 
 export const verifyAndGetDetails = async (idToken: string) => {
