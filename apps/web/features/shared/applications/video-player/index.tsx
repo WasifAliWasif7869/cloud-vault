@@ -8,8 +8,12 @@ import {
 } from "@vidstack/react/player/layouts/default";
 
 import { DocumentItem } from "../../types/documents";
+import StoryboardTimeSlider from "./components/storyboard-time-slider";
+import { useStoryboardThumbnails } from "./lib/use-storyboard-thumbnails";
 
 export default function VideoPlayer({ document }: { document: DocumentItem }) {
+  const thumbnails = useStoryboardThumbnails(document.meta.storyboard);
+
   return (
     <div className="flex grow items-center justify-center">
       <MediaPlayer
@@ -19,8 +23,9 @@ export default function VideoPlayer({ document }: { document: DocumentItem }) {
       >
         <MediaProvider />
         <DefaultVideoLayout
-          thumbnails={document.meta.storyboard}
+          thumbnails={thumbnails}
           icons={defaultLayoutIcons}
+          slots={{ timeSlider: <StoryboardTimeSlider /> }}
         />
       </MediaPlayer>
     </div>
