@@ -1,10 +1,8 @@
-import {
-  DocumentItem,
-  DocumentsListResponse,
-} from "@/features/shared/types/documents";
+import { DocumentsListResponse } from "@/features/shared/types/documents";
 import { useSocketEvent } from "@/hooks/use-socket-event";
 import { useQueryClient } from "@tanstack/react-query";
 import { AxiosResponse } from "axios";
+import { produce } from "immer";
 
 export interface ThumbnailGeneratedPayload {
   documentId: string;
@@ -20,26 +18,16 @@ export const useThumbnailGeneratedEvents = () => {
 
     queryClient.setQueriesData<AxiosResponse<DocumentsListResponse>>(
       { queryKey: ["documents-list"] },
-      (response) => {
-        if (!response) return response;
-        return {
-          ...response,
-          data: {
-            ...response.data,
-            files: response.data.files.map((file) =>
-              file.documentId === documentId
-                ? {
-                    ...file,
-                    thumbnail,
-                    meta: (meta
-                      ? { ...file.meta, ...meta }
-                      : file.meta) as DocumentItem["meta"],
-                  }
-                : file,
-            ),
-          },
-        };
-      },
+      (response) =>
+        response &&
+        produce(response, (draft) => {
+          const file = draft.data.files.find(
+            (file) => file.documentId === documentId,
+          );
+          if (!file) return;
+          file.thumbnail = thumbnail;
+          if (meta) Object.assign(file.meta, meta);
+        }),
     );
   });
 };
