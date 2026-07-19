@@ -35,6 +35,8 @@ export const mergeDocumentChunks = async ({
   const res = await storage.completeMultiPartUpload({ bucketKey: file.bucketKey!, uploadId, hash: file.hash });
   if (!res) throw AppError.badRequest("Invalid Upload Id");
 
+  const mimeType = file.mimeType || (await storage.detectMimeTypeFromKey(file.bucketKey!));
+
   const session = await mongoose.startSession();
   session.startTransaction();
   const [error, document] = await tryFn(async () => {
@@ -46,7 +48,7 @@ export const mergeDocumentChunks = async ({
         fileUri: file.bucketKey!,
         hash: file.hash,
         integrationId: "uploaded",
-        mimeType: file.mimeType,
+        mimeType,
         userId: file.userId,
         size: file.size,
         parentId: file.parentId,

@@ -13,6 +13,7 @@ import {
 import { Upload } from "@aws-sdk/lib-storage";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import type { UploadedFile } from "express-fileupload";
+import { fileTypeFromBuffer } from "file-type";
 import { SIGNED_URL_MAX_DURATION } from "../config/constants.js";
 import { config } from "../config/index.js";
 import { generateUUID, tryFn } from "./global-functions.js";
@@ -187,12 +188,30 @@ export const abortMultiPartUpload = async ({ bucketKey, uploadId }: { bucketKey:
   return await s3Client.send(command);
 };
 
-export const getFileStream = async (key: string) => {
+export const getFileStream = async (key: string, range?: string) => {
   const command = new GetObjectCommand({
     Bucket: config.r2BucketName,
     Key: key,
+    Range: range,
   });
   return await s3Client.send(command);
+};
+
+export const detectMimeTypeFromKey = async (key: string) => {
+  const [error, mimeType] = await tryFn(async () => {
+    const object = await getFileStream(key, "bytes=0-4100");
+    const chunks: Buffer[] = [];
+    for await (const chunk of object.Body as Readable) {
+      chunks.push(chunk as Buffer);
+    }
+    const detected = await fileTypeFromBuffer(Buffer.concat(chunks));
+    return detected?.mime ?? null;
+  });
+  if (error) {
+    console.error(`Failed to detect mime type for ${key}:`, error);
+    return null;
+  }
+  return mimeType;
 };
 
 export const uploadFileWithStream = async (key: string, stream: Readable, contentType?: string) => {

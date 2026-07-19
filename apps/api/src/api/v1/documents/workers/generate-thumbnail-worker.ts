@@ -1,6 +1,7 @@
 import { Worker } from "bullmq";
 import { config } from "../../../../config/index.js";
-import type { DocumentsModelType } from "../../../../db/models/documents.model.js";
+import DocumentsModel, { type DocumentsModelType } from "../../../../db/models/documents.model.js";
+import { detectMimeTypeFromKey } from "../../../../lib/storage.js";
 import { generateImageThumbnail } from "../../../../lib/thumbnail/image-thumbnail.js";
 import { generateVideoStoryboard } from "../../../../lib/thumbnail/video-thumbnail.js";
 
@@ -8,7 +9,14 @@ const generateThumbnailWorker = new Worker<DocumentsModelType>(
   "generateThumbnail",
   async (job) => {
     const document = job.data;
-    const mimeType = document.mimeType || "";
+    let mimeType = document.mimeType || "";
+    if (!mimeType && document.fileUri) {
+      mimeType = (await detectMimeTypeFromKey(document.fileUri)) || "";
+      if (mimeType) {
+        await DocumentsModel.updateOne({ _id: document._id }, { $set: { mimeType } });
+        document.mimeType = mimeType;
+      }
+    }
     const thumbnailKey = `thumbnails/${document.userId}/${document.documentId}.webp`;
     if (mimeType.startsWith("image/")) {
       await generateImageThumbnail(document, thumbnailKey);

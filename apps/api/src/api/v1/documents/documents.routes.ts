@@ -33,6 +33,7 @@ documentsRouter.post(
   documentsController.uploadDocument,
 );
 documentsRouter.get("/:documentId/storyboard.vtt", documentsController.getStoryboard);
+documentsRouter.get("/:documentId/stream", documentsController.streamMedia);
 documentsRouter.get(
   "{/:parentId}",
   validateSchema(documentsSchema.listDocumentsParamsSchema),

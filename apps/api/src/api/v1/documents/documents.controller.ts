@@ -14,6 +14,7 @@ import { initiateFileUpload } from "./use-cases/initiate-upload.js";
 import { listDocuments } from "./use-cases/list-documents.js";
 import { mergeDocumentChunks } from "./use-cases/merge-document-chunks.js";
 import { renameExistingDocument } from "./use-cases/rename-document.js";
+import { streamDocument } from "./use-cases/stream-document.js";
 import { terminateFileUpload } from "./use-cases/terminate-upload.js";
 import { trashExistingDocument } from "./use-cases/trash-document.js";
 
@@ -89,4 +90,17 @@ export const getStoryboard = async (req: Request, res: Response) => {
   const vtt = await getStoryboardVtt({ userId, documentId });
   res.setHeader("Content-Type", "text/vtt");
   return res.send(vtt);
+};
+
+export const streamMedia = async (req: Request, res: Response) => {
+  const userId = req.user._id;
+  const documentId = req.params.documentId as string;
+  const { statusCode, headers, stream } = await streamDocument({ userId, documentId, range: req.headers.range });
+  res.writeHead(statusCode, headers);
+  res.on("close", () => stream.destroy());
+  stream.on("error", (err) => {
+    console.error(`Stream error for document ${documentId}:`, err);
+    res.destroy(err);
+  });
+  stream.pipe(res);
 };
