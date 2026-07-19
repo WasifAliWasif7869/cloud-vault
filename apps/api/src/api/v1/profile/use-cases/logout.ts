@@ -1,0 +1,9 @@
+import { AppError } from "../../../../lib/app-error.js";
+import { revokeRedisSession } from "../../../../redis/auth-session.js";
+
+export const logout = async (sessionId: string, userId: string) => {
+  const result = await revokeRedisSession({ sessionId, userId });
+  if (!result) {
+    throw AppError.internal("Something went wrong while logging out");
+  }
+};

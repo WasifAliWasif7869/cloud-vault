@@ -1,7 +1,9 @@
 import type { Request, Response } from "express";
 import { SESSION_ID_COOKIE_KEY } from "../../../config/constants.js";
 import type { ProfileFormValues } from "./profile.schema.js";
-import { getProfile, logout, updateProfile } from "./profile.service.js";
+import { getProfile } from "./use-cases/get-profile.js";
+import { logout } from "./use-cases/logout.js";
+import { updateProfile } from "./use-cases/update-profile.js";
 
 export const getUserInfo = async (req: Request, res: Response) => {
   const user = await getProfile(req.user);

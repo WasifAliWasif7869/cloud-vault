@@ -2,7 +2,11 @@ import type { Request, Response } from "express";
 import { config } from "../../../config/index.js";
 import { establishUserSession } from "../../../lib/session.js";
 import type { SignInValues, SignUpValues, VerifyEmailValues } from "./auth.schemas.js";
-import { getGoogleLoginUrl, resolveGoogleUser, sendVerificationOTP, signInUser, signUpUser } from "./auth.service.js";
+import { getGoogleLoginUrl } from "./use-cases/get-google-login-url.js";
+import { resolveGoogleUser } from "./use-cases/resolve-google-user.js";
+import { sendVerificationOTP } from "./use-cases/send-verification-otp.js";
+import { signInUser } from "./use-cases/sign-in-user.js";
+import { signUpUser } from "./use-cases/sign-up-user.js";
 
 export const googleLoginHandler = (_req: Request, res: Response): void => {
   const url = getGoogleLoginUrl();

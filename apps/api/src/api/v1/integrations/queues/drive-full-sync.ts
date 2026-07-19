@@ -1,5 +1,5 @@
 import { Queue } from "bullmq";
-import { defaultQueueConfig } from "./queue.config.js";
+import { defaultQueueConfig } from "../../../../queues/queue.config.js";
 
 export const driveFullSycQueue = new Queue("driveFullSync", {
   ...defaultQueueConfig,

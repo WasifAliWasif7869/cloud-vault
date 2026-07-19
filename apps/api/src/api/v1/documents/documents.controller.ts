@@ -7,17 +7,15 @@ import type {
   StitchDocumentPayload,
   UploadDocumentPayload,
 } from "./documents.schema.js";
-import {
-  createNewFolder,
-  createUploadUrls,
-  getStoryboardVtt,
-  initiateFileUpload,
-  listDocuments,
-  mergeDocumentChunks,
-  renameExistingDocument,
-  terminateFileUpload,
-  trashExistingDocument,
-} from "./documents.service.js";
+import { createNewFolder } from "./use-cases/create-folder.js";
+import { createUploadUrls } from "./use-cases/create-upload-urls.js";
+import { getStoryboardVtt } from "./use-cases/get-storyboard-vtt.js";
+import { initiateFileUpload } from "./use-cases/initiate-upload.js";
+import { listDocuments } from "./use-cases/list-documents.js";
+import { mergeDocumentChunks } from "./use-cases/merge-document-chunks.js";
+import { renameExistingDocument } from "./use-cases/rename-document.js";
+import { terminateFileUpload } from "./use-cases/terminate-upload.js";
+import { trashExistingDocument } from "./use-cases/trash-document.js";
 
 export const listMyDocuments = async (req: Request, res: Response) => {
   const user = req.user;

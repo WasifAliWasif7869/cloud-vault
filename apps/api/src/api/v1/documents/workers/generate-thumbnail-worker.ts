@@ -1,8 +1,8 @@
 import { Worker } from "bullmq";
-import { config } from "../config/index.js";
-import type { DocumentsModelType } from "../db/models/documents.model.js";
-import { generateImageThumbnail } from "../lib/thumbnail/image-thumbnail.js";
-import { generateVideoStoryboard } from "../lib/thumbnail/video-thumbnail.js";
+import { config } from "../../../../config/index.js";
+import type { DocumentsModelType } from "../../../../db/models/documents.model.js";
+import { generateImageThumbnail } from "../../../../lib/thumbnail/image-thumbnail.js";
+import { generateVideoStoryboard } from "../../../../lib/thumbnail/video-thumbnail.js";
 
 const generateThumbnailWorker = new Worker<DocumentsModelType>(
   "generateThumbnail",

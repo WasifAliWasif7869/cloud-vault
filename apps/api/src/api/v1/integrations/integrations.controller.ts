@@ -1,12 +1,10 @@
 import type { Request, Response } from "express";
 import { config } from "../../../config/index.js";
-import {
-  connectGoogleDrive,
-  deleteDriveIntegrationAndFiles,
-  forceSyncDriveForUser,
-  generateGoogleDriveAuthUrl,
-  getDriveStatus,
-} from "./integrations.service.js";
+import { connectGoogleDrive } from "./use-cases/connect-google-drive.js";
+import { deleteDriveIntegrationAndFiles } from "./use-cases/delete-drive-integration.js";
+import { forceSyncDriveForUser } from "./use-cases/force-sync.js";
+import { generateGoogleDriveAuthUrl } from "./use-cases/generate-auth-url.js";
+import { getDriveStatus } from "./use-cases/get-drive-status.js";
 
 export const googleDriveAuthUrl = (_req: Request, res: Response) => {
   const url = generateGoogleDriveAuthUrl();

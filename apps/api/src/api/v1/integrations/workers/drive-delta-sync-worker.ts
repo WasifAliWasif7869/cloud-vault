@@ -1,5 +1,5 @@
 import { Worker } from "bullmq";
-import { runGoogleDriveDeltaSync } from "../api/v1/integrations/integrations.service.js";
+import { runGoogleDriveDeltaSync } from "../use-cases/run-delta-sync.js";
 import { driveWorkerOptions } from "./drive-worker.utils.js";
 
 const driveDeltaSyncWorker = new Worker<{ userId: string }>(

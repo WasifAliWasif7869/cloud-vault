@@ -1,5 +1,5 @@
 import { Worker } from "bullmq";
-import { runGoogleDriveThumbnailSync } from "../api/v1/integrations/integrations.service.js";
+import { runGoogleDriveThumbnailSync } from "../use-cases/run-thumbnail-sync.js";
 import { driveWorkerOptions } from "./drive-worker.utils.js";
 
 const driveThumbnailWorker = new Worker<{ userId: string }>(

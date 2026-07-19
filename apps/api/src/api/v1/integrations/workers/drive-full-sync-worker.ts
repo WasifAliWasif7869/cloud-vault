@@ -1,5 +1,5 @@
 import { Worker } from "bullmq";
-import { runGoogleDriveFullSync } from "../api/v1/integrations/integrations.service.js";
+import { runGoogleDriveFullSync } from "../use-cases/run-full-sync.js";
 import { driveWorkerOptions } from "./drive-worker.utils.js";
 
 const driveFullSycWorker = new Worker<{ userId: string }>(

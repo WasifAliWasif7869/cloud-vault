@@ -1,0 +1,53 @@
+import mongoose from "mongoose";
+import { PLANS } from "../../../../config/plans.js";
+import DirectoryModel from "../../../../db/models/documents.model.js";
+import UserModel from "../../../../db/models/user.model.js";
+import { AppError } from "../../../../lib/app-error.js";
+import { tryFn } from "../../../../lib/global-functions.js";
+import { verifyEmailOTP } from "../../../../redis/auth-session.js";
+import type { SignUpValues } from "../auth.schemas.js";
+
+export const signUpUser = async (values: SignUpValues) => {
+  const alreadyExists = await UserModel.exists({ email: values.email });
+  if (alreadyExists) {
+    throw AppError.badRequest("User with this email already exists");
+  }
+  const isValidOTP = await verifyEmailOTP(values.email, values.otp);
+  if (!isValidOTP) {
+    throw AppError.badRequest("Invalid OTP");
+  }
+
+  const session = await mongoose.startSession();
+  session.startTransaction();
+  const [error, user] = await tryFn(async () => {
+    const newUserObjectId = new mongoose.Types.ObjectId();
+
+    const rootDirectory = new DirectoryModel({
+      name: "rootNode",
+      type: "folder",
+      userId: newUserObjectId,
+    });
+    await rootDirectory.save({ session });
+
+    const user = new UserModel({
+      _id: newUserObjectId,
+      name: values.name,
+      email: values.email,
+      password: values.password,
+      subscription: PLANS.FREE,
+      parentDirectoryId: rootDirectory._id,
+    });
+    await user.save({ session });
+    await session.commitTransaction();
+    session.endSession();
+    return user;
+  });
+  if (error) {
+    console.error(error);
+    await session.abortTransaction();
+    await session.endSession();
+    throw AppError.internal("Something went wrong while creating your account");
+  }
+
+  return user.toObject();
+};

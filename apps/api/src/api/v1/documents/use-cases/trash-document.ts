@@ -1,0 +1,18 @@
+import DocumentsModel from "../../../../db/models/documents.model.js";
+import { AppError } from "../../../../lib/app-error.js";
+import { trashDriveFile } from "../../integrations/use-cases/trash-drive-file.js";
+
+export const trashExistingDocument = async ({ userId, documentId }: { userId: string; documentId: string }) => {
+  const document = await DocumentsModel.findOne({ userId, documentId });
+  if (!document) {
+    throw AppError.notFound("Document not found");
+  }
+
+  if (document.integrationId === "GoogleDrive") {
+    await trashDriveFile({ userId, fileId: documentId });
+  }
+
+  document.trashed = true;
+  await document.save();
+  return document;
+};
