@@ -1,5 +1,7 @@
 import type { NextConfig } from "next";
 
+const backendUrl = new URL(process.env.NEXT_PUBLIC_BASE_BACKEND_URL!);
+
 const nextConfig: NextConfig = {
   /* config options here */
   typedRoutes: true,
@@ -16,6 +18,12 @@ const nextConfig: NextConfig = {
       {
         protocol: "https",
         hostname: "drive.google.com",
+      },
+      {
+        protocol: backendUrl.protocol.replace(":", "") as "http" | "https",
+        hostname: backendUrl.hostname,
+        port: backendUrl.port,
+        pathname: "/**",
       },
     ],
   },
