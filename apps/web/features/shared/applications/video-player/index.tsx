@@ -18,7 +18,10 @@ export default function VideoPlayer({ document }: { document: DocumentItem }) {
     <div className="flex grow items-center justify-center">
       <MediaPlayer
         title="Sprite Fight"
-        src={document.fileUri!}
+        src={{
+          src: document.fileUri!,
+          type: "video/mp4",
+        }}
         crossOrigin="use-credentials"
       >
         <MediaProvider />

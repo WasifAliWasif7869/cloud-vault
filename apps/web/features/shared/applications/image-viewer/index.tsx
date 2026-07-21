@@ -11,6 +11,7 @@ export default function ImageViewer({ document }: { document: DocumentItem }) {
       <Image
         src={document.fileUri!}
         alt={document.name}
+        unoptimized
         className="object-center object-none w-full h-full static!"
       />
     </div>
