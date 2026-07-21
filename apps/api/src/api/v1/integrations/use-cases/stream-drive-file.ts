@@ -27,18 +27,24 @@ export const streamDriveFile = async ({
     { responseType: "stream", headers: range ? { Range: range } : {} },
   );
 
-  const resHeaders = res.headers as unknown as Record<string, string | undefined>;
   const headers: Record<string, string> = { "Accept-Ranges": "bytes" };
-  const contentType = resHeaders["content-type"];
-  const contentLength = resHeaders["content-length"];
-  const contentRange = resHeaders["content-range"];
+  const getHeader = (name: string): string | undefined => {
+    const h = res.headers as unknown as {
+      get?: (name: string) => string | null;
+      [key: string]: unknown;
+    };
+    if (typeof h.get === "function") return h.get(name) ?? undefined;
+    return h[name] as string | undefined;
+  };
+  const contentType = getHeader("content-type");
+  const contentLength = getHeader("content-length");
+  const contentRange = getHeader("content-range");
   if (contentType) headers["Content-Type"] = contentType;
   if (contentLength) headers["Content-Length"] = contentLength;
   if (contentRange) headers["Content-Range"] = contentRange;
-
   return {
     statusCode: res.status === 206 ? 206 : 200,
     headers,
-    stream: res.data as unknown as Readable,
+    stream: res.data,
   };
 };
