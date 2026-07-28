@@ -1,6 +1,7 @@
 import { del, post, put } from "@/lib/axios";
 import type { AxiosProgressEvent } from "axios";
 import { UploadFileApiParams, UploadFileApiResponse } from "../types";
+import { getMimeType } from "./utility-functions";
 
 export const apiEvents = new EventTarget();
 
@@ -18,7 +19,7 @@ export const initiateFileUpload = async ({
         name: file.name,
         size: file.size,
         hash,
-        mimeType: file.type,
+        mimeType: await getMimeType(file),
         parentId,
         source,
       },

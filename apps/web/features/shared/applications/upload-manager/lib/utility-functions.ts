@@ -1,4 +1,12 @@
 import { UPLOAD_CHUNK_SIZE } from "@/lib/constants";
+import { fileTypeFromBlob } from "file-type";
+
+const MIME_DETECTION_BYTES = 4100;
+
+export const getMimeType = async (file: File) => {
+  const result = await fileTypeFromBlob(file.slice(0, MIME_DETECTION_BYTES));
+  return result?.mime ?? file.type;
+};
 
 export function* getFileChunks({
   file,
