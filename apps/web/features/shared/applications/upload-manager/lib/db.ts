@@ -40,6 +40,14 @@ export const getAllUploadJobsFromDB = async () => {
   return (await db.getAll(DOCUMENTS_STORE)) as UploadJobRecord[];
 };
 
+export const getUploadJobByHashFromDB = async (
+  hash: string,
+  excludeId?: string,
+) => {
+  const jobs = await getAllUploadJobsFromDB();
+  return jobs.find((job) => job.hash === hash && job.id !== excludeId);
+};
+
 export const deleteUploadJobFromDB = async (id: string) => {
   const db = await initDB();
   await db.delete(DOCUMENTS_STORE, id);

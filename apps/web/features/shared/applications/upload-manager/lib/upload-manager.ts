@@ -2,7 +2,7 @@ import { UPLOAD_CHUNK_SIZE } from "@/lib/constants";
 import { useUploadStore } from "@/stores/use-upload-store";
 import { isCancel } from "axios";
 import pLimit from "p-limit";
-import { HashWorkerReturnMessage } from "../types";
+import { HashWorkerReturnMessage, UploadJobRecord } from "../types";
 import {
   getDriveUploadedBytes,
   initiateFileUpload,
@@ -14,6 +14,7 @@ import {
 import {
   deleteUploadJobFromDB,
   getAllUploadJobsFromDB,
+  getUploadJobByHashFromDB,
   getUploadJobFromDB,
   saveUploadJobInDB,
   updateUploadJobInDB,
@@ -42,6 +43,54 @@ const isAbortError = (error: unknown) =>
 const getDriveFileId = (data: unknown) =>
   (data as { id?: string } | null | undefined)?.id;
 
+const discardNewEntry = (id: string) => {
+  activeControllers.delete(id);
+  sessionJobs.delete(id);
+  useUploadStore.getState().removeFile(id);
+};
+
+const continueExistingJob = (
+  job: UploadJobRecord,
+  handler: FileSystemFileHandle,
+) => {
+  if (activeControllers.has(job.id)) return;
+
+  const { files, restoreFile, updateFile } = useUploadStore.getState();
+
+  if (files.some((f) => f.id === job.id)) {
+    updateFile({
+      id: job.id,
+      status: "uploading",
+      progress: job.progress,
+      hash: job.hash,
+      tag: "waiting",
+    });
+  } else {
+    restoreFile({
+      id: job.id,
+      name: job.name,
+      size: job.size,
+      mimeType: job.mimeType,
+      status: "uploading",
+      progress: job.progress,
+      speed: 0,
+      hash: job.hash,
+      source: job.source,
+      tag: "waiting",
+    });
+  }
+
+  sessionJobs.set(job.id, {
+    handler,
+    parentId: job.parentId,
+    source: job.source,
+    documentId: job.documentId,
+  });
+  updateUploadJobInDB(job.id, { status: "uploading" });
+
+  startProcessing(job.id, handler, job.parentId, job.source, job.hash);
+};
+
 const ensureReadPermission = async (handler: FileSystemFileHandle) => {
   if ((await handler.queryPermission()) === "granted") return true;
   return (await handler.requestPermission()) === "granted";
@@ -53,16 +102,14 @@ export const initUpload = async (parentId: string, source: string) => {
   handlers.forEach((handler) => {
     const id = crypto.randomUUID();
     sessionJobs.set(id, { handler, parentId, source });
-    useUploadStore
-      .getState()
-      .addFile({
-        id,
-        handler,
-        status: "hashing",
-        progress: 0,
-        speed: 0,
-        source,
-      });
+    useUploadStore.getState().addFile({
+      id,
+      handler,
+      status: "hashing",
+      progress: 0,
+      speed: 0,
+      source,
+    });
 
     startProcessing(id, handler, parentId, source);
   });
@@ -138,12 +185,19 @@ const processHash = (
 
     worker.postMessage({ handler });
 
-    worker.onmessage = (e: MessageEvent<HashWorkerReturnMessage>) => {
+    worker.onmessage = async (e: MessageEvent<HashWorkerReturnMessage>) => {
       const { hash, progress } = e.data;
 
       if (hash) {
         worker.terminate();
-        const file = useUploadStore.getState().files.find((f) => f.id === id);
+        if (signal.aborted) return resolve();
+
+        const files = useUploadStore.getState().files;
+        const file = files.find((f) => f.id === id);
+        const isAlreadyRunning = files.some(
+          (f) => f.id !== id && f.hash === hash && activeControllers.has(f.id),
+        );
+
         useUploadStore.getState().updateFile({
           id,
           progress: 0,
@@ -152,7 +206,26 @@ const processHash = (
           tag: "waiting",
         });
 
-        saveUploadJobInDB({
+        const existingJob = isAlreadyRunning
+          ? undefined
+          : await getUploadJobByHashFromDB(hash, id);
+
+        if (isAlreadyRunning || existingJob) {
+          discardNewEntry(id);
+          if (existingJob) continueExistingJob(existingJob, handler);
+          resolve();
+          return;
+        }
+
+        if (signal.aborted) {
+          useUploadStore
+            .getState()
+            .updateFile({ id, status: "paused", speed: 0, tag: undefined });
+          resolve();
+          return;
+        }
+
+        await saveUploadJobInDB({
           id,
           handler,
           hash,
@@ -340,7 +413,11 @@ const processDriveUpload = async (
   let driveFileId: string | undefined;
 
   if (status === "progress") {
-    const probe = await getDriveUploadedBytes({ sessionUrl, size: total, signal });
+    const probe = await getDriveUploadedBytes({
+      sessionUrl,
+      size: total,
+      signal,
+    });
     uploaded = probe.uploaded;
     driveFileId = getDriveFileId(probe.data);
   }
@@ -453,8 +530,6 @@ export const cancelUpload = async (id: string) => {
   deleteUploadJobFromDB(id);
 
   if (documentId && !isCompleted) {
-    terminateUpload(documentId).catch((error: unknown) =>
-      console.error(error),
-    );
+    terminateUpload(documentId).catch((error: unknown) => console.error(error));
   }
 };
