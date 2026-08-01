@@ -62,6 +62,11 @@ export default function FilesList({ files }: { files: DocumentItem[] }) {
     });
   };
 
+  const handleDelete = () => {
+    if (typeof activeIndex !== "number") return;
+    setDeletingId(files[activeIndex].documentId);
+  };
+
   const handleOpen = (document: DocumentItem) => {
     if (document.type === "folder") {
       return setParentId(document.documentId);
@@ -112,10 +117,18 @@ export default function FilesList({ files }: { files: DocumentItem[] }) {
           if (typeof activeIndex === "number") setEditingIndex(activeIndex);
         },
       },
+      {
+        hotkey: "Delete",
+        callback: handleDelete,
+      },
+      {
+        hotkey: "Backspace",
+        callback: handleDelete,
+      },
     ],
     // Disable navigation/open shortcuts while renaming so keystrokes go to the
     // editable name instead of moving the selection.
-    { enabled: editingIndex === null },
+    { enabled: editingIndex === null && deletingId === null },
   );
 
   return (
