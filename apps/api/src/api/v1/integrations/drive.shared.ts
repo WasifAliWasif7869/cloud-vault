@@ -30,29 +30,33 @@ export const partitionUpsertsByInsert = (
 export const toDocumentInsertOp = (
   userId: string,
   file: drive_v3.Schema$File,
-): AnyBulkWriteOperation<DocumentsModelType> => ({
-  updateOne: {
-    filter: { userId, documentId: file.id },
-    update: {
-      $set: {
-        userId: new mongoose.Types.ObjectId(userId),
-        documentId: file.id,
-        name: file.name,
-        fileExtension: file.fileExtension ?? null,
-        trashed: file.trashed ?? null,
-        starred: file.starred ?? null,
-        size: Number(file.size || 0),
-        originViewLink: file.webViewLink,
-        mimeType: file.mimeType,
-        type: isGoogleDriveFolder(file.mimeType || "") ? "folder" : "file",
-        parentId: file.parents?.[0] ?? null,
-        integrationId: "GoogleDrive",
-        thumbnail: file.thumbnailLink ?? null,
+): AnyBulkWriteOperation<DocumentsModelType> => {
+  const durationMillis = file.videoMediaMetadata?.durationMillis;
+  return {
+    updateOne: {
+      filter: { userId, documentId: file.id },
+      update: {
+        $set: {
+          userId: new mongoose.Types.ObjectId(userId),
+          documentId: file.id,
+          name: file.name,
+          fileExtension: file.fileExtension ?? null,
+          trashed: file.trashed ?? null,
+          starred: file.starred ?? null,
+          size: Number(file.size || 0),
+          originViewLink: file.webViewLink,
+          mimeType: file.mimeType,
+          type: isGoogleDriveFolder(file.mimeType || "") ? "folder" : "file",
+          parentId: file.parents?.[0] ?? null,
+          integrationId: "GoogleDrive",
+          thumbnail: file.thumbnailLink ?? null,
+          ...(durationMillis != null ? { "meta.duration": Number(durationMillis) / 1000 } : {}),
+        },
       },
+      upsert: true,
     },
-    upsert: true,
-  },
-});
+  };
+};
 
 export const driveCredentialsForIntegration = (integration: GoogleDriveIntegration) => {
   const details = integration.details!;

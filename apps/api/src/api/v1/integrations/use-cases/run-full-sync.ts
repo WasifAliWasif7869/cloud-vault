@@ -28,7 +28,7 @@ const mirrorDriveFiles = async (drive: DriveClient, integration: GoogleDriveInte
         q: "'me' in owners",
         spaces: "drive",
         fields:
-          "nextPageToken, files(id, name, fileExtension, mimeType, parents, thumbnailLink, webViewLink, size, starred, trashed, trashedTime)",
+          "nextPageToken, files(id, name, fileExtension, mimeType, parents, thumbnailLink, webViewLink, size, starred, trashed, trashedTime, videoMediaMetadata(durationMillis))",
       });
 
       const operations: AnyBulkWriteOperation<DocumentsModelType>[] = [];

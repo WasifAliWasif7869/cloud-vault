@@ -17,6 +17,7 @@ export const listDocumentsParamsSchema = z.object({
   source: z.enum(["all", "uploaded", "drive", ""]).optional(),
   parentId: z.string("Id must be string").optional(),
   search: z.string().optional(),
+  trashed: z.enum(["true", "false"], { error: "trashed must be one of true, false" }).optional(),
 });
 export type ListDocumentsParams = z.infer<typeof listDocumentsParamsSchema>;
 

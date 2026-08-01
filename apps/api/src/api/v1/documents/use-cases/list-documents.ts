@@ -12,34 +12,40 @@ export const listDocuments = async (user: UserModelType, params: ListDocumentsPa
   const source = params.source || "all";
   const userSentId = params.parentId;
   const search = params.search;
+  const trashed = params.trashed === "true";
   const uploadedRootId = user.parentDirectoryId.toString();
 
   const filterParams: QueryFilter<DocumentsModelType> = { userId };
   if (search) filterParams.name = { $regex: search || "", $options: "i" }; // 'i' makes it case-insensitive
 
-  if (userSentId) {
-    filterParams.parentId = userSentId;
-  } else {
-    const parentIds: (string | undefined)[] = [];
-    if (source === "all" || source === "drive") {
-      const driveDoc = await GoogleDriveModel.findOne({ userId }).lean();
-      const driveRootId = driveDoc?.details?.driveRootFolderId;
-      source === "drive" ? parentIds.push(driveRootId) : parentIds.push(uploadedRootId, driveRootId);
+  if (!trashed) {
+    if (userSentId) {
+      filterParams.parentId = userSentId;
     } else {
-      parentIds.push(uploadedRootId);
+      const parentIds: (string | undefined)[] = [];
+      if (source === "all" || source === "drive") {
+        const driveDoc = await GoogleDriveModel.findOne({ userId }).lean();
+        const driveRootId = driveDoc?.details?.driveRootFolderId;
+        source === "drive" ? parentIds.push(driveRootId) : parentIds.push(uploadedRootId, driveRootId);
+      } else {
+        parentIds.push(uploadedRootId);
+      }
+      filterParams.parentId = { $in: parentIds.filter((v): v is string => !!v) };
     }
-    filterParams.parentId = { $in: parentIds.filter((v): v is string => !!v) };
   }
+
+  const matchStage: QueryFilter<DocumentsModelType> = {
+    userId: new mongoose.Types.ObjectId(user._id),
+    name: { $regex: search || "", $options: "i" },
+    trashed: trashed ? true : { $ne: true },
+  };
+  if (!trashed) matchStage.parentId = filterParams.parentId;
+
   const files = await Promise.all(
     (
       await DocumentsModel.aggregate([
         {
-          $match: {
-            userId: new mongoose.Types.ObjectId(user._id),
-            parentId: filterParams.parentId,
-            name: { $regex: search || "", $options: "i" },
-            trashed: { $ne: true },
-          },
+          $match: matchStage,
         },
         {
           $sort: {
@@ -82,7 +88,7 @@ export const listDocuments = async (user: UserModelType, params: ListDocumentsPa
       ])
     ).map((doc: DocumentsModelType) => serializeDocumentForClient(doc)),
   );
-  if (!userSentId) {
+  if (trashed || !userSentId) {
     return { files, breadcrumbs: [] };
   }
 
