@@ -205,7 +205,7 @@ export default function FilesList({ files }: { files: DocumentItem[] }) {
                   variant="destructive"
                   onClick={() => setDeletingId(document.documentId)}
                 >
-                  Delete
+                  {isTrashed ? "Delete permanently" : "Delete"}
                 </ContextMenuItem>
               </ContextMenuContent>
             </ContextMenu>

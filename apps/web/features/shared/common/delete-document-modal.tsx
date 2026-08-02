@@ -12,6 +12,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Trash2Icon } from "lucide-react";
+import { useDocumentsSection } from "@/features/my-files/hooks/use-documents-section";
+import { useHardDeleteDocument } from "../hooks/use-hard-delete-document";
 import { useTrashDocument } from "../hooks/use-trash-document";
 
 export default function DeleteDocumentModal({
@@ -23,7 +25,12 @@ export default function DeleteDocumentModal({
   open: boolean;
   setOpen: (value: boolean) => void;
 }) {
-  const { mutateAsync, isPending } = useTrashDocument();
+  const { isTrashed } = useDocumentsSection();
+  const trashDocument = useTrashDocument();
+  const hardDeleteDocument = useHardDeleteDocument();
+  const { mutateAsync, isPending } = isTrashed
+    ? hardDeleteDocument
+    : trashDocument;
 
   async function onConfirm() {
     await mutateAsync(documentId);
@@ -37,11 +44,14 @@ export default function DeleteDocumentModal({
           <IconChip tone="destructive">
             <Trash2Icon />
           </IconChip>
-          <DialogTitle>Delete document</DialogTitle>
+          <DialogTitle>
+            {isTrashed ? "Delete permanently" : "Delete document"}
+          </DialogTitle>
         </DialogHeader>
         <p className="text-sm text-muted-foreground">
-          This document will be moved to the recycle bin. It will stay there
-          for 15 days, after which it will be removed permanently.
+          {isTrashed
+            ? "This document will be deleted permanently. This action cannot be undone."
+            : "This document will be moved to the recycle bin. It will stay there for 15 days, after which it will be removed permanently."}
         </p>
         <DialogFooter>
           <DialogClose render={<Button variant="ghost" />}>Cancel</DialogClose>
@@ -51,7 +61,7 @@ export default function DeleteDocumentModal({
             onClick={onConfirm}
           >
             {isPending ? <Loader /> : <Trash2Icon />}
-            Yes, delete
+            {isTrashed ? "Yes, delete permanently" : "Yes, delete"}
           </Button>
         </DialogFooter>
       </DialogContent>
