@@ -17,7 +17,7 @@ export const googleLoginCallbackHandler = async (req: Request, res: Response) =>
   const { code } = req.query as { code?: string };
   const user = await resolveGoogleUser(code);
   await establishUserSession(user, req, res);
-  return res.redirect(`${config.frontendBaseUrl}/`);
+  return res.redirect(`${config.frontendBaseUrl}/callback`);
 };
 
 export const signInHandler = async (req: Request, res: Response) => {
