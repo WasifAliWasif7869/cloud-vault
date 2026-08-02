@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { config } from "../../../config/index.js";
+import { frontendCallbackUrl, oauthFailureMessage } from "../../../lib/oauth-callback.js";
 import { establishUserSession } from "../../../lib/session.js";
 import type { SignInValues, SignUpValues, VerifyEmailValues } from "./auth.schemas.js";
 import { getGoogleLoginUrl } from "./use-cases/get-google-login-url.js";
@@ -14,10 +14,20 @@ export const googleLoginHandler = (_req: Request, res: Response): void => {
 };
 
 export const googleLoginCallbackHandler = async (req: Request, res: Response) => {
-  const { code } = req.query as { code?: string };
-  const user = await resolveGoogleUser(code);
-  await establishUserSession(user, req, res);
-  return res.redirect(`${config.frontendBaseUrl}/callback`);
+  const { code, error } = req.query as { code?: string; error?: string };
+
+  if (error) {
+    return res.redirect(frontendCallbackUrl("Google sign-in was not completed."));
+  }
+
+  try {
+    const user = await resolveGoogleUser(code);
+    await establishUserSession(user, req, res);
+    return res.redirect(frontendCallbackUrl());
+  } catch (err) {
+    const message = oauthFailureMessage(err, "Could not sign in with Google. Please try again.");
+    return res.redirect(frontendCallbackUrl(message));
+  }
 };
 
 export const signInHandler = async (req: Request, res: Response) => {

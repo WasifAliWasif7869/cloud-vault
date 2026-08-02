@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { config } from "../../../config/index.js";
+import { frontendCallbackUrl, oauthFailureMessage } from "../../../lib/oauth-callback.js";
 import { connectGoogleDrive } from "./use-cases/connect-google-drive.js";
 import { deleteDriveIntegrationAndFiles } from "./use-cases/delete-drive-integration.js";
 import { forceSyncDriveForUser } from "./use-cases/force-sync.js";
@@ -26,10 +26,20 @@ export const generateAuthUrl = async (_req: Request, res: Response) => {
 };
 
 export const googleDriveCallback = async (req: Request, res: Response) => {
-  const { code } = req.query as { code: string };
+  const { code, error } = req.query as { code?: string; error?: string };
   const userId = req.user._id;
-  await connectGoogleDrive(userId, code);
-  return res.redirect(`${config.frontendBaseUrl}/callback`);
+
+  if (error) {
+    return res.redirect(frontendCallbackUrl("Google Drive access was not granted."));
+  }
+
+  try {
+    await connectGoogleDrive(userId, code);
+    return res.redirect(frontendCallbackUrl());
+  } catch (err) {
+    const message = oauthFailureMessage(err, "Could not connect Google Drive. Please try again.");
+    return res.redirect(frontendCallbackUrl(message));
+  }
 };
 
 export const forceDriveSync = async (req: Request, res: Response) => {
