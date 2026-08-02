@@ -6,6 +6,7 @@ import ReactQueryProvider from "../providers/react-query-provider";
 import ToasterProvider from "@/providers/toaster-provider";
 import NavigationStack from "@/providers/navigation-stack";
 import SocketProvider from "@/providers/socket-provider";
+import { Suspense } from "react";
 
 export const metadata: Metadata = {
   title: {
@@ -69,7 +70,9 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col bg-background">
         <NuqsProvider>
           <ToasterProvider />
-          <NavigationStack />
+          <Suspense fallback={null}>
+            <NavigationStack />
+          </Suspense>
           <ReactQueryProvider>
             <SocketProvider>{children}</SocketProvider>
           </ReactQueryProvider>

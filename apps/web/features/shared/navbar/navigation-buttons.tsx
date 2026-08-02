@@ -5,9 +5,9 @@ import { useRouter } from "next/navigation";
 
 export default function NavigationButtons() {
   const router = useRouter();
-  const { stack, currentIndex, goBack, goForward } = useNavigationStack();
-  const canGoBack = currentIndex > 0;
-  const canGoForward = currentIndex < stack?.length - 1;
+  const { stack, currentIndex, setCurrentIndex } = useNavigationStack();
+  const previousPath = stack[currentIndex - 1];
+  const nextPath = stack[currentIndex + 1];
 
   return (
     <div className="flex shrink-0">
@@ -15,10 +15,11 @@ export default function NavigationButtons() {
         variant="ghost"
         size="icon-sm"
         onClick={() => {
-          goBack();
-          router.push(stack[currentIndex - 1]);
+          if (!previousPath) return;
+          setCurrentIndex(currentIndex - 1);
+          router.push(previousPath);
         }}
-        disabled={!canGoBack}
+        disabled={!previousPath}
       >
         <ArrowLeft />
       </Button>
@@ -26,10 +27,11 @@ export default function NavigationButtons() {
         variant="ghost"
         size="icon-sm"
         onClick={() => {
-          goForward();
-          router.push(stack[currentIndex + 1]);
+          if (!nextPath) return;
+          setCurrentIndex(currentIndex + 1);
+          router.push(nextPath);
         }}
-        disabled={!canGoForward}
+        disabled={!nextPath}
       >
         <ArrowRight />
       </Button>

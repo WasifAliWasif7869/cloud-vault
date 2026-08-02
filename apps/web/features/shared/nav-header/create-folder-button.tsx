@@ -2,14 +2,19 @@
 
 import NewFolderIcon from "@/components/icons/new-folder-icon";
 import { Button } from "@/components/ui/button";
-import CreateFolderModal from "@/features/shared/common/create-folder-modal";
 import { useHotkeySequence } from "@tanstack/react-hotkeys";
+import dynamic from "next/dynamic";
 import { useState } from "react";
+
+const CreateFolderModal = dynamic(
+  () => import("@/features/shared/common/create-folder-modal"),
+  { ssr: false },
+);
 
 export default function CreateFolderButton() {
   const [open, setOpen] = useState(false);
 
-  // Press Cmd/Ctrl+N then F to open the new-folder modal.
+  // Press Cmd/Ctrl+N then K to open the new-folder modal.
   useHotkeySequence(["Mod+K", "F"], () => setOpen(true));
 
   return (
@@ -18,7 +23,7 @@ export default function CreateFolderButton() {
         <NewFolderIcon />
         <span>New Folder</span>
       </Button>
-      <CreateFolderModal open={open} setOpen={setOpen} />
+      {open ? <CreateFolderModal open={open} setOpen={setOpen} /> : null}
     </>
   );
 }

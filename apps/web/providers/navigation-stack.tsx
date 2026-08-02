@@ -6,23 +6,25 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 
 export default function NavigationStack() {
-  const pathname = usePathname() as Route;
+  const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams().toString();
-  const { pushPath, goBack, stack, currentIndex } = useNavigationStack(
+  const { pushPath, setCurrentIndex, stack, currentIndex } = useNavigationStack(
     (state) => state,
   );
+  const url = (
+    searchParams ? `${pathname}?${searchParams}` : pathname
+  ) as Route;
 
   useHotkey("Backspace", () => {
-    const url = stack[currentIndex - 1];
-    if (url) {
-      goBack();
-      router.push(url);
-    }
+    const previousPath = stack[currentIndex - 1];
+    if (!previousPath) return;
+    setCurrentIndex(currentIndex - 1);
+    router.push(previousPath);
   });
 
   useEffect(() => {
-    pushPath(pathname, searchParams);
-  }, [pathname, searchParams, pushPath]);
+    pushPath(url);
+  }, [url, pushPath]);
   return null;
 }

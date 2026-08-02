@@ -16,6 +16,8 @@ import dynamic from "next/dynamic";
 import { useState } from "react";
 import { useGetColumnCount } from "../hooks/use-add-navigation-events";
 import { useDocumentFilters } from "../hooks/use-documents-filters";
+import { useDocumentsSection } from "../hooks/use-documents-section";
+import RestoreDocumentItem from "./restore-document-item";
 import { useWindowsStore } from "@/stores/use-windows-store";
 import PNG from "@/components/icons/files-cons/png";
 import ImageViewer from "@/features/shared/applications/image-viewer";
@@ -32,6 +34,7 @@ export default function FilesList({ files }: { files: DocumentItem[] }) {
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const openWindow = useWindowsStore((state) => state.openWindow);
+  const { isTrashed } = useDocumentsSection();
   const { setParentId } = useDocumentFilters();
   const { ref, getCount } = useGetColumnCount();
 
@@ -69,6 +72,7 @@ export default function FilesList({ files }: { files: DocumentItem[] }) {
 
   const handleOpen = (document: DocumentItem) => {
     if (document.type === "folder") {
+      if (isTrashed) return;
       return setParentId(document.documentId);
     } else if (document.mimeType.startsWith("image/")) {
       openWindow({
@@ -184,6 +188,7 @@ export default function FilesList({ files }: { files: DocumentItem[] }) {
               </ContextMenuTrigger>
               <ContextMenuContent>
                 <ContextMenuItem
+                  disabled={isTrashed && document.type === "folder"}
                   onClick={() => {
                     if (document.type === "folder") {
                       handleOpen(document);
@@ -192,6 +197,7 @@ export default function FilesList({ files }: { files: DocumentItem[] }) {
                 >
                   Open
                 </ContextMenuItem>
+                <RestoreDocumentItem documentId={document.documentId} />
                 <ContextMenuItem onClick={() => setEditingIndex(index)}>
                   Rename
                 </ContextMenuItem>

@@ -4,58 +4,44 @@ import { create } from "zustand";
 interface NavigationStack {
   stack: Route[];
   currentIndex: number;
-  goForward: () => void;
-  goBack: () => void;
-  pushPath: (path: Route, searchParams?: string) => void;
+  setCurrentIndex: (index: number) => void;
+  pushPath: (url: Route) => void;
 }
-
-let isNavigationViaButtons = false;
 
 export const useNavigationStack = create<NavigationStack>((set, get) => {
   return {
     stack: [],
     currentIndex: -1,
-    isNavigationViaButton: false,
-    pushPath: (route, searchParams) => {
-      const { stack, currentIndex, goBack, goForward } = get();
-      if (isNavigationViaButtons) {
-        return (isNavigationViaButtons = false);
-      }
-      const newPath = (
-        searchParams ? `${route}?${searchParams}` : route
-      ) as Route;
-      const prevItem = stack[currentIndex - 1];
-      const currentItemPath = stack[currentIndex]?.split?.("?")?.[0];
-      const nextItem = stack[currentIndex + 1];
-      if (newPath === currentItemPath) {
-        return;
-      } else if (newPath === prevItem) {
-        return goBack();
-      } else if (newPath === nextItem) {
-        return goForward();
-      } else if (currentItemPath === route) {
-        set(() => {
-          const updatedStack = [...stack];
-          updatedStack[currentIndex] = newPath;
-          return { stack: updatedStack };
-        });
-        return;
-      }
-      const newStack = stack.slice(0, currentIndex + 1);
-      set(() => ({
-        stack: [...newStack, newPath],
-        currentIndex: currentIndex + 1,
-      }));
-    },
-    goForward: () => {
-      isNavigationViaButtons = true;
+    setCurrentIndex: (index) => {
       set((state) => ({
-        currentIndex: Math.min(state.stack.length - 1, state.currentIndex + 1),
+        currentIndex: Math.min(Math.max(index, 0), state.stack.length - 1),
       }));
     },
-    goBack: () => {
-      isNavigationViaButtons = true;
-      set((state) => ({ currentIndex: Math.max(0, state.currentIndex - 1) }));
+    pushPath: (url) => {
+      const { stack, currentIndex } = get();
+      const currentItem = stack[currentIndex];
+
+      if (url === currentItem) {
+        return;
+      }
+      if (url === stack[currentIndex - 1]) {
+        set({ currentIndex: currentIndex - 1 });
+        return;
+      }
+      if (url === stack[currentIndex + 1]) {
+        set({ currentIndex: currentIndex + 1 });
+        return;
+      }
+      if (currentItem?.split("?")[0] === url.split("?")[0]) {
+        const updatedStack = [...stack];
+        updatedStack[currentIndex] = url;
+        set({ stack: updatedStack });
+        return;
+      }
+      set({
+        stack: [...stack.slice(0, currentIndex + 1), url],
+        currentIndex: currentIndex + 1,
+      });
     },
   };
 });
