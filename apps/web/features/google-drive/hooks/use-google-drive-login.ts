@@ -1,35 +1,26 @@
 import { get } from "@/lib/axios";
+import { openOAuthPopup } from "@/lib/oauth-popup";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 
 export const useGoogleDriveLogin = () => {
-  const [isLoading, setIsLoading] = useState(false)
-  const queryClient = useQueryClient()
-  const router = useRouter()
-  const query = useMutation({
-    mutationFn: () =>
-      get<BaseApiResponse & { url: string }>("/integrations/google-drive-auth"),
-    onMutate: () => {
-      setIsLoading(true)
-    },
-    onError: () => setIsLoading(false),
-    onSuccess: ({ data }) => {
-      if (data.url) {
-        window.open(data.url, "popup", "width=400,height=400");
-        const messageListener = async (e: MessageEvent<string>) => {
-          if (e.origin !== window.location.origin) return;
-          if (e.data === "OK") {
-            await queryClient.invalidateQueries({ queryKey: ['drive-status'] })
-            setIsLoading(false);
-            router.refresh();
-            window.removeEventListener("message", messageListener);
-          }
-        };
-        window.addEventListener("message", messageListener);
-      }
-    }
-  });
+  const queryClient = useQueryClient();
+  const router = useRouter();
 
-  return { ...query, isLoading }
+  return useMutation({
+    mutationFn: async () => {
+      const { data } = await get<BaseApiResponse & { url: string }>(
+        "/integrations/google-drive-auth",
+      );
+      await openOAuthPopup({
+        url: data.url,
+        name: "google-drive-connect",
+        provider: "Google Drive connection",
+      });
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["drive-status"] });
+      router.refresh();
+    },
+  });
 };

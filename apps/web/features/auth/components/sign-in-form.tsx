@@ -6,12 +6,14 @@ import { Lock, Mail } from "lucide-react";
 import { FormProvider } from "@/components/shared/form";
 import FormButton from "@/components/shared/form-button";
 import InputWithIcon from "@/components/shared/input-with-icon";
+import { useIsContinueWithGooglePending } from "../hooks/use-continue-with-google";
 import { useLogin } from "../hooks/use-login";
 import { SignInFormValues, signInSchema } from "../schemas/sign-in.schema";
 import AuthFormError from "./auth-form-error";
 
 export default function SignInForm() {
   const { mutate, isPending, error } = useLogin();
+  const isGooglePending = useIsContinueWithGooglePending();
   const form = useForm<SignInFormValues>({
     resolver: standardSchemaResolver(signInSchema),
     defaultValues: { email: "", password: "" },
@@ -24,7 +26,7 @@ export default function SignInForm() {
   return (
     <FormProvider
       form={form}
-      disabled={isPending}
+      disabled={isPending || isGooglePending}
       isPending={isPending}
       onSubmit={form.handleSubmit(onSubmit)}
       className="flex flex-col gap-4"

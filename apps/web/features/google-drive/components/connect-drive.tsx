@@ -1,11 +1,10 @@
 import GoogleDriveIcon from "@/components/icons/google-drive-icon";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import { RefreshCw } from "lucide-react";
 import { useGoogleDriveLogin } from "@/features/google-drive/hooks/use-google-drive-login";
 
 export default function ConnectDrive() {
-  const { mutate: startAuth, isLoading } = useGoogleDriveLogin();
+  const { mutate: startAuth, isPending, isError } = useGoogleDriveLogin();
 
   return (
     <div className="section-container items-center justify-center gap-2">
@@ -19,13 +18,17 @@ export default function ConnectDrive() {
       </span>
       <Button
         className="font-medium"
-        disabled={isLoading}
+        disabled={isPending}
+        aria-busy={isPending || undefined}
         onClick={() => {
           startAuth();
         }}
       >
-        <RefreshCw className={cn(isLoading && "animate-spin")} />
-        Connect Google Drive
+        <RefreshCw
+          data-spinning={isPending || undefined}
+          className="data-spinning:animate-spin"
+        />
+        {isError ? "Try again" : "Connect Google Drive"}
       </Button>
     </div>
   );

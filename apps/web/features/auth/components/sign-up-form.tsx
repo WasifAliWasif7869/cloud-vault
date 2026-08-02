@@ -7,6 +7,7 @@ import { Lock, Mail, User } from "lucide-react";
 import { FormProvider } from "@/components/shared/form";
 import FormButton from "@/components/shared/form-button";
 import InputWithIcon from "@/components/shared/input-with-icon";
+import { useIsContinueWithGooglePending } from "../hooks/use-continue-with-google";
 import { useSendVerificationEmail } from "../hooks/use-send-verification-email";
 import { SignUpFormValues, signUpSchema } from "../schemas/sign-up.schema";
 import AuthFormError from "./auth-form-error";
@@ -14,6 +15,7 @@ import SignUpVerificationModal from "./verification/sign-up-verification-modal";
 
 export default function SignUpForm() {
   const { mutate, isPending, error } = useSendVerificationEmail();
+  const isGooglePending = useIsContinueWithGooglePending();
   const [isVerifyOpen, setIsVerifyOpen] = useState(false);
   const form = useForm<SignUpFormValues>({
     resolver: standardSchemaResolver(signUpSchema),
@@ -27,7 +29,7 @@ export default function SignUpForm() {
   return (
     <FormProvider
       form={form}
-      disabled={isPending}
+      disabled={isPending || isGooglePending}
       isPending={isPending}
       onSubmit={form.handleSubmit(onSubmit)}
       className="flex flex-col gap-4"
