@@ -1,30 +1,35 @@
+import type { Metadata } from "next";
 import Link from "@/components/shared/link";
+import AuthPageFooter from "@/features/auth/components/auth-page-footer";
+import AuthPageHeader from "@/features/auth/components/auth-page-header";
 import ContinueWithGoogleButton from "@/features/auth/components/continue-with-google";
+import OrDivider from "@/features/auth/components/or-divider";
 import SignUpForm from "@/features/auth/components/sign-up-form";
 import { ROUTES } from "@/lib/routes";
 
+export const metadata: Metadata = {
+  title: "Create your account",
+  description:
+    "Create a free CloudVault account and bring your uploads and Google Drive into one workspace.",
+  robots: { index: false, follow: false },
+};
+
 export default function SignUpPage() {
   return (
-    <div className="space-y-4 w-[75%] lg:w-[70%] mx-auto">
-      <div className="space-y-1">
-        <h2 className="h2">Create your account</h2>
-        <span className="description">
-          Get started with{" "}
-          <span className="font-semibold text-foreground">Couldvault</span>{" "}
-          today.
-        </span>
-      </div>
+    <>
+      <AuthPageHeader title="Create your account">
+        Get started with CloudVault today — free, no card required.
+      </AuthPageHeader>
+
       <ContinueWithGoogleButton />
-      <div className="flex items-center gap-4 text-muted-foreground">
-        <hr className="grow" /> or <hr className="grow" />
-      </div>
+      <OrDivider>or sign up with email</OrDivider>
       <SignUpForm />
-      <div className="flex gap-1 text-sm justify-center">
-        <span className="text-muted-foreground">Already have an account?</span>
+
+      <AuthPageFooter prompt="Already have an account?">
         <Link href={ROUTES.AUTH_SIGN_IN} variant="hover-underline">
           Sign in
         </Link>
-      </div>
-    </div>
+      </AuthPageFooter>
+    </>
   );
 }

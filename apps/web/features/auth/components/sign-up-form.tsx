@@ -3,16 +3,17 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
-import { User, Mail, Lock } from "lucide-react";
-import InputWithIcon from "@/components/shared/input-with-icon";
-import { useSendVerificationEmail } from "../hooks/use-send-verification-email";
+import { Lock, Mail, User } from "lucide-react";
 import { FormProvider } from "@/components/shared/form";
 import FormButton from "@/components/shared/form-button";
+import InputWithIcon from "@/components/shared/input-with-icon";
+import { useSendVerificationEmail } from "../hooks/use-send-verification-email";
 import { SignUpFormValues, signUpSchema } from "../schemas/sign-up.schema";
-import SignUpVerificationModal from "./sign-up-verification-modal";
+import AuthFormError from "./auth-form-error";
+import SignUpVerificationModal from "./verification/sign-up-verification-modal";
 
 export default function SignUpForm() {
-  const { mutate, isPending } = useSendVerificationEmail();
+  const { mutate, isPending, error } = useSendVerificationEmail();
   const [isVerifyOpen, setIsVerifyOpen] = useState(false);
   const form = useForm<SignUpFormValues>({
     resolver: standardSchemaResolver(signUpSchema),
@@ -20,10 +21,7 @@ export default function SignUpForm() {
   });
 
   function onSubmit(values: SignUpFormValues) {
-    mutate(
-      { email: values.email },
-      { onSuccess: () => setIsVerifyOpen(true) },
-    );
+    mutate({ email: values.email }, { onSuccess: () => setIsVerifyOpen(true) });
   }
 
   return (
@@ -34,35 +32,49 @@ export default function SignUpForm() {
       onSubmit={form.handleSubmit(onSubmit)}
       className="flex flex-col gap-4"
     >
+      <AuthFormError error={error} />
+
       <InputWithIcon
         name="name"
+        label="Full name"
         icon={<User />}
-        placeholder="Name"
         type="text"
+        size="lg"
+        placeholder="Jane Doe"
+        autoComplete="name"
       />
 
       <InputWithIcon
         name="email"
+        label="Email"
         icon={<Mail />}
-        placeholder="Email"
         type="email"
+        size="lg"
+        placeholder="you@example.com"
+        autoComplete="email"
       />
 
       <InputWithIcon
         name="password"
+        label="Password"
         icon={<Lock />}
-        placeholder="Password"
         type="password"
+        size="lg"
+        autoComplete="new-password"
+        description="At least 8 characters, with a number, a symbol, and mixed case."
       />
 
-      <FormButton type="submit" className="w-full" variant="brand">
+      <FormButton
+        type="submit"
+        size="xl"
+        variant="brand"
+        className="mt-2 w-full"
+        requireDirty={false}
+      >
         Continue
       </FormButton>
 
-      <SignUpVerificationModal
-        open={isVerifyOpen}
-        setOpen={setIsVerifyOpen}
-      />
+      <SignUpVerificationModal open={isVerifyOpen} setOpen={setIsVerifyOpen} />
     </FormProvider>
   );
 }

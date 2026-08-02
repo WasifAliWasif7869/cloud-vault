@@ -31,7 +31,7 @@ const FormProvider = <T extends FieldValues>({
 }: FormProviderProps<T>) => {
   return (
     <ReactHookFormProvider {...form}>
-      <form onSubmit={onSubmit} className={className}>
+      <form onSubmit={onSubmit} className={className} noValidate>
         <DisabledContext.Provider value={{ disabled, isPending }}>
           {children}
         </DisabledContext.Provider>

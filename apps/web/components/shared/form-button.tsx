@@ -4,14 +4,27 @@ import { Button, ButtonProps } from "../ui/button";
 import { useFormContext } from "./form";
 import Loader from "./loader";
 
-export default function FormButton(props: ButtonProps) {
+interface FormButtonProps extends ButtonProps {
+  requireDirty?: boolean;
+}
+
+export default function FormButton({
+  requireDirty = true,
+  ...props
+}: FormButtonProps) {
   const { disabled, isPending, formState } = useFormContext();
   const isSubmitButton = props.type === "submit";
-  const disableSubmit = isSubmitButton && !formState.isDirty;
   const showSpinner = isPending && isSubmitButton;
+  const gatedByDirty = isSubmitButton && requireDirty && !formState.isDirty;
+
   return (
-    <Button disabled={disabled || disableSubmit} {...props}>
-      {showSpinner ? <Loader /> : props.children}
+    <Button
+      {...props}
+      disabled={disabled || props.disabled || gatedByDirty}
+      aria-busy={showSpinner || undefined}
+    >
+      {showSpinner && <Loader className="grow-0" />}
+      {props.children}
     </Button>
   );
 }

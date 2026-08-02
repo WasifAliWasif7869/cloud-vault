@@ -2,6 +2,7 @@
 
 import React, { useId, useState } from "react";
 import { type RegisterOptions } from "react-hook-form";
+import { cva, type VariantProps } from "class-variance-authority";
 import { Eye, EyeOff } from "lucide-react";
 import {
   InputGroup,
@@ -11,9 +12,36 @@ import {
   InputGroupText,
 } from "@/components/ui/input-group";
 import { Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
 import { useFormContext } from "./form";
 
-interface InputWithIconProps {
+const inputWithIconVariants = cva("", {
+  variants: {
+    size: {
+      default: "",
+      lg: "h-11",
+    },
+  },
+  defaultVariants: {
+    size: "default",
+  },
+});
+
+const inputWithIconControlVariants = cva("", {
+  variants: {
+    size: {
+      default: "",
+      lg: "h-full px-3",
+    },
+  },
+  defaultVariants: {
+    size: "default",
+  },
+});
+
+interface InputWithIconProps extends VariantProps<
+  typeof inputWithIconVariants
+> {
   name: string;
   icon: React.ReactNode;
   placeholder?: string;
@@ -22,6 +50,8 @@ interface InputWithIconProps {
   className?: string;
   disabled?: boolean;
   label?: React.ReactNode;
+  description?: React.ReactNode;
+  autoComplete?: string;
   required?: boolean;
 }
 
@@ -34,7 +64,10 @@ export default function InputWithIcon({
   className,
   disabled: parentDisabled = false,
   label,
+  description,
+  autoComplete,
   required = false,
+  size,
 }: InputWithIconProps) {
   const [showPassword, setShowPassword] = useState(false);
   const {
@@ -44,11 +77,18 @@ export default function InputWithIcon({
   } = useFormContext();
 
   const inputId = useId();
+  const errorId = `${inputId}-error`;
+  const descriptionId = `${inputId}-description`;
   const isPassword = type === "password";
   const resolvedType = isPassword ? (showPassword ? "text" : "password") : type;
   const error = errors[name];
   const errorMessage = error?.message as string | undefined;
   const isDisabled = !!(parentDisabled || disabled);
+  const describedBy =
+    [description && descriptionId, errorMessage && errorId]
+      .filter(Boolean)
+      .join(" ") || undefined;
+
   return (
     <div className="flex flex-col gap-2">
       {label && (
@@ -61,28 +101,36 @@ export default function InputWithIcon({
           )}
         </Label>
       )}
-      <InputGroup className={className} aria-invalid={!!error || undefined}>
+      <InputGroup
+        className={cn(inputWithIconVariants({ size }), className)}
+        aria-invalid={!!error || undefined}
+      >
         <InputGroupAddon align="inline-start">
           <InputGroupText>{icon}</InputGroupText>
         </InputGroupAddon>
 
         <InputGroupInput
           id={inputId}
+          className={inputWithIconControlVariants({ size })}
           {...register(name, rules)}
           type={resolvedType}
           placeholder={placeholder}
           disabled={!!isDisabled}
           required={required}
+          autoComplete={autoComplete}
           aria-invalid={!!error || undefined}
+          aria-describedby={describedBy}
         />
 
         {isPassword && (
           <InputGroupAddon align="inline-end">
             <InputGroupButton
               type="button"
+              size="icon-sm"
               onClick={() => setShowPassword((prev) => !prev)}
               disabled={isDisabled}
               aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-pressed={showPassword}
             >
               {showPassword ? <EyeOff /> : <Eye />}
             </InputGroupButton>
@@ -90,9 +138,19 @@ export default function InputWithIcon({
         )}
       </InputGroup>
 
+      {description && (
+        <p id={descriptionId} className="text-xs text-muted-foreground">
+          {description}
+        </p>
+      )}
+
       {errorMessage && (
-        <p className="text-xs text-destructive">{errorMessage}</p>
+        <p id={errorId} role="alert" className="text-xs text-destructive">
+          {errorMessage}
+        </p>
       )}
     </div>
   );
 }
+
+export { inputWithIconVariants };

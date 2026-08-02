@@ -198,6 +198,55 @@
     );
 }
 
+/* Marketing hero canvas: a wider, top-lit sibling of bg-auth-gradient. */
+@utility bg-hero-gradient {
+  background-image:
+    radial-gradient(
+      ellipse 90% 60% at 50% -15%,
+      color-mix(in oklab, var(--primary) 30%, transparent),
+      transparent 62%
+    ),
+    radial-gradient(
+      ellipse 60% 50% at 88% 12%,
+      color-mix(in oklab, var(--brand-logo) 16%, transparent),
+      transparent 68%
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in oklab, var(--primary) 6%, var(--background)),
+      var(--background) 70%
+    );
+}
+
+@theme inline {
+  @keyframes reveal-rise {
+    from {
+      opacity: 0;
+      transform: translateY(1.5rem);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+/* Scroll-linked entrance for the landing page. Progressive enhancement only:
+   browsers without scroll-driven animations render the final state directly. */
+@utility reveal {
+  @supports (animation-timeline: view()) {
+    animation: reveal-rise linear both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 24%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    animation: none;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -221,6 +270,19 @@
   h4 {
     @apply text-xl font-semibold tracking-tight text-foreground-strong;
   }
+}
+
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-text-fill-color: var(--foreground-strong);
+  caret-color: var(--foreground-strong);
+  -webkit-background-clip: text;
+  background-clip: text;
+  transition: background-color 0s 600000s;
 }
 
 @utility section-container {

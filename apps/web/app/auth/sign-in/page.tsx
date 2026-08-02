@@ -1,30 +1,35 @@
+import type { Metadata } from "next";
 import Link from "@/components/shared/link";
+import AuthPageFooter from "@/features/auth/components/auth-page-footer";
+import AuthPageHeader from "@/features/auth/components/auth-page-header";
 import ContinueWithGoogleButton from "@/features/auth/components/continue-with-google";
+import OrDivider from "@/features/auth/components/or-divider";
 import SignInForm from "@/features/auth/components/sign-in-form";
 import { ROUTES } from "@/lib/routes";
 
+export const metadata: Metadata = {
+  title: "Sign in",
+  description:
+    "Sign in to your CloudVault account to reach your files, uploads, and connected Google Drive.",
+  robots: { index: false, follow: false },
+};
+
 export default function SignInPage() {
   return (
-    <div className="space-y-4 w-[75%] lg:w-[70%] mx-auto">
-      <div className="space-y-1">
-        <h2 className="h2">Welcome back</h2>
-        <span className="description">
-          Sign in to your{" "}
-          <span className="font-semibold text-foreground">Couldvault</span>{" "}
-          account.
-        </span>
-      </div>
+    <>
+      <AuthPageHeader title="Welcome back">
+        Sign in to your CloudVault account to pick up where you left off.
+      </AuthPageHeader>
+
       <ContinueWithGoogleButton />
-      <div className="flex items-center gap-4 text-muted-foreground">
-        <hr className="grow" /> or <hr className="grow" />
-      </div>
+      <OrDivider>or continue with email</OrDivider>
       <SignInForm />
-      <div className="flex gap-1 text-sm justify-center">
-        <span className="text-muted-foreground">New to Couldvault?</span>
+
+      <AuthPageFooter prompt="New to CloudVault?">
         <Link href={ROUTES.AUTH_SIGN_UP} variant="hover-underline">
           Create an account
         </Link>
-      </div>
-    </div>
+      </AuthPageFooter>
+    </>
   );
 }

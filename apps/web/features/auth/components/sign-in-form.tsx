@@ -2,15 +2,16 @@
 
 import { useForm } from "react-hook-form";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
-import { Mail, Lock } from "lucide-react";
-import InputWithIcon from "@/components/shared/input-with-icon";
-import { useLogin } from "../hooks/use-login";
+import { Lock, Mail } from "lucide-react";
 import { FormProvider } from "@/components/shared/form";
 import FormButton from "@/components/shared/form-button";
+import InputWithIcon from "@/components/shared/input-with-icon";
+import { useLogin } from "../hooks/use-login";
 import { SignInFormValues, signInSchema } from "../schemas/sign-in.schema";
+import AuthFormError from "./auth-form-error";
 
 export default function SignInForm() {
-  const { mutate, isPending } = useLogin();
+  const { mutate, isPending, error } = useLogin();
   const form = useForm<SignInFormValues>({
     resolver: standardSchemaResolver(signInSchema),
     defaultValues: { email: "", password: "" },
@@ -28,22 +29,35 @@ export default function SignInForm() {
       onSubmit={form.handleSubmit(onSubmit)}
       className="flex flex-col gap-4"
     >
+      <AuthFormError error={error} />
+
       <InputWithIcon
         name="email"
+        label="Email"
         icon={<Mail />}
-        placeholder="Email"
         type="email"
+        size="lg"
+        placeholder="you@example.com"
+        autoComplete="email"
       />
 
       <InputWithIcon
         name="password"
+        label="Password"
         icon={<Lock />}
-        placeholder="Password"
         type="password"
+        size="lg"
+        autoComplete="current-password"
       />
 
-      <FormButton type="submit" className="w-full" variant="brand">
-        Login
+      <FormButton
+        type="submit"
+        size="xl"
+        variant="brand"
+        className="mt-2 w-full"
+        requireDirty={false}
+      >
+        Sign in
       </FormButton>
     </FormProvider>
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { OTPFieldPreview as OTPField } from "@base-ui/react/otp-field";
+import { OTPField } from "@base-ui/react/otp-field";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -110,10 +110,7 @@ export default function EmailVerificationModal({
           </div>
         </OTPField.Root>
 
-        <div
-          key={`resend-${timerKey}`}
-          className="flex justify-center text-sm"
-        >
+        <div key={`resend-${timerKey}`} className="flex justify-center text-sm">
           <Timer seconds={EMAIL_OTP_RESEND_SECONDS}>
             {({ isExpired, formatted }) =>
               isExpired ? (
