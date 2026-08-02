@@ -294,3 +294,15 @@ select:-webkit-autofill {
 @utility container-footer {
   @apply p-2;
 }
+@utility description {
+  @apply text-sm text-muted-foreground;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}

@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useGetProfile } from "@/hooks/use-get-profile";
 import { PLAN_BADGE_VARIANT } from "@/lib/plans";
 import { cn } from "@/lib/utils";
+import AccountSettings from "./account-settings";
 import SignOut from "./sign-out";
 
 const AVATAR_BASE_CLASSES =
@@ -56,7 +57,7 @@ export default function Profile() {
           )}
         </div>
       </ActionMenuTrigger>
-      <ActionMenuContent alignOffset={10} sideOffset={12} className="w-64 p-2">
+      <ActionMenuContent alignOffset={-25} sideOffset={12} className="w-64 p-2">
         <div className="flex items-center gap-3 px-1.5 py-2">
           <div className={cn(AVATAR_BASE_CLASSES, "size-10")}>
             {user?.profileImage ? (
@@ -96,6 +97,7 @@ export default function Profile() {
           </div>
         </div>
         <ActionMenuSeparator />
+        <AccountSettings />
         <SignOut />
       </ActionMenuContent>
     </ActionMenu>
