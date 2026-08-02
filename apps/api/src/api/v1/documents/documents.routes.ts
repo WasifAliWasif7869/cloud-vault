@@ -15,7 +15,10 @@ documentsRouter.post(
   validateSchema(documentsSchema.stitchDocumentSchema),
   documentsController.stitchDocument,
 );
-documentsRouter.delete("/terminate-upload/:id/", documentsController.terminateUpload);
+documentsRouter.delete(
+  "/terminate-upload/:id/",
+  documentsController.terminateUpload,
+);
 documentsRouter.post(
   "/create-folder",
   validateSchema(documentsSchema.newFolderSchema),
@@ -27,12 +30,23 @@ documentsRouter.patch(
   documentsController.renameDocument,
 );
 documentsRouter.delete("/trash/:documentId", documentsController.trashDocument);
+documentsRouter.delete(
+  "/hard-delete/:documentId",
+  documentsController.hardDeleteDocument,
+);
+documentsRouter.patch(
+  "/restore/:documentId",
+  documentsController.restoreDocument,
+);
 documentsRouter.post(
   "/upload",
   validateSchema(documentsSchema.uploadDocumentSchema),
   documentsController.uploadDocument,
 );
-documentsRouter.get("/:documentId/storyboard.vtt", documentsController.getStoryboard);
+documentsRouter.get(
+  "/:documentId/storyboard.vtt",
+  documentsController.getStoryboard,
+);
 documentsRouter.get("/:documentId/stream", documentsController.streamMedia);
 documentsRouter.get(
   "{/:parentId}",

@@ -17,6 +17,8 @@ import { renameExistingDocument } from "./use-cases/rename-document.js";
 import { streamDocument } from "./use-cases/stream-document.js";
 import { terminateFileUpload } from "./use-cases/terminate-upload.js";
 import { trashExistingDocument } from "./use-cases/trash-document.js";
+import { restoreExistingDocument } from "./use-cases/restore-document.js";
+import { hardDeleteTrashedDocument } from "./use-cases/hard-delete-document.js";
 
 export const listMyDocuments = async (req: Request, res: Response) => {
   const user = req.user;
@@ -32,7 +34,13 @@ export const listMyDocuments = async (req: Request, res: Response) => {
 export const createFolder = async (req: Request, res: Response) => {
   const userId = req.user._id;
   const { name, parentId, source } = req.body as NewFolderParams;
-  await createNewFolder({ userId, name, parentId, source, userParentId: req.user.parentDirectoryId.toString() });
+  await createNewFolder({
+    userId,
+    name,
+    parentId,
+    source,
+    userParentId: req.user.parentDirectoryId.toString(),
+  });
   return res.ok({ message: "Folder Created Successfully" });
 };
 
@@ -49,6 +57,20 @@ export const trashDocument = async (req: Request, res: Response) => {
   const documentId = req.params.documentId as string;
   await trashExistingDocument({ userId, documentId });
   return res.ok({ message: "Document trashed successfully" });
+};
+
+export const hardDeleteDocument = async (req: Request, res: Response) => {
+  const userId = req.user._id;
+  const documentId = req.params.documentId as string;
+  await hardDeleteTrashedDocument({ userId, documentId });
+  return res.ok({ message: "Document deleted successfully" });
+};
+
+export const restoreDocument = async (req: Request, res: Response) => {
+  const userId = req.user._id;
+  const documentId = req.params.documentId as string;
+  await restoreExistingDocument({ userId, documentId });
+  return res.ok({ message: "Document restored successfully" });
 };
 
 export const uploadDocument = async (req: Request, res: Response) => {
@@ -95,7 +117,11 @@ export const getStoryboard = async (req: Request, res: Response) => {
 export const streamMedia = async (req: Request, res: Response) => {
   const userId = req.user._id;
   const documentId = req.params.documentId as string;
-  const { statusCode, headers, stream } = await streamDocument({ userId, documentId, range: req.headers.range });
+  const { statusCode, headers, stream } = await streamDocument({
+    userId,
+    documentId,
+    range: req.headers.range,
+  });
   res.writeHead(statusCode, headers);
   res.on("close", () => stream.destroy());
   stream.on("error", (err) => {

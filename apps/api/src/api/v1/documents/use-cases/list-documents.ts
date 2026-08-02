@@ -18,7 +18,6 @@ export const listDocuments = async (user: UserModelType, params: ListDocumentsPa
   const filterParams: QueryFilter<DocumentsModelType> = { userId };
   if (search) filterParams.name = { $regex: search || "", $options: "i" }; // 'i' makes it case-insensitive
 
-  if (!trashed) {
     if (userSentId) {
       filterParams.parentId = userSentId;
     } else {
@@ -32,14 +31,13 @@ export const listDocuments = async (user: UserModelType, params: ListDocumentsPa
       }
       filterParams.parentId = { $in: parentIds.filter((v): v is string => !!v) };
     }
-  }
 
   const matchStage: QueryFilter<DocumentsModelType> = {
     userId: new mongoose.Types.ObjectId(user._id),
     name: { $regex: search || "", $options: "i" },
     trashed: trashed ? true : { $ne: true },
   };
-  if (!trashed) matchStage.parentId = filterParams.parentId;
+  matchStage.parentId = filterParams.parentId;
 
   const files = await Promise.all(
     (
