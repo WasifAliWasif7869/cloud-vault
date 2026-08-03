@@ -7,6 +7,7 @@ const documentsConfig = {
   size: { type: Number, required: false, default: 0 },
   starred: { type: Boolean, required: false, default: false },
   trashed: { type: Boolean, required: false, default: false },
+  trashedAt: { type: Date, required: false, default: null },
   documentId: { type: String, required: false, default: undefined },
   fileExtension: { type: String, require: false, default: null },
   fileUri: {

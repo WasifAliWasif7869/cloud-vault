@@ -1,6 +1,7 @@
 import DocumentsModel from "../../../../db/models/documents.model.js";
 import { AppError } from "../../../../lib/app-error.js";
 import { trashDriveFile } from "../../integrations/use-cases/trash-drive-file.js";
+import { scheduleDeletion } from "../queues/delete-trashed-document.js";
 
 export const trashExistingDocument = async ({ userId, documentId }: { userId: string; documentId: string }) => {
   const document = await DocumentsModel.findOne({ userId, documentId });
@@ -13,6 +14,9 @@ export const trashExistingDocument = async ({ userId, documentId }: { userId: st
   }
 
   document.trashed = true;
+  document.trashedAt = new Date();
   await document.save();
+
+  await scheduleDeletion({ userId, documentId });
   return document;
 };
