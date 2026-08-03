@@ -8,6 +8,7 @@ import GoogleDriveModel, { type GoogleDriveSchemaType } from "../../../db/models
 import { generateUUID, isGoogleDriveFolder, tryFn } from "../../../lib/global-functions.js";
 import { getUserDriveClient } from "../../../lib/google-auth.js";
 import { bucketFileCleaner } from "../../../queues/bucket-file-cleaner.js";
+import { cancelScheduledDeletion, scheduleDeletion } from "../documents/queues/delete-trashed-document.js";
 
 export type GoogleDriveIntegration = InstanceType<typeof GoogleDriveModel>;
 export type DriveClient = ReturnType<typeof getUserDriveClient>;
@@ -27,6 +28,11 @@ export const partitionUpsertsByInsert = (
   return { added, updated };
 };
 
+export const driveTrashedAt = (file: drive_v3.Schema$File) => {
+  if (!file.trashed) return null;
+  return file.trashedTime ? new Date(file.trashedTime) : new Date();
+};
+
 export const toDocumentInsertOp = (
   userId: string,
   file: drive_v3.Schema$File,
@@ -42,6 +48,7 @@ export const toDocumentInsertOp = (
           name: file.name,
           fileExtension: file.fileExtension ?? null,
           trashed: file.trashed ?? null,
+          trashedAt: driveTrashedAt(file),
           starred: file.starred ?? null,
           size: Number(file.size || 0),
           originViewLink: file.webViewLink,
@@ -107,6 +114,35 @@ export const enqueueThumbnailCleanup = async (userId: string, documentIds: strin
     .lean();
   for (const doc of docs) {
     if (doc.thumbnail) await bucketFileCleaner.add("bucketFileCleaner", { key: doc.thumbnail });
+  }
+};
+
+export const syncTrashedDocumentSchedules = async (userId: string, files: drive_v3.Schema$File[]) => {
+  const syncedFiles = files.filter((file): file is drive_v3.Schema$File & { id: string } => !!file.id);
+  if (!syncedFiles.length) return;
+
+  const trashedDocs = await DocumentsModel.find({
+    userId,
+    documentId: { $in: syncedFiles.map((file) => file.id) },
+    trashed: true,
+  })
+    .select("documentId")
+    .lean();
+  const alreadyTrashed = new Set(trashedDocs.map((doc) => doc.documentId));
+
+  for (const file of syncedFiles) {
+    const documentId = file.id;
+    if (file.trashed && !alreadyTrashed.has(documentId)) {
+      await scheduleDeletion({ userId, documentId }, driveTrashedAt(file));
+    } else if (!file.trashed && alreadyTrashed.has(documentId)) {
+      await cancelScheduledDeletion({ userId, documentId });
+    }
+  }
+};
+
+export const cancelDeletionSchedules = async (userId: string, documentIds: string[]) => {
+  for (const documentId of documentIds) {
+    await cancelScheduledDeletion({ userId, documentId });
   }
 };
 

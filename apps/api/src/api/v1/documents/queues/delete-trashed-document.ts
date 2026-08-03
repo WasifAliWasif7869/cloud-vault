@@ -38,10 +38,12 @@ export const cancelScheduledDeletion = async (
 
 export const scheduleDeletion = async (
   payload: DeleteTrashedDocumentPayload,
+  trashedAt?: Date | null,
 ) => {
+  const elapsed = trashedAt ? Date.now() - trashedAt.getTime() : 0;
   await cancelScheduledDeletion(payload);
   await deleteTrashedDocumentQueue.add("deleteTrashedDocument", payload, {
-    delay: TRASH_RETENTION_PERIOD,
+    delay: Math.max(TRASH_RETENTION_PERIOD - elapsed, 0),
     jobId: deletionJobId(payload),
   });
 };

@@ -1,3 +1,4 @@
+import type { drive_v3 } from "@googleapis/drive";
 import { UnrecoverableError } from "bullmq";
 import { gaxios } from "google-auth-library";
 import type { AnyBulkWriteOperation } from "mongoose";
@@ -7,10 +8,12 @@ import { tryFn } from "../../../../lib/global-functions.js";
 import { emitDocumentsAdded, emitDocumentsDeleted, emitDocumentsUpdated } from "../../../../types/socket.js";
 import { serializeDocumentForClient } from "../../documents/documents.serializer.js";
 import {
+  cancelDeletionSchedules,
   createDriveClientForIntegration,
   enqueueThumbnailCleanup,
   invalidateDriveAuth,
   partitionUpsertsByInsert,
+  syncTrashedDocumentSchedules,
   toDocumentInsertOp,
 } from "../drive.shared.js";
 import { driveFullSycQueue } from "../queues/drive-full-sync.js";
@@ -55,6 +58,7 @@ export const runGoogleDriveDeltaSync = async (userId: string) => {
     const ops: AnyBulkWriteOperation<DocumentsModelType>[] = [];
     const upsertFileIds: (string | undefined)[] = [];
     const removedFileIds: string[] = [];
+    const changedFiles: drive_v3.Schema$File[] = [];
     for (const change of changes) {
       if (change.removed) {
         if (change.fileId) {
@@ -65,9 +69,12 @@ export const runGoogleDriveDeltaSync = async (userId: string) => {
       } else if (change.file) {
         ops.push(toDocumentInsertOp(userId, change.file));
         upsertFileIds.push(change.file.id ?? undefined);
+        changedFiles.push(change.file);
       }
     }
 
+    await syncTrashedDocumentSchedules(userId, changedFiles);
+    await cancelDeletionSchedules(userId, removedFileIds);
     await enqueueThumbnailCleanup(userId, removedFileIds);
     if (ops.length) {
       const result = await DocumentsModel.bulkWrite(ops, { ordered: false });

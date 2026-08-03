@@ -14,6 +14,7 @@ import {
   type GoogleDriveIntegration,
   invalidateDriveAuth,
   partitionUpsertsByInsert,
+  syncTrashedDocumentSchedules,
   toDocumentInsertOp,
 } from "../drive.shared.js";
 import { driveThumbnailQueue } from "../queues/drive-thumbnail.js";
@@ -37,6 +38,7 @@ const mirrorDriveFiles = async (drive: DriveClient, integration: GoogleDriveInte
         operations.push(toDocumentInsertOp(userId, file));
         pageFileIds.push(file.id ?? undefined);
       }
+      await syncTrashedDocumentSchedules(userId, data.files ?? []);
       if (operations.length) {
         const result = await DocumentsModel.bulkWrite(operations, { ordered: false });
         const { added } = partitionUpsertsByInsert(pageFileIds, result);
