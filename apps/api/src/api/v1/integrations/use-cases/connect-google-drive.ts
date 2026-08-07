@@ -1,6 +1,7 @@
-import GoogleDriveModel from "../../../../db/models/google-drive.model.js";
+import ConnectorModel, { DRIVE_CONNECTOR_TYPE } from "../../../../db/models/connector.model.js";
 import { AppError } from "../../../../lib/app-error.js";
-import { getGoogleDriveTokens, getUserDriveClient } from "../../../../lib/google-auth.js";
+import { getGoogleDriveTokens, getUserDriveClient, verifyAndGetDetails } from "../../../../lib/google-auth.js";
+import { DRIVE_CONNECTOR_DEFAULT_NAME } from "../drive.shared.js";
 import { driveFullSycQueue } from "../queues/drive-full-sync.js";
 
 export const connectGoogleDrive = async (userId: string, code?: string) => {
@@ -20,16 +21,21 @@ export const connectGoogleDrive = async (userId: string, code?: string) => {
   if (!driveRootFolderId) {
     throw AppError.badRequest("Drive Root folder id not found");
   }
-  await GoogleDriveModel.findOneAndUpdate(
-    { userId },
+
+  const accountEmail = tokens.id_token ? (await verifyAndGetDetails(tokens.id_token))?.getPayload()?.email : undefined;
+
+  await ConnectorModel.findOneAndUpdate(
+    { userId, type: DRIVE_CONNECTOR_TYPE },
     {
       $set: {
-        "details.accessToken": tokens.access_token!,
-        "details.refreshToken": tokens.refresh_token!,
-        "details.driveRootFolderId": driveRootFolderId,
-        "details.expiryDate": tokens.expiry_date!,
-        "details.syncActive": true,
-        "details.errorMessage": null,
+        name: accountEmail || DRIVE_CONNECTOR_DEFAULT_NAME,
+        accessToken: tokens.access_token!,
+        refreshToken: tokens.refresh_token!,
+        driveRootFolderId,
+        expiryDate: tokens.expiry_date!,
+        status: "syncing",
+        errorCode: null,
+        errorMessage: null,
       },
     },
     { upsert: true },

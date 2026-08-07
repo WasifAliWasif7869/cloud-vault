@@ -10,7 +10,7 @@ export const initiateFileUpload = async (data: InitiateUploadPayload & { userId:
   const { hash, userId, name, size, mimeType, parentId, userParentId, source } = data;
 
   if (source === "drive") {
-    const existingDoc = await DocumentsModel.findOne({ userId, hash, integrationId: "GoogleDrive" });
+    const existingDoc = await DocumentsModel.findOne({ userId, hash, connectorId: "GoogleDrive" });
     if (existingDoc) {
       return { status: "exist", id: existingDoc._id, url: existingDoc.originViewLink, source };
     }

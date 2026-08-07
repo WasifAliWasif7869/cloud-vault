@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
 import { frontendCallbackUrl, oauthFailureMessage } from "../../../lib/oauth-callback.js";
 import { connectGoogleDrive } from "./use-cases/connect-google-drive.js";
-import { deleteDriveIntegrationAndFiles } from "./use-cases/delete-drive-integration.js";
+import { deleteDriveConnectorAndFiles } from "./use-cases/delete-drive-connector.js";
 import { forceSyncDriveForUser } from "./use-cases/force-sync.js";
 import { generateGoogleDriveAuthUrl } from "./use-cases/generate-auth-url.js";
 import { getDriveStatus } from "./use-cases/get-drive-status.js";
@@ -11,9 +11,9 @@ export const googleDriveAuthUrl = (_req: Request, res: Response) => {
   return res.ok({ message: "Url generated", url });
 };
 
-export const deleteDriveIntegration = async (req: Request, res: Response) => {
+export const deleteDriveConnector = async (req: Request, res: Response) => {
   const userId = req.user._id;
-  await deleteDriveIntegrationAndFiles(userId);
+  await deleteDriveConnectorAndFiles(userId);
   return res.ok({ message: "Drive disconnected successfully" });
 };
 
@@ -50,6 +50,6 @@ export const forceDriveSync = async (req: Request, res: Response) => {
 
 export const googleDriveStatus = async (req: Request, res: Response) => {
   const userId = req.user._id;
-  const { driveStatus, driveFolderId } = await getDriveStatus({ userId });
-  return res.ok({ message: "Status Fetched Successfully", driveStatus, driveFolderId });
+  const driveStatus = await getDriveStatus({ userId });
+  return res.ok({ message: "Status Fetched Successfully", ...driveStatus });
 };

@@ -9,7 +9,7 @@ export const trashExistingDocument = async ({ userId, documentId }: { userId: st
     throw AppError.notFound("Document not found");
   }
 
-  if (document.integrationId === "GoogleDrive") {
+  if (document.connectorId === "GoogleDrive") {
     await trashDriveFile({ userId, fileId: documentId });
   }
 

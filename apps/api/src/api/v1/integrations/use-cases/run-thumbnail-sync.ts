@@ -1,26 +1,31 @@
 import { UnrecoverableError } from "bullmq";
 import { gaxios } from "google-auth-library";
 import type { AnyBulkWriteOperation } from "mongoose";
+import { findDriveConnector } from "../../../../db/models/connector.model.js";
 import DocumentsModel, { type DocumentsModelType } from "../../../../db/models/documents.model.js";
-import GoogleDriveModel from "../../../../db/models/google-drive.model.js";
 import { tryFn } from "../../../../lib/global-functions.js";
 import { batchGetDriveThumbnailLinks, getUserDriveOAuthClient } from "../../../../lib/google-auth.js";
 import { uploadDriveThumbnail } from "../../../../lib/thumbnail/drive-thumbnail.js";
-import { driveCredentialsForIntegration, invalidateDriveAuth } from "../drive.shared.js";
+import {
+  CONNECTOR_ERROR_MESSAGES,
+  driveAuthErrorCode,
+  driveCredentialsForConnector,
+  invalidateDriveAuth,
+} from "../drive.shared.js";
 
 const DRIVE_THUMBNAIL_BATCH_SIZE = 2;
 
 export const runGoogleDriveThumbnailSync = async (userId: string) => {
-  const integration = await GoogleDriveModel.findOne({ userId });
-  if (!integration) {
-    console.error("Integration details not found");
+  const connector = await findDriveConnector(userId);
+  if (!connector) {
+    console.error("Drive connector not found");
     return;
   }
 
-  const authClient = getUserDriveOAuthClient(driveCredentialsForIntegration(integration));
+  const authClient = getUserDriveOAuthClient(driveCredentialsForConnector(connector));
   const documents = await DocumentsModel.find({
     userId,
-    integrationId: "GoogleDrive",
+    connectorId: "GoogleDrive",
     type: "file",
     thumbnail: { $regex: "^http" },
   })
@@ -33,11 +38,12 @@ export const runGoogleDriveThumbnailSync = async (userId: string) => {
   };
 
   const rethrowIfFatal = async (error: unknown) => {
+    const authErrorCode = driveAuthErrorCode(error);
+    if (authErrorCode) {
+      await invalidateDriveAuth(connector, authErrorCode);
+      throw new UnrecoverableError(CONNECTOR_ERROR_MESSAGES[authErrorCode]);
+    }
     if (error instanceof gaxios.GaxiosError) {
-      if (error.code === "invalid_grant" || error.status === 401) {
-        await invalidateDriveAuth(integration);
-        throw new UnrecoverableError("Drive Token revoked/expired or doesn't have required permissions.");
-      }
       if (error.status === 429 || (error.status ?? 0) >= 500) throw error;
     }
   };

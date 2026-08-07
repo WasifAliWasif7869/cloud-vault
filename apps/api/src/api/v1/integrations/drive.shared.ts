@@ -1,17 +1,50 @@
 import type { drive_v3 } from "@googleapis/drive";
-import type { Credentials } from "google-auth-library";
+import { type Credentials, gaxios } from "google-auth-library";
 import mongoose, { type AnyBulkWriteOperation } from "mongoose";
 import { WEB_HOOK_EXPIRY_TIME } from "../../../config/constants.js";
 import { config } from "../../../config/index.js";
+import ConnectorModel, { type ConnectorErrorCode, DRIVE_CONNECTOR_TYPE } from "../../../db/models/connector.model.js";
 import DocumentsModel, { type DocumentsModelType } from "../../../db/models/documents.model.js";
-import GoogleDriveModel, { type GoogleDriveSchemaType } from "../../../db/models/google-drive.model.js";
 import { generateUUID, isGoogleDriveFolder, tryFn } from "../../../lib/global-functions.js";
 import { getUserDriveClient } from "../../../lib/google-auth.js";
 import { bucketFileCleaner } from "../../../queues/bucket-file-cleaner.js";
 import { cancelScheduledDeletion, scheduleDeletion } from "../documents/queues/delete-trashed-document.js";
 
-export type GoogleDriveIntegration = InstanceType<typeof GoogleDriveModel>;
+export type ConnectorDocument = InstanceType<typeof ConnectorModel>;
 export type DriveClient = ReturnType<typeof getUserDriveClient>;
+
+export const DRIVE_CONNECTOR_DEFAULT_NAME = "Google Drive";
+
+export const CONNECTOR_ERROR_MESSAGES: Record<ConnectorErrorCode, string> = {
+  invalid_grant: "Google Drive access was revoked. Please reconnect your account.",
+  token_expired: "Google Drive session expired. Please reconnect your account.",
+  insufficient_permissions: "Google Drive permissions are missing. Please reconnect and grant access.",
+  sync_failed: "Google Drive sync failed. Please retry the sync or reconnect your account.",
+};
+
+const RATE_LIMIT_REASONS = [
+  "rateLimitExceeded",
+  "userRateLimitExceeded",
+  "sharingRateLimitExceeded",
+  "dailyLimitExceeded",
+];
+
+const driveErrorReason = (error: gaxios.GaxiosError) => {
+  const data = error.response?.data as { error?: { errors?: { reason?: string }[] } } | undefined;
+  return data?.error?.errors?.[0]?.reason ?? null;
+};
+
+export const driveAuthErrorCode = (error: unknown): ConnectorErrorCode | null => {
+  if (!(error instanceof gaxios.GaxiosError)) return null;
+  if (error.code === "invalid_grant") return "invalid_grant";
+  if (error.status === 401) return "token_expired";
+  if (error.status === 403) {
+    const reason = driveErrorReason(error);
+    if (reason && RATE_LIMIT_REASONS.includes(reason)) return null;
+    return "insufficient_permissions";
+  }
+  return null;
+};
 
 export const partitionUpsertsByInsert = (
   fileIdByIndex: (string | undefined)[],
@@ -55,7 +88,7 @@ export const toDocumentInsertOp = (
           mimeType: file.mimeType,
           type: isGoogleDriveFolder(file.mimeType || "") ? "folder" : "file",
           parentId: file.parents?.[0] ?? null,
-          integrationId: "GoogleDrive",
+          connectorId: "GoogleDrive",
           thumbnail: file.thumbnailLink ?? null,
           ...(durationMillis != null ? { "meta.duration": Number(durationMillis) / 1000 } : {}),
         },
@@ -65,42 +98,54 @@ export const toDocumentInsertOp = (
   };
 };
 
-export const driveCredentialsForIntegration = (integration: GoogleDriveIntegration) => {
-  const details = integration.details!;
+export const driveCredentialsForConnector = (connector: ConnectorDocument) => {
   return {
     tokens: {
-      access_token: details.accessToken,
-      refresh_token: details.refreshToken,
-      expiry_date: details.expiryDate,
+      access_token: connector.accessToken,
+      refresh_token: connector.refreshToken,
+      expiry_date: connector.expiryDate,
     },
     onTokensRefresh: async (newTokens: Credentials) => {
-      await GoogleDriveModel.findByIdAndUpdate(integration.id, {
+      await ConnectorModel.findByIdAndUpdate(connector.id, {
         $set: {
-          "details.accessToken": newTokens.access_token,
-          "details.refreshToken": newTokens.refresh_token,
-          "details.expiryDate": newTokens.expiry_date,
+          accessToken: newTokens.access_token,
+          refreshToken: newTokens.refresh_token,
+          expiryDate: newTokens.expiry_date,
         },
       });
     },
   };
 };
 
-export const createDriveClientForIntegration = (integration: GoogleDriveIntegration): DriveClient => {
-  return getUserDriveClient(driveCredentialsForIntegration(integration));
+export const createDriveClientForConnector = (connector: ConnectorDocument): DriveClient => {
+  return getUserDriveClient(driveCredentialsForConnector(connector));
 };
 
-export const invalidateDriveAuth = async (integration: GoogleDriveIntegration) => {
-  const details = integration.details!;
-  const revokedDetails: GoogleDriveSchemaType["details"] = {
-    accessToken: null,
-    driveRootFolderId: details.driveRootFolderId,
-    expiryDate: null,
-    refreshToken: null,
-    startPageToken: details.startPageToken ?? null,
-    syncActive: false,
-    errorMessage: "Auth is Invalid. Please reauthenticate",
-  };
-  await GoogleDriveModel.findByIdAndUpdate(integration.id, { $set: { details: revokedDetails } });
+export const invalidateDriveAuth = async (connector: ConnectorDocument, errorCode: ConnectorErrorCode) => {
+  await ConnectorModel.findByIdAndUpdate(connector.id, {
+    $set: {
+      accessToken: null,
+      refreshToken: null,
+      expiryDate: null,
+      status: "error",
+      errorCode,
+      errorMessage: CONNECTOR_ERROR_MESSAGES[errorCode],
+    },
+  });
+};
+
+export const markConnectorActive = async (userId: string) => {
+  await ConnectorModel.updateOne(
+    { userId, type: DRIVE_CONNECTOR_TYPE },
+    { $set: { status: "active", errorCode: null, errorMessage: null } },
+  );
+};
+
+export const markConnectorSyncFailed = async (userId: string) => {
+  await ConnectorModel.updateOne(
+    { userId, type: DRIVE_CONNECTOR_TYPE, status: { $ne: "error" } },
+    { $set: { status: "warning", errorCode: "sync_failed", errorMessage: CONNECTOR_ERROR_MESSAGES.sync_failed } },
+  );
 };
 
 export const enqueueThumbnailCleanup = async (userId: string, documentIds: string[]) => {
@@ -150,12 +195,12 @@ export const driveWebhookChannelId = (userId: string) => `drive-webhook-${userId
 export const driveWebhookAddress = (userId: string) =>
   `${config.webhookBaseUrl}/api/v1/webhooks/google-drive/${userId}`;
 
-export const renewDriveWatch = async (drive: DriveClient, integration: GoogleDriveIntegration, userId: string) => {
-  const oldWebhook = integration.details?.webhook;
+export const renewDriveWatch = async (drive: DriveClient, connector: ConnectorDocument, userId: string) => {
+  const oldWebhook = connector.webhook;
 
   const channelId = driveWebhookChannelId(userId);
   const webRes = await drive.changes.watch({
-    pageToken: integration.details!.startPageToken!,
+    pageToken: connector.startPageToken!,
     requestBody: {
       id: channelId,
       address: driveWebhookAddress(userId),
@@ -164,12 +209,12 @@ export const renewDriveWatch = async (drive: DriveClient, integration: GoogleDri
     },
   });
 
-  integration.details!.webhook = {
+  connector.webhook = {
     id: webRes.data.id ?? null,
     resourceId: webRes.data.resourceId ?? null,
     expiration: webRes.data.expiration ? Number(webRes.data.expiration) : null,
   };
-  await integration.save();
+  await connector.save();
 
   if (oldWebhook?.id && oldWebhook?.resourceId) {
     const [stopErr] = await tryFn(() =>

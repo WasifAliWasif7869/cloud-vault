@@ -1,5 +1,9 @@
 import { drive } from "@googleapis/drive";
-import type { Credentials, OAuth2Client, OAuth2ClientOptions } from "google-auth-library";
+import type {
+  Credentials,
+  OAuth2Client,
+  OAuth2ClientOptions,
+} from "google-auth-library";
 import { google } from "googleapis";
 import { config } from "../config/index.js";
 
@@ -28,7 +32,12 @@ export const getRedirectUrl = (): string => {
 
 export const getGoogleDriveAuthUrl = () => {
   return googleClient.generateAuthUrl({
-    scope: ["openid", "email", "profile", "https://www.googleapis.com/auth/drive"],
+    scope: [
+      "openid",
+      "email",
+      "profile",
+      "https://www.googleapis.com/auth/drive",
+    ],
     response_type: "code",
     access_type: "offline",
     prompt: "consent",
@@ -71,7 +80,10 @@ export const getUserDriveClient = ({
   tokens: Credentials;
   onTokensRefresh?: (tokens: Credentials) => void;
 }) => {
-  return drive({ version: "v3", auth: getUserDriveOAuthClient({ tokens, onTokensRefresh }) });
+  return drive({
+    version: "v3",
+    auth: getUserDriveOAuthClient({ tokens, onTokensRefresh }),
+  });
 };
 
 export const getGoogleDriveTokens = async (code: string) => {
@@ -87,7 +99,10 @@ export const getGoogleDriveTokens = async (code: string) => {
   }
 };
 
-export const batchGetDriveThumbnailLinks = async (authClient: OAuth2Client, fileIds: string[]) => {
+export const batchGetDriveThumbnailLinks = async (
+  authClient: OAuth2Client,
+  fileIds: string[],
+) => {
   const links = new Map<string, string>();
   if (!fileIds.length) return links;
 
@@ -108,7 +123,9 @@ export const batchGetDriveThumbnailLinks = async (authClient: OAuth2Client, file
   });
 
   const responseContentType = response.headers.get("content-type") ?? "";
-  const responseBoundary = /boundary=(?:")?([^";]+)/.exec(responseContentType)?.[1];
+  const responseBoundary = /boundary=(?:")?([^";]+)/.exec(
+    responseContentType,
+  )?.[1];
   if (!responseBoundary) return links;
 
   for (const segment of response.data.split(`--${responseBoundary}`)) {
@@ -116,8 +133,12 @@ export const batchGetDriveThumbnailLinks = async (authClient: OAuth2Client, file
     const end = segment.lastIndexOf("}");
     if (start === -1 || end <= start) continue;
     try {
-      const parsed = JSON.parse(segment.slice(start, end + 1)) as { id?: string; thumbnailLink?: string };
-      if (parsed.id && parsed.thumbnailLink) links.set(parsed.id, parsed.thumbnailLink);
+      const parsed = JSON.parse(segment.slice(start, end + 1)) as {
+        id?: string;
+        thumbnailLink?: string;
+      };
+      if (parsed.id && parsed.thumbnailLink)
+        links.set(parsed.id, parsed.thumbnailLink);
     } catch {}
   }
 

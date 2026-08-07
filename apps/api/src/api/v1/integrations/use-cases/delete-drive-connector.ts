@@ -1,29 +1,29 @@
 import mongoose from "mongoose";
+import { findDriveConnector } from "../../../../db/models/connector.model.js";
 import DocumentsModel from "../../../../db/models/documents.model.js";
-import GoogleDriveModel from "../../../../db/models/google-drive.model.js";
 import { AppError } from "../../../../lib/app-error.js";
 import { tryFn } from "../../../../lib/global-functions.js";
 import { bucketFileCleaner } from "../../../../queues/bucket-file-cleaner.js";
 import { emitDocumentsDeleted } from "../../../../types/socket.js";
-import { createDriveClientForIntegration } from "../drive.shared.js";
+import { createDriveClientForConnector } from "../drive.shared.js";
 
-export const deleteDriveIntegrationAndFiles = async (userId: string) => {
-  const driveIntegration = await GoogleDriveModel.findOne({ userId });
-  if (!driveIntegration) {
+export const deleteDriveConnectorAndFiles = async (userId: string) => {
+  const driveConnector = await findDriveConnector(userId);
+  if (!driveConnector) {
     throw AppError.notFound();
   }
 
   const driveDocs = await DocumentsModel.find({
     userId,
-    integrationId: "GoogleDrive",
+    connectorId: "GoogleDrive",
   })
     .select("documentId thumbnail")
     .lean();
 
   const session = await mongoose.startSession();
   await session.withTransaction(async () => {
-    await driveIntegration.deleteOne({ session });
-    await DocumentsModel.deleteMany({ userId, integrationId: "GoogleDrive" }, { session });
+    await driveConnector.deleteOne({ session });
+    await DocumentsModel.deleteMany({ userId, connectorId: "GoogleDrive" }, { session });
   });
   session.endSession();
 
@@ -35,16 +35,16 @@ export const deleteDriveIntegrationAndFiles = async (userId: string) => {
     userId,
     driveDocs.map((doc) => doc.documentId).filter((id): id is string => !!id),
   );
-  if (driveIntegration?.details?.webhook?.id) {
-    const drive = createDriveClientForIntegration(driveIntegration);
+  if (driveConnector?.webhook?.id) {
+    const drive = createDriveClientForConnector(driveConnector);
     const [stopErr] = await tryFn(() =>
       drive.channels.stop({
         requestBody: {
-          id: driveIntegration.details!.webhook!.id!,
-          resourceId: driveIntegration.details!.webhook!.resourceId!,
+          id: driveConnector.webhook!.id!,
+          resourceId: driveConnector.webhook!.resourceId!,
         },
       }),
     );
-    if (stopErr) console.error(`Failed to stop webhook channel on integration delete:`, stopErr);
+    if (stopErr) console.error(`Failed to stop webhook channel on connector delete:`, stopErr);
   }
 };

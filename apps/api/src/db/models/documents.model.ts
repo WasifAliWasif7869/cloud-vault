@@ -23,7 +23,7 @@ const documentsConfig = {
   },
   originViewLink: { type: String, required: false, default: null },
   hash: { type: String, required: false, default: null },
-  integrationId: {
+  connectorId: {
     type: String,
     enum: ["uploaded", "GoogleDrive"],
     required: false,

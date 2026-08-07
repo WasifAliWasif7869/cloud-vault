@@ -25,7 +25,7 @@ export const streamDocument = async ({
 
   const effectiveRange = isStreamable && !range ? `bytes=0-${STREAM_CHUNK_SIZE - 1}` : range;
 
-  if (doc.integrationId === "GoogleDrive") {
+  if (doc.connectorId === "GoogleDrive") {
     return streamDriveFile({ userId, fileId: documentId, range: effectiveRange });
   }
 

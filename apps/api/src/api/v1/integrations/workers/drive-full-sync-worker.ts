@@ -1,6 +1,6 @@
 import { Worker } from "bullmq";
 import { runGoogleDriveFullSync } from "../use-cases/run-full-sync.js";
-import { driveWorkerOptions } from "./drive-worker.utils.js";
+import { driveWorkerOptions, reportDriveSyncFailure } from "./drive-worker.utils.js";
 
 const driveFullSycWorker = new Worker<{ userId: string }>(
   "driveFullSync",
@@ -14,6 +14,6 @@ driveFullSycWorker.on("completed", () => {
   console.info("Full Sync Successful");
 });
 
-driveFullSycWorker.on("failed", (_job, error) => {
-  console.error(error);
+driveFullSycWorker.on("failed", (job, error) => {
+  reportDriveSyncFailure(job, error);
 });

@@ -47,7 +47,7 @@ export const mergeDocumentChunks = async ({
         name: file.name,
         fileUri: file.bucketKey!,
         hash: file.hash,
-        integrationId: "uploaded",
+        connectorId: "uploaded",
         mimeType,
         userId: file.userId,
         size: file.size,

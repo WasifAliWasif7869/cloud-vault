@@ -1,7 +1,7 @@
 import type { QueryFilter } from "mongoose";
 import mongoose from "mongoose";
+import { findDriveConnector } from "../../../../db/models/connector.model.js";
 import DocumentsModel, { type DocumentsModelType } from "../../../../db/models/documents.model.js";
-import GoogleDriveModel from "../../../../db/models/google-drive.model.js";
 import type { UserModelType } from "../../../../db/models/user.model.js";
 import type { ListDocumentsParams } from "../documents.schema.js";
 import { serializeDocumentForClient } from "../documents.serializer.js";
@@ -18,19 +18,19 @@ export const listDocuments = async (user: UserModelType, params: ListDocumentsPa
   const filterParams: QueryFilter<DocumentsModelType> = { userId };
   if (search) filterParams.name = { $regex: search || "", $options: "i" }; // 'i' makes it case-insensitive
 
-    if (userSentId) {
-      filterParams.parentId = userSentId;
+  if (userSentId) {
+    filterParams.parentId = userSentId;
+  } else {
+    const parentIds: (string | undefined)[] = [];
+    if (source === "all" || source === "drive") {
+      const driveDoc = await findDriveConnector(userId).lean();
+      const driveRootId = driveDoc?.driveRootFolderId;
+      source === "drive" ? parentIds.push(driveRootId) : parentIds.push(uploadedRootId, driveRootId);
     } else {
-      const parentIds: (string | undefined)[] = [];
-      if (source === "all" || source === "drive") {
-        const driveDoc = await GoogleDriveModel.findOne({ userId }).lean();
-        const driveRootId = driveDoc?.details?.driveRootFolderId;
-        source === "drive" ? parentIds.push(driveRootId) : parentIds.push(uploadedRootId, driveRootId);
-      } else {
-        parentIds.push(uploadedRootId);
-      }
-      filterParams.parentId = { $in: parentIds.filter((v): v is string => !!v) };
+      parentIds.push(uploadedRootId);
     }
+    filterParams.parentId = { $in: parentIds.filter((v): v is string => !!v) };
+  }
 
   const matchStage: QueryFilter<DocumentsModelType> = {
     userId: new mongoose.Types.ObjectId(user._id),

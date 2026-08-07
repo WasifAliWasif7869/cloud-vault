@@ -1,26 +1,28 @@
 import { UnrecoverableError } from "bullmq";
-import { gaxios } from "google-auth-library";
 import type { AnyBulkWriteOperation } from "mongoose";
 import { WEB_HOOK_EXPIRY_TIME } from "../../../../config/constants.js";
+import { findDriveConnector } from "../../../../db/models/connector.model.js";
 import DocumentsModel, { type DocumentsModelType } from "../../../../db/models/documents.model.js";
-import GoogleDriveModel from "../../../../db/models/google-drive.model.js";
 import { tryFn } from "../../../../lib/global-functions.js";
 import { emitDocumentsAdded } from "../../../../types/socket.js";
 import {
-  createDriveClientForIntegration,
+  CONNECTOR_ERROR_MESSAGES,
+  type ConnectorDocument,
+  createDriveClientForConnector,
   type DriveClient,
+  driveAuthErrorCode,
   driveWebhookAddress,
   driveWebhookChannelId,
-  type GoogleDriveIntegration,
   invalidateDriveAuth,
+  markConnectorActive,
   partitionUpsertsByInsert,
   syncTrashedDocumentSchedules,
   toDocumentInsertOp,
 } from "../drive.shared.js";
 import { driveThumbnailQueue } from "../queues/drive-thumbnail.js";
 
-const mirrorDriveFiles = async (drive: DriveClient, integration: GoogleDriveIntegration) => {
-  const userId = integration.userId.toString();
+const mirrorDriveFiles = async (drive: DriveClient, connector: ConnectorDocument) => {
+  const userId = connector.userId.toString();
   let nextPageToken = "";
   do {
     const [error] = await tryFn(async () => {
@@ -47,20 +49,19 @@ const mirrorDriveFiles = async (drive: DriveClient, integration: GoogleDriveInte
       nextPageToken = data?.nextPageToken || "";
     });
 
-    if (error instanceof gaxios.GaxiosError) {
-      if (error.code === "invalid_grant" || error.status === 401 || error.status === 403) {
-        await invalidateDriveAuth(integration);
-        throw new UnrecoverableError("Drive Token revoked/expired or doesn't have required permissions.");
-      }
+    const authErrorCode = driveAuthErrorCode(error);
+    if (authErrorCode) {
+      await invalidateDriveAuth(connector, authErrorCode);
+      throw new UnrecoverableError(CONNECTOR_ERROR_MESSAGES[authErrorCode]);
     }
     if (error) throw error;
   } while (nextPageToken);
 };
 
-const registerDriveChangeWatch = async (drive: DriveClient, integration: GoogleDriveIntegration, userId: string) => {
+const registerDriveChangeWatch = async (drive: DriveClient, connector: ConnectorDocument, userId: string) => {
   const res = await drive.changes.getStartPageToken();
   const pageToken = res.data.startPageToken as string;
-  integration.details!.startPageToken = pageToken;
+  connector.startPageToken = pageToken;
 
   const channelId = driveWebhookChannelId(userId);
   const webRes = await drive.changes.watch({
@@ -73,26 +74,27 @@ const registerDriveChangeWatch = async (drive: DriveClient, integration: GoogleD
     },
   });
 
-  integration.details!.webhook = {
+  connector.webhook = {
     id: webRes.data.id ?? null,
     resourceId: webRes.data.resourceId ?? null,
     expiration: webRes.data.expiration ? Number(webRes.data.expiration) : null,
   };
-  await integration.save();
+  await connector.save();
 };
 
 export const runGoogleDriveFullSync = async (userId: string) => {
-  const integration = await GoogleDriveModel.findOne({ userId });
-  if (!integration) {
-    console.error("Integration details not found");
+  const connector = await findDriveConnector(userId);
+  if (!connector) {
+    console.error("Drive connector not found");
     return;
   }
 
-  const drive = createDriveClientForIntegration(integration);
-  await mirrorDriveFiles(drive, integration);
+  const drive = createDriveClientForConnector(connector);
+  await mirrorDriveFiles(drive, connector);
 
-  const [watchError] = await tryFn(() => registerDriveChangeWatch(drive, integration, userId));
+  const [watchError] = await tryFn(() => registerDriveChangeWatch(drive, connector, userId));
   if (watchError) throw watchError;
 
+  await markConnectorActive(userId);
   await driveThumbnailQueue.add("driveThumbnail", { userId });
 };

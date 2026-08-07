@@ -1,8 +1,8 @@
 import { config } from "../../../../config/index.js";
-import GoogleDriveModel from "../../../../db/models/google-drive.model.js";
+import { findDriveConnector } from "../../../../db/models/connector.model.js";
 import { AppError } from "../../../../lib/app-error.js";
 import { getUserDriveOAuthClient } from "../../../../lib/google-auth.js";
-import { driveCredentialsForIntegration } from "../drive.shared.js";
+import { driveCredentialsForConnector } from "../drive.shared.js";
 
 export const createDriveResumableUpload = async ({
   userId,
@@ -17,14 +17,14 @@ export const createDriveResumableUpload = async ({
   size: number;
   parentId?: string | null;
 }) => {
-  const integration = await GoogleDriveModel.findOne({ userId });
-  if (!integration) throw AppError.notFound("Google Drive integration not found");
+  const connector = await findDriveConnector(userId);
+  if (!connector) throw AppError.notFound("Google Drive connector not found");
 
-  const driveRootFolderId = integration.details?.driveRootFolderId;
+  const driveRootFolderId = connector.driveRootFolderId;
   if (!driveRootFolderId) throw AppError.badRequest("Google Drive is not connected");
   const targetParentId = parentId || driveRootFolderId;
 
-  const authClient = getUserDriveOAuthClient(driveCredentialsForIntegration(integration));
+  const authClient = getUserDriveOAuthClient(driveCredentialsForConnector(connector));
   const res = await authClient.request({
     url: "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable",
     method: "POST",

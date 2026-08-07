@@ -8,7 +8,7 @@ export const serializeDocumentForClient = async (doc: DocumentsModelType) => {
   const streamUri =
     isStreamable && doc.documentId ? `${config.baseUrl}/api/v1/documents/${doc.documentId}/stream` : null;
 
-  if (doc.integrationId === "GoogleDrive" && doc.thumbnail?.includes("googleusercontent.com")) {
+  if (doc.connectorId === "GoogleDrive" && doc.thumbnail?.includes("googleusercontent.com")) {
     return {
       ...doc,
       thumbnail: `https://drive.google.com/thumbnail?authuser=0&sz=w320&id=${doc.documentId}`,
@@ -17,7 +17,7 @@ export const serializeDocumentForClient = async (doc: DocumentsModelType) => {
   }
 
   const thumbnailKey = doc.thumbnail || "";
-  if (thumbnailKey.startsWith("thumbnails/") || doc.integrationId === "uploaded") {
+  if (thumbnailKey.startsWith("thumbnails/") || doc.connectorId === "uploaded") {
     const thumbnail = await storage.generateSignedUrl(thumbnailKey);
     const fileUri = streamUri ?? (await storage.generateSignedUrl(doc.fileUri));
     const meta: Record<string, unknown> = { ...doc.meta };
