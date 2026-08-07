@@ -23,4 +23,5 @@ export const config = {
   r2SecretAccessKey: requireEnv("CLOUDFLARE_R2_SECRET_ACCESS_KEY"),
   r2Endpoint: requireEnv("CLOUDFLARE_R2_ENDPOINT"),
   r2BucketName: requireEnv("CLOUDFLARE_R2_BUCKET_NAME"),
+  stripeSecretKey: requireEnv("STRIPE_SECRET_KEY"),
 } as const;
