@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 import { PROVIDERS } from "../../../../config/constants.js";
-import { PLANS } from "../../../../config/plans.js";
+import { getPlanDefaults } from "../../../../config/plans.js";
 import DocumentsModel from "../../../../db/models/documents.model.js";
 import UserModel from "../../../../db/models/user.model.js";
 import { AppError } from "../../../../lib/app-error.js";
@@ -45,7 +45,7 @@ export const resolveGoogleUser = async (code?: string) => {
       providerUserId: userInfo.sub,
       provider: PROVIDERS.GOOGLE,
       profileImage: userInfo.picture ?? null,
-      subscription: PLANS.FREE,
+      subscription: getPlanDefaults("FREE"),
       parentDirectoryId: rootDirectory._id,
     });
     await user.save({ session });

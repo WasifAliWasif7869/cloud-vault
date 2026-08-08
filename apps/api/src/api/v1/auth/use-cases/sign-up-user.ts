@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { PLANS } from "../../../../config/plans.js";
+import { getPlanDefaults } from "../../../../config/plans.js";
 import DirectoryModel from "../../../../db/models/documents.model.js";
 import UserModel from "../../../../db/models/user.model.js";
 import { AppError } from "../../../../lib/app-error.js";
@@ -34,7 +34,7 @@ export const signUpUser = async (values: SignUpValues) => {
       name: values.name,
       email: values.email,
       password: values.password,
-      subscription: PLANS.FREE,
+      subscription: getPlanDefaults("FREE"),
       parentDirectoryId: rootDirectory._id,
     });
     await user.save({ session });

@@ -61,6 +61,23 @@ export const verifyEmailOTP = async (email: string, otp: string) => {
   return false;
 };
 
+export const updateUserSubscriptionInRedis = async (
+  userId: string,
+  subscription: SessionType["user"]["subscription"],
+) => {
+  const sessionKeys = await redisClient.sMembers(generateUserSessionsKey(userId));
+  for (const sessionKey of sessionKeys) {
+    const [error] = await tryFn(async () => {
+      const sessionString = await redisClient.get(sessionKey);
+      if (!sessionString) return;
+      const sessionJSON = JSON.parse(sessionString) as SessionType;
+      sessionJSON.user.subscription = subscription;
+      return await redisClient.set(sessionKey, JSON.stringify(sessionJSON), { expiration: "KEEPTTL" });
+    });
+    if (error) console.error(error);
+  }
+};
+
 export const updateUserInRedis = async (sessionId: string, user: SessionType["user"]) => {
   const currentSessionKey = generateSessionKey(sessionId);
   const sessionString = await redisClient.get(currentSessionKey);

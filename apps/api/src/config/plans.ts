@@ -4,6 +4,7 @@ export const PLANS = {
   FREE: {
     id: "free",
     name: "Free",
+    priceId: null,
     price: 0,
     billingPeriod: "forever",
     totalStorageBytes: 3 * GB,
@@ -22,7 +23,8 @@ export const PLANS = {
   PRO: {
     id: "pro",
     name: "Pro",
-    price: 7,
+    priceId: "price_1U06yIDKyXbf91vMj5e5Jdhg",
+    price: 500,
     billingPeriod: "month",
     totalStorageBytes: 100 * GB,
     used: 0,
@@ -41,7 +43,8 @@ export const PLANS = {
   PREMIUM: {
     id: "premium",
     name: "Premium",
-    price: 15,
+    priceId: "price_1U0FOWDKyXbf91vM8cOppGS1",
+    price: 1500,
     billingPeriod: "month",
     totalStorageBytes: 1000 * GB,
     used: 0,

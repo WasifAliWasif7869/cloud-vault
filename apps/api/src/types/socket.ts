@@ -8,11 +8,16 @@ export interface ThumbnailGeneratedPayload {
   meta?: Record<string, unknown>;
 }
 
+export interface SubscriptionUpdatedPayload {
+  subscription: SessionType["user"]["subscription"];
+}
+
 export interface ServerToClientEvents {
   "thumbnail-generated": (data: ThumbnailGeneratedPayload) => void;
   "documents-deleted": (data: { documentIds: string[] }) => void;
   "documents-added": (data: { documentIds: string[] }) => void;
   "documents-updated": (data: { documents: ClientDocument[] }) => void;
+  "subscription-updated": (data: SubscriptionUpdatedPayload) => void;
 }
 
 export interface ClientToServerEvents {
@@ -48,4 +53,8 @@ export const emitDocumentsAdded = (userId: string, documentIds: string[]) => {
 export const emitDocumentsUpdated = (userId: string, documents: ClientDocument[]) => {
   if (!documents.length) return;
   socketEmitter.to(userId).emit("documents-updated", { documents });
+};
+
+export const emitSubscriptionUpdated = (userId: string, subscription: SessionType["user"]["subscription"]) => {
+  socketEmitter.to(userId).emit("subscription-updated", { subscription });
 };

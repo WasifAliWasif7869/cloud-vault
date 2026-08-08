@@ -13,3 +13,5 @@ export const PROVIDERS = {
 } as const;
 
 export const DRIVE_FOLDER_MIME_TYPE = "application/vnd.google-apps.folder";
+
+export const STRIPE_WEBHOOK_PATH = "/api/v1/webhooks/stripe";
