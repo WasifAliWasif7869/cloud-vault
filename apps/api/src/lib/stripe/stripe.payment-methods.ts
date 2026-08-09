@@ -2,7 +2,12 @@ import type Stripe from "stripe";
 import { tryFn } from "../global-functions.js";
 import { detachCustomerPaymentMethods, setDefaultCustomerPaymentMethod } from "./stripe.customers.js";
 import { stripe } from "./stripe.shared.js";
-import { listStripeSubscriptions, updateStripeSubscriptionPaymentMethod } from "./stripe.subscriptions.js";
+import {
+  listStripeSubscriptions,
+  payStripeInvoice,
+  retrieveStripeSubscriptionEvent,
+  updateStripeSubscriptionPaymentMethod,
+} from "./stripe.subscriptions.js";
 import type { StripeSubscriptionEvent } from "./stripe.types.js";
 
 const UPDATABLE_SUBSCRIPTION_STATUSES = ["active", "trialing", "past_due", "incomplete", "unpaid", "paused"];
@@ -31,9 +36,25 @@ export const applySetupIntentPaymentMethod = async (
   if (!updatableSubscriptions.length) return null;
 
   const events = await Promise.all(
-    updatableSubscriptions.map((subscription) =>
-      updateStripeSubscriptionPaymentMethod({ subscriptionId: subscription.id, paymentMethodId }),
-    ),
+    updatableSubscriptions.map(async (subscription) => {
+      const event = await updateStripeSubscriptionPaymentMethod({
+        subscriptionId: subscription.id,
+        paymentMethodId,
+      });
+      if (subscription.status !== "past_due") return event;
+
+      const latestInvoice = subscription.latest_invoice;
+      const invoiceId = typeof latestInvoice === "string" ? latestInvoice : latestInvoice?.id;
+      if (!invoiceId) return event;
+
+      const [payError] = await tryFn(() => payStripeInvoice({ invoiceId, paymentMethodId }));
+      if (payError) {
+        console.error(payError);
+        return event;
+      }
+
+      return retrieveStripeSubscriptionEvent(subscription.id);
+    }),
   );
 
   const [detachError] = await tryFn(() => detachCustomerPaymentMethods(customerId, paymentMethodId));

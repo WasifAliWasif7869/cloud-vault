@@ -28,6 +28,12 @@ export const retrieveStripeSubscription = (subscriptionId: string) =>
     expand: ["latest_invoice.confirmation_secret", "default_payment_method"],
   });
 
+export const retrieveStripeSubscriptionEvent = async (subscriptionId: string) =>
+  toSubscriptionEvent(await retrieveStripeSubscription(subscriptionId), false);
+
+export const payStripeInvoice = ({ invoiceId, paymentMethodId }: { invoiceId: string; paymentMethodId: string }) =>
+  stripe.invoices.pay(invoiceId, { payment_method: paymentMethodId });
+
 export const changeStripeSubscriptionPrice = ({
   subscription,
   priceId,
