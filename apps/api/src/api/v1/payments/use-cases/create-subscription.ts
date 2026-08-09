@@ -1,3 +1,4 @@
+import type Stripe from "stripe";
 import { type PaidPlanKey, PLANS } from "../../../../config/plans.js";
 import UserModel from "../../../../db/models/user.model.js";
 import { AppError } from "../../../../lib/app-error.js";
@@ -8,12 +9,18 @@ import {
   cancelStripeSubscription,
   changeStripeSubscriptionPrice,
   createStripeSubscription,
+  payStripeSubscriptionInvoice,
   resolveSubscriptionPayment,
   retrieveStripeSubscription,
 } from "../../../../lib/stripe/stripe.subscriptions.js";
+import type { SubscriptionPayment } from "../../../../lib/stripe/stripe.types.js";
 import { syncUserSubscription } from "../payments.shared.js";
 
 const REUSABLE_SUBSCRIPTION_STATUSES = ["incomplete", "active", "past_due"];
+const SETTLED_INVOICE_STATUSES = ["paid", "void"];
+
+const isUnpaid = (payment: SubscriptionPayment) =>
+  payment.amountDue > 0 && !SETTLED_INVOICE_STATUSES.includes(payment.invoiceStatus ?? "");
 
 export const createSubscription = async ({ user, plan }: { user: SessionType["user"]; plan: PaidPlanKey }) => {
   const selectedPlan = PLANS[plan];
@@ -41,7 +48,8 @@ export const createSubscription = async ({ user, plan }: { user: SessionType["us
   }
 
   const existingSubscriptionId = user.subscription?.subscriptionId;
-  let subscription = null;
+  let subscription: Stripe.Subscription | null = null;
+  let isPlanChange = false;
 
   if (existingSubscriptionId) {
     const [retrieveError, existingSubscription] = await tryFn(() => retrieveStripeSubscription(existingSubscriptionId));
@@ -70,6 +78,7 @@ export const createSubscription = async ({ user, plan }: { user: SessionType["us
           throw AppError.internal("Unable to change your subscription plan");
         }
         subscription = changedSubscription;
+        isPlanChange = true;
       } else {
         const [cancelError] = await tryFn(() => cancelStripeSubscription(existingSubscription.id));
         if (cancelError) console.error(cancelError);
@@ -92,16 +101,25 @@ export const createSubscription = async ({ user, plan }: { user: SessionType["us
     subscription = createdSubscription;
   }
 
-  const [paymentError, payment] = await tryFn(() => resolveSubscriptionPayment(subscription));
+  let [paymentError, payment] = await tryFn(() => resolveSubscriptionPayment(subscription!));
   if (paymentError || !payment) {
     console.error(paymentError);
     throw AppError.internal("Unable to start the subscription");
   }
 
-  const requiresPayment =
-    payment.amountDue > 0 && (subscription.status === "incomplete" || subscription.status === "past_due");
+  if (isUnpaid(payment)) {
+    subscription = await payStripeSubscriptionInvoice(subscription);
+
+    const [chargedPaymentError, chargedPayment] = await tryFn(() => resolveSubscriptionPayment(subscription!));
+    if (chargedPaymentError) console.error(chargedPaymentError);
+    if (chargedPayment) payment = chargedPayment;
+  }
+
+  const requiresPayment = isUnpaid(payment);
   if (requiresPayment && !payment.clientSecret) {
-    throw AppError.internal("Unable to start the subscription");
+    throw AppError.internal(
+      isPlanChange ? "Unable to change your subscription plan" : "Unable to start the subscription",
+    );
   }
 
   const updatedSubscription = await syncUserSubscription(await toSubscriptionEvent(subscription, false));
