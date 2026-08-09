@@ -1,0 +1,59 @@
+import { getPlanDefaults, getPlanKeyByPriceId } from "../../../config/plans.js";
+import UserModel, { type UserSubscriptionType } from "../../../db/models/user.model.js";
+import { tryFn } from "../../../lib/global-functions.js";
+import { detachCustomerPaymentMethods } from "../../../lib/stripe/stripe.customers.js";
+import type { StripeSubscriptionEvent } from "../../../lib/stripe/stripe.types.js";
+import { updateUserSubscriptionInRedis } from "../../../redis/auth-session.js";
+import { emitSubscriptionUpdated } from "../../../types/socket.js";
+
+const ACTIVE_STATUSES = ["active", "trialing"];
+const CANCELED_STATUSES = ["canceled", "incomplete_expired", "unpaid"];
+
+export const syncUserSubscription = async (event: StripeSubscriptionEvent) => {
+  const user = await UserModel.findOne({
+    "subscription.customerId": event.customerId,
+  })
+    .select("subscription")
+    .lean();
+  if (!user) return null;
+
+  const isCancelEvent = event.isDeleted || CANCELED_STATUSES.includes(event.status);
+  const activeSubscriptionId = user.subscription.subscriptionId;
+  const isForOldSubscription = Boolean(activeSubscriptionId && activeSubscriptionId !== event.subscriptionId);
+  if (isCancelEvent && isForOldSubscription) return null;
+
+  const { used, customerId } = user.subscription;
+  const planKey = event.priceId ? getPlanKeyByPriceId(event.priceId) : null;
+  const isPlanActive = Boolean(planKey && ACTIVE_STATUSES.includes(event.status));
+
+  const changes: Partial<UserSubscriptionType> = isCancelEvent
+    ? { ...getPlanDefaults("FREE"), used, customerId }
+    : {
+        ...(planKey && isPlanActive ? { ...getPlanDefaults(planKey), used, customerId } : {}),
+        card: event.card ?? user.subscription.card,
+        subscriptionId: event.subscriptionId,
+        status: event.status,
+        cancelAtPeriodEnd: event.cancelAtPeriodEnd,
+        currentPeriodEnd: event.currentPeriodEnd,
+      };
+
+  const updatedSubscription = { ...user.subscription, ...changes };
+  const userId = user._id.toString();
+
+  await UserModel.updateOne(
+    { _id: user._id },
+    {
+      $set: Object.fromEntries(Object.entries(changes).map(([field, value]) => [`subscription.${field}`, value])),
+    },
+  );
+
+  if (event.isDeleted) {
+    const [detachError] = await tryFn(() => detachCustomerPaymentMethods(event.customerId));
+    if (detachError) console.error(detachError);
+  }
+
+  await updateUserSubscriptionInRedis(userId, updatedSubscription);
+  emitSubscriptionUpdated(userId, updatedSubscription);
+
+  return updatedSubscription;
+};

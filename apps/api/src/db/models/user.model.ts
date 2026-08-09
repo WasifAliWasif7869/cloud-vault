@@ -22,15 +22,61 @@ const schemaConfigObject = {
     },
   },
   providerUserId: { type: String, required: false, default: null },
-  subscription: { type: Object, required: true },
+  subscription: {
+    id: { type: String, required: true },
+    name: { type: String, required: true },
+    billingPeriod: { type: String, required: true },
+    totalStorageBytes: { type: Number, required: true },
+    used: { type: Number, required: true, default: 0 },
+    customerId: { type: String, required: false, default: null },
+    subscriptionId: { type: String, required: false, default: null },
+    status: { type: String, required: false, default: null },
+    cancelAtPeriodEnd: { type: Boolean, required: false, default: false },
+    currentPeriodEnd: { type: Number, required: false, default: null },
+    card: {
+      brand: { type: String, required: false, default: null },
+      last4: { type: String, required: false, default: null },
+      expMonth: { type: Number, required: false, default: null },
+      expYear: { type: Number, required: false, default: null },
+    },
+  },
 } as const;
 
-const userSchema = new mongoose.Schema(schemaConfigObject, { timestamps: true });
+const userSchema = new mongoose.Schema(schemaConfigObject, {
+  timestamps: true,
+});
+
+export type UserCardType = {
+  brand: string | null;
+  last4: string | null;
+  expMonth: number | null;
+  expYear: number | null;
+};
+
+export type UserSubscriptionType = {
+  id: string;
+  name: string;
+  billingPeriod: string;
+  totalStorageBytes: number;
+  used: number;
+  customerId: string | null;
+  subscriptionId: string | null;
+  status: string | null;
+  cancelAtPeriodEnd: boolean;
+  currentPeriodEnd: number | null;
+  card: UserCardType;
+};
 
 type RawUserModelType = InferRawDocType<typeof schemaConfigObject>;
-export type UserModelType = Omit<RawUserModelType, "profileImage"> & {
+export type UserModelType = Omit<
+  RawUserModelType,
+  "profileImage" | "subscription"
+> & {
   profileImage: string | null;
+  subscription: UserSubscriptionType;
 };
+
+userSchema.index({ "subscription.customerId": 1 });
 
 userSchema.pre("save", async function () {
   if (this.isModified("password") && this.password) {
@@ -39,6 +85,7 @@ userSchema.pre("save", async function () {
 });
 
 const UserModel =
-  (mongoose.models.User as mongoose.Model<UserModelType>) ?? mongoose.model<UserModelType>("User", userSchema);
+  (mongoose.models.User as mongoose.Model<UserModelType>) ??
+  mongoose.model<UserModelType>("User", userSchema);
 
 export default UserModel;

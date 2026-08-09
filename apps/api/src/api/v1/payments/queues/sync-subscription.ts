@@ -1,5 +1,5 @@
 import { Queue } from "bullmq";
-import type { StripeWebhookEvent } from "../../../../lib/stripe.js";
+import type { StripeWebhookEvent } from "../../../../lib/stripe/stripe.types.js";
 import { defaultQueueConfig } from "../../../../queues/queue.config.js";
 
 export const syncSubscriptionQueue = new Queue<{ event: StripeWebhookEvent }>("syncSubscription", {

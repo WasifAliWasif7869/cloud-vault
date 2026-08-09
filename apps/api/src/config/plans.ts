@@ -1,3 +1,5 @@
+import type { UserSubscriptionType } from "../db/models/user.model.js";
+
 const GB = 1024 * 1024 * 1024;
 
 export const PLANS = {
@@ -63,4 +65,28 @@ export const PLANS = {
 } as const;
 
 export type PlanKey = keyof typeof PLANS;
-export type Plan = (typeof PLANS)[PlanKey];
+
+export const PAID_PLAN_KEYS = ["PRO", "PREMIUM"] as const;
+export type PaidPlanKey = (typeof PAID_PLAN_KEYS)[number];
+
+export const getPlanKeyByPriceId = (priceId: string): PlanKey | null => {
+  const planKeys = Object.keys(PLANS) as PlanKey[];
+  return planKeys.find((planKey) => PLANS[planKey].priceId === priceId) ?? null;
+};
+
+export const getPlanDefaults = (planKey: PlanKey): UserSubscriptionType => {
+  const plan = PLANS[planKey];
+  return {
+    id: plan.id,
+    name: plan.name,
+    billingPeriod: plan.billingPeriod,
+    totalStorageBytes: plan.totalStorageBytes,
+    used: plan.used,
+    customerId: null,
+    subscriptionId: null,
+    status: null,
+    cancelAtPeriodEnd: false,
+    currentPeriodEnd: null,
+    card: { brand: null, last4: null, expMonth: null, expYear: null },
+  };
+};
