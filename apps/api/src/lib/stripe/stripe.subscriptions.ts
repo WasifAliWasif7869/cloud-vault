@@ -1,0 +1,84 @@
+import type Stripe from "stripe";
+import { stripe, toSubscriptionEvent } from "./stripe.shared.js";
+import type { SubscriptionPayment } from "./stripe.types.js";
+
+export const createStripeSubscription = ({
+  customerId,
+  priceId,
+  metadata,
+}: {
+  customerId: string;
+  priceId: string;
+  metadata: Record<string, string>;
+}) =>
+  stripe.subscriptions.create({
+    customer: customerId,
+    items: [{ price: priceId }],
+    payment_behavior: "default_incomplete",
+    payment_settings: { save_default_payment_method: "on_subscription" },
+    expand: ["latest_invoice.confirmation_secret", "default_payment_method"],
+    metadata,
+  });
+
+export const retrieveStripeSubscription = (subscriptionId: string) =>
+  stripe.subscriptions.retrieve(subscriptionId, {
+    expand: ["latest_invoice.confirmation_secret", "default_payment_method"],
+  });
+
+export const changeStripeSubscriptionPrice = ({
+  subscription,
+  priceId,
+  metadata,
+}: {
+  subscription: Stripe.Subscription;
+  priceId: string;
+  metadata: Record<string, string>;
+}) => {
+  const currentItem = subscription.items.data[0];
+  return stripe.subscriptions.update(subscription.id, {
+    items: currentItem ? [{ id: currentItem.id, price: priceId }] : [{ price: priceId }],
+    payment_behavior: "default_incomplete",
+    proration_behavior: "always_invoice",
+    expand: ["latest_invoice.confirmation_secret", "default_payment_method"],
+    metadata,
+  });
+};
+
+export const cancelStripeSubscription = async (subscriptionId: string) =>
+  toSubscriptionEvent(await stripe.subscriptions.cancel(subscriptionId), true);
+
+export const cancelStripeSubscriptionAtPeriodEnd = async (subscriptionId: string) =>
+  toSubscriptionEvent(
+    await stripe.subscriptions.update(subscriptionId, {
+      cancel_at_period_end: true,
+      expand: ["default_payment_method"],
+    }),
+    false,
+  );
+
+export const resumeStripeSubscription = async (subscriptionId: string) =>
+  toSubscriptionEvent(
+    await stripe.subscriptions.update(subscriptionId, {
+      cancel_at_period_end: false,
+      expand: ["default_payment_method"],
+    }),
+    false,
+  );
+
+export const resolveSubscriptionPayment = async (subscription: Stripe.Subscription): Promise<SubscriptionPayment> => {
+  const latestInvoice = subscription.latest_invoice;
+  if (!latestInvoice) return { clientSecret: null, amountDue: 0, invoiceStatus: null };
+
+  const invoice =
+    typeof latestInvoice !== "string" && latestInvoice.confirmation_secret
+      ? latestInvoice
+      : await stripe.invoices.retrieve(typeof latestInvoice === "string" ? latestInvoice : latestInvoice.id, {
+          expand: ["confirmation_secret"],
+        });
+
+  return {
+    clientSecret: invoice.confirmation_secret?.client_secret ?? null,
+    amountDue: invoice.amount_due,
+    invoiceStatus: invoice.status,
+  };
+};
