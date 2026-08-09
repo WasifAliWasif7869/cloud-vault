@@ -9,15 +9,18 @@ export const createSubscriptionSchema = z.object({
     error: `plan must be one of ${PAID_PLAN_KEYS.join(", ")}`,
   }),
 });
-export type CreateSubscriptionPayload = z.infer<
-  typeof createSubscriptionSchema
->;
+export type CreateSubscriptionPayload = z.infer<typeof createSubscriptionSchema>;
+
+export const previewSubscriptionChangeSchema = z.object({
+  plan: z.enum(PAID_PLAN_KEYS, {
+    error: `plan must be one of ${PAID_PLAN_KEYS.join(", ")}`,
+  }),
+});
+export type PreviewSubscriptionChangePayload = z.infer<typeof previewSubscriptionChangeSchema>;
 
 export const cancelSubscriptionSchema = z.object({
   expireOn: z.enum(EXPIRE_ON, {
     error: `expireOn must be one of ${EXPIRE_ON.join(", ")}`,
   }),
 });
-export type CancelSubscriptionPayload = z.infer<
-  typeof cancelSubscriptionSchema
->;
+export type CancelSubscriptionPayload = z.infer<typeof cancelSubscriptionSchema>;

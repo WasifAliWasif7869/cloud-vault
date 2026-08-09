@@ -20,6 +20,9 @@ export const createStripeSubscription = ({
     metadata,
   });
 
+export const listStripeSubscriptions = (customerId: string, limit: number = 1) =>
+  stripe.subscriptions.list({ customer: customerId, limit });
+
 export const retrieveStripeSubscription = (subscriptionId: string) =>
   stripe.subscriptions.retrieve(subscriptionId, {
     expand: ["latest_invoice.confirmation_secret", "default_payment_method"],
@@ -44,6 +47,26 @@ export const changeStripeSubscriptionPrice = ({
   });
 };
 
+export const previewStripeSubscriptionChange = ({
+  customerId,
+  subscription,
+  priceId,
+}: {
+  customerId: string;
+  subscription: Stripe.Subscription;
+  priceId: string;
+}) => {
+  const currentItem = subscription.items.data[0];
+  return stripe.invoices.createPreview({
+    customer: customerId,
+    subscription: subscription.id,
+    subscription_details: {
+      items: currentItem ? [{ id: currentItem.id, price: priceId }] : [{ price: priceId }],
+      proration_behavior: "always_invoice",
+    },
+  });
+};
+
 export const cancelStripeSubscription = async (subscriptionId: string) =>
   toSubscriptionEvent(await stripe.subscriptions.cancel(subscriptionId), true);
 
@@ -51,6 +74,21 @@ export const cancelStripeSubscriptionAtPeriodEnd = async (subscriptionId: string
   toSubscriptionEvent(
     await stripe.subscriptions.update(subscriptionId, {
       cancel_at_period_end: true,
+      expand: ["default_payment_method"],
+    }),
+    false,
+  );
+
+export const updateStripeSubscriptionPaymentMethod = async ({
+  subscriptionId,
+  paymentMethodId,
+}: {
+  subscriptionId: string;
+  paymentMethodId: string;
+}) =>
+  toSubscriptionEvent(
+    await stripe.subscriptions.update(subscriptionId, {
+      default_payment_method: paymentMethodId,
       expand: ["default_payment_method"],
     }),
     false,
