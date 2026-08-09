@@ -1,12 +1,16 @@
 import { Worker } from "bullmq";
 import { config } from "../../../../config/index.js";
-import type { StripeWebhookEvent } from "../../../../lib/stripe.js";
-import { processStripeEvent } from "../use-cases/process-stripe-event.js";
+import type { StripeWebhookEvent } from "../../../../lib/stripe/stripe.types.js";
+import { resolveStripeEvent } from "../../../../lib/stripe/stripe.webhooks.js";
+import { syncUserSubscription } from "../payments.shared.js";
 
 const syncSubscriptionWorker = new Worker<{ event: StripeWebhookEvent }>(
   "syncSubscription",
   async (job) => {
-    await processStripeEvent(job.data.event);
+    const subscriptionEvent = await resolveStripeEvent(job.data.event);
+    if (!subscriptionEvent) return;
+
+    await syncUserSubscription(subscriptionEvent);
   },
   {
     connection: {
