@@ -4,6 +4,9 @@ export const ACTIVATION_TIMEOUT_MS = 30_000;
 
 export const FEATURED_PLAN_ID: PlanId = "premium";
 
+export const PAYMENT_LOAD_ERROR_MESSAGE =
+  "The payment form could not be loaded. Check your connection or any ad blocker, then try again.";
+
 export const PLAN_TAGLINE = {
   free: "Enough room for the things you'd hate to lose.",
   pro: "Full-speed transfers and the complete media suite.",

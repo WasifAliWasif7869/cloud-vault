@@ -16,10 +16,8 @@ import { useMemo, useState, type FormEvent } from "react";
 import { useErrorBoundary } from "react-error-boundary";
 import { toast } from "sonner";
 import { useConfirmPaymentMethod } from "../../hooks/use-confirm-payment-method";
-import PaymentFormSkeleton from "./payment-form-skeleton";
-
-const LOAD_ERROR_MESSAGE =
-  "The payment form could not be loaded. Check your connection or any ad blocker, then try again.";
+import { PAYMENT_LOAD_ERROR_MESSAGE } from "../../lib/plan-config";
+import PaymentFormSkeleton from "../payment-form-skeleton";
 
 export default function UpdatePaymentMethodForm({
   onSaved,
@@ -70,7 +68,9 @@ export default function UpdatePaymentMethodForm({
             onReady={() => setIsReady(true)}
             onLoadError={({ error }) =>
               showBoundary(
-                new UserFacingError(error.message ?? LOAD_ERROR_MESSAGE),
+                new UserFacingError(
+                  error.message ?? PAYMENT_LOAD_ERROR_MESSAGE,
+                ),
               )
             }
           />
