@@ -17,7 +17,7 @@ export default function PricingSection() {
       <PricingGrid />
 
       <p className="reveal mt-10 text-center text-xs text-muted-foreground">
-        Prices in USD. Cancel any time — your files stay readable and
+        Prices in PKR. Cancel any time — your files stay readable and
         downloadable on the Free plan.
       </p>
     </Section>

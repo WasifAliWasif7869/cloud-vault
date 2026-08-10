@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useUpdateProfile } from "@/features/settings/hooks/use-update-profile";
 import { useGetProfile } from "@/hooks/use-get-profile";
 import { MAX_SIMPLE_FILES_SIZE } from "@/lib/constants";
-import { getInitials } from "@/lib/utils";
+import { getInitials } from "@/lib/string";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { Check, Trash2, Upload, X } from "lucide-react";
 import {

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
-import { formatBytes } from "@/lib/utils";
+import { formatBytes } from "@/lib/format";
 import {
   FEATURED_PLAN_ID,
   PLAN_TAGLINE,
@@ -38,7 +38,7 @@ export default function PricingCard({ plan, children }: PricingCardProps) {
       <PricingPrice price={plan.price} billingPeriod={plan.billingPeriod} />
 
       <p className="text-sm text-foreground-strong">
-        {formatBytes(plan.storageBytes, 0)} of storage
+        {formatBytes(plan.totalStorageBytes, 0)} of storage
       </p>
 
       {children}

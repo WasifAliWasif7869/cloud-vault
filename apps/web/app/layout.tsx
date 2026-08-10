@@ -6,6 +6,7 @@ import ReactQueryProvider from "../providers/react-query-provider";
 import ToasterProvider from "@/providers/toaster-provider";
 import NavigationStack from "@/providers/navigation-stack";
 import SocketProvider from "@/providers/socket-provider";
+import GlobalSocketEvents from "@/providers/global-socket-events";
 import { Suspense } from "react";
 
 export const metadata: Metadata = {
@@ -74,7 +75,10 @@ export default function RootLayout({
             <NavigationStack />
           </Suspense>
           <ReactQueryProvider>
-            <SocketProvider>{children}</SocketProvider>
+            <SocketProvider>
+              <GlobalSocketEvents />
+              {children}
+            </SocketProvider>
           </ReactQueryProvider>
         </NuqsProvider>
       </body>

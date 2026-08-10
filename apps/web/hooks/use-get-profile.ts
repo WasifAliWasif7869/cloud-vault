@@ -1,14 +1,28 @@
 import { get } from "@/lib/axios";
 import type { PlanId } from "@/lib/plans";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import type Stripe from "stripe";
+
+export interface PaymentMethodCard {
+  brand: string;
+  last4: string;
+  expMonth: number;
+  expYear: number;
+}
 
 export interface Subscription {
   id: PlanId;
   name: string;
   price: number;
   billingPeriod: string;
-  storageBytes: number;
+  totalStorageBytes: number;
   usage: number;
+  customerId: string | null;
+  subscriptionId: string | null;
+  status: Stripe.Subscription.Status | null;
+  cancelAtPeriodEnd: boolean;
+  currentPeriodEnd: number | null;
+  card: PaymentMethodCard | null;
 }
 
 export interface User {

@@ -1,6 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { PLANS } from "@/lib/plans";
-import { formatBytes } from "@/lib/utils";
+import { formatBytes } from "@/lib/format";
 import HeroActions from "./hero-actions";
 
 export default function HeroCopy() {
@@ -21,8 +21,8 @@ export default function HeroCopy() {
       <HeroActions />
 
       <p className="text-xs text-muted-foreground">
-        Free forever plan · {formatBytes(PLANS.FREE.storageBytes, 0)} included ·
-        No card required.
+        Free forever plan · {formatBytes(PLANS.FREE.totalStorageBytes, 0)}{" "}
+        included · No card required.
       </p>
     </div>
   );

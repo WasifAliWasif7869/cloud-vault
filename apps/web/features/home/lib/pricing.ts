@@ -1,6 +1,6 @@
-import { PLANS, type PlanId } from "@/lib/plans";
+import { PLAN_LIST, type PlanId } from "@/lib/plans";
 
-export const PRICING_PLANS = [PLANS.FREE, PLANS.PRO, PLANS.PREMIUM] as const;
+export const PRICING_PLANS = PLAN_LIST;
 
 export type PricingPlan = (typeof PRICING_PLANS)[number];
 

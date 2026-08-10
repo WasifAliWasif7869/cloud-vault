@@ -1,13 +1,13 @@
 import { PLANS } from "@/lib/plans";
-import { formatBytes } from "@/lib/utils";
+import { formatBytes } from "@/lib/format";
 
 export const PANEL_STATS = [
   {
-    value: formatBytes(PLANS.FREE.storageBytes, 0),
+    value: formatBytes(PLANS.FREE.totalStorageBytes, 0),
     label: "Free to start",
   },
   {
-    value: formatBytes(PLANS.PRO.storageBytes, 0),
+    value: formatBytes(PLANS.PRO.totalStorageBytes, 0),
     label: `Pro at $${PLANS.PRO.price}/mo`,
   },
   {

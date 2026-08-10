@@ -2,7 +2,7 @@
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useGetProfile } from "@/hooks/use-get-profile";
-import { getInitials } from "@/lib/utils";
+import { getInitials } from "@/lib/string";
 
 export default function SidebarProfile() {
   const { data } = useGetProfile();

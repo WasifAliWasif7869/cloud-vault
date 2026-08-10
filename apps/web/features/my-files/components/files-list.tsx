@@ -10,7 +10,7 @@ import {
   DocumentName,
 } from "@/features/shared/common/documents/components";
 import { DocumentItem } from "@/features/shared/types/documents";
-import { formatBytes } from "@/lib/utils";
+import { formatBytes } from "@/lib/format";
 import { useHotkeys } from "@tanstack/react-hotkeys";
 import dynamic from "next/dynamic";
 import { useState } from "react";

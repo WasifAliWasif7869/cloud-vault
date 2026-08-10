@@ -1,9 +1,9 @@
 import { PLANS } from "@/lib/plans";
-import { formatBytes } from "@/lib/utils";
+import { formatBytes } from "@/lib/format";
 
 export const HERO_STATS = [
   {
-    value: formatBytes(PLANS.FREE.storageBytes, 0),
+    value: formatBytes(PLANS.FREE.totalStorageBytes, 0),
     label: "Free on sign-up, forever",
   },
   {
