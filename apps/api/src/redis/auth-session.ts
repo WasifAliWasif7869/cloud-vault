@@ -6,7 +6,7 @@ import { redisClient } from "./index.js";
 const generateSessionKey = (hashedSessionId: string) => `session:${hashedSessionId}`;
 const generateUserSessionsKey = (userId: string) => `userSessions:${userId}`;
 
-export const getUserSessionIds = async (userId: string) => {
+const getUserSessionIds = async (userId: string) => {
   const userSessionsKey = generateUserSessionsKey(userId);
   const [err, liveSessionIds] = await tryFn(async () => {
     const sessionIds = await redisClient.sMembers(userSessionsKey);
@@ -65,6 +65,26 @@ export const revokeRedisSession = async ({ hashedSessionId, userId }: { hashedSe
   if (error) console.error(error);
   await getUserSessionIds(userId);
   return result;
+};
+
+export const revokeAllRedisSessions = async (userId: string, currentSessionId: string) => {
+  const sessionIds = await getUserSessionIds(userId);
+  const revokableSessionIds = sessionIds.filter((sessionId) => sessionId !== currentSessionId);
+  if (!revokableSessionIds.length) return true;
+
+  const userSessionsKey = generateUserSessionsKey(userId);
+  const [error] = await tryFn(async () => {
+    const multi = redisClient.multi();
+    for (const sessionId of revokableSessionIds) {
+      multi.del(generateSessionKey(sessionId));
+    }
+    return await multi.sRem(userSessionsKey, revokableSessionIds).exec();
+  });
+  if (error) {
+    console.error(error);
+    return false;
+  }
+  return true;
 };
 
 export const updateSessionActivity = async (hashedSessionId: string, session: SessionType) => {

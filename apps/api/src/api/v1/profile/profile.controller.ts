@@ -4,6 +4,8 @@ import type { ProfileFormValues } from "./profile.schema.js";
 import { getProfile } from "./use-cases/get-profile.js";
 import { listSessions } from "./use-cases/list-sessions.js";
 import { logout } from "./use-cases/logout.js";
+import { revokeAllSessions } from "./use-cases/revoke-all-sessions.js";
+import { revokeSession } from "./use-cases/revoke-session.js";
 import { updateProfile } from "./use-cases/update-profile.js";
 
 export const getUserInfo = async (req: Request, res: Response) => {
@@ -25,6 +27,20 @@ export const getMySessions = async (req: Request, res: Response) => {
     message: "Sessions Fetched Successfully!!",
     sessions,
   });
+};
+
+export const revokeMySession = async (req: Request, res: Response) => {
+  await revokeSession({
+    userId: req.user._id,
+    currentSessionId: req.sessionId,
+    sessionId: req.params.sessionId as string,
+  });
+  return res.ok({ message: "Session Revoked Successfully!!" });
+};
+
+export const revokeAllMySessions = async (req: Request, res: Response) => {
+  await revokeAllSessions(req.user._id, req.sessionId);
+  return res.ok({ message: "All Other Sessions Revoked Successfully!!" });
 };
 
 export const logoutUser = async (req: Request, res: Response) => {
