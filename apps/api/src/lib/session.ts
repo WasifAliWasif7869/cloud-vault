@@ -13,7 +13,7 @@ export const generateOTP = (length: number = OTP_LENGTH) => {
 };
 
 export const establishUserSession = async (user: SessionType["user"], req: Request, res: Response) => {
-  const randomBytes = crypto.randomBytes(8);
+  const randomBytes = crypto.randomBytes(32).toString("hex");
   const sessionId = crypto
     .createHmac("sha-256", config.cookieParserSecret)
     .update(user._id.toString() || "")
