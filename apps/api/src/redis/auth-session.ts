@@ -4,7 +4,30 @@ import { tryFn } from "../lib/global-functions.js";
 import { redisClient } from "./index.js";
 
 const generateSessionKey = (hashedSessionId: string) => `session:${hashedSessionId}`;
-const generateUserSessionsKey = (userId: string) => `user:sessions:${userId}`;
+const generateUserSessionsKey = (userId: string) => `userSessions:${userId}`;
+
+export const getUserSessionIds = async (userId: string) => {
+  const userSessionsKey = generateUserSessionsKey(userId);
+  const [err, liveSessionIds] = await tryFn(async () => {
+    const sessionIds = await redisClient.sMembers(userSessionsKey);
+    if (!sessionIds.length) return [];
+
+    const existsFlags = await Promise.all(
+      sessionIds.map((sessionId) => redisClient.exists(generateSessionKey(sessionId))),
+    );
+
+    const staleSessionIds = sessionIds.filter((_, index) => existsFlags[index] === 0);
+    if (staleSessionIds.length) {
+      await redisClient.sRem(userSessionsKey, staleSessionIds);
+    }
+    return sessionIds.filter((_, index) => existsFlags[index] !== 0);
+  });
+  if (err) {
+    console.error(err);
+    return [];
+  }
+  return liveSessionIds;
+};
 
 export const createRedisSession = async ({
   hashedSessionId,
@@ -21,14 +44,14 @@ export const createRedisSession = async ({
       .set(key, JSON.stringify(session), {
         expiration: { type: "PX", value: SESSION_EXPIRY_TIME },
       })
-      .sAdd(userSessionsKey, key)
-      .pExpire(userSessionsKey, SESSION_EXPIRY_TIME)
+      .sAdd(userSessionsKey, hashedSessionId)
       .exec();
   });
   if (err) {
     console.error(err);
     return false;
   }
+  await getUserSessionIds(userId);
   return true;
 };
 
@@ -36,9 +59,10 @@ export const revokeRedisSession = async ({ hashedSessionId, userId }: { hashedSe
   const key = generateSessionKey(hashedSessionId);
   const userSessionsKey = generateUserSessionsKey(userId);
   const [error, result] = await tryFn(async () => {
-    return await redisClient.multi().del(key).sRem(userSessionsKey, key).exec();
+    return await redisClient.multi().del(key).sRem(userSessionsKey, hashedSessionId).exec();
   });
   if (error) console.error(error);
+  await getUserSessionIds(userId);
   return result;
 };
 
