@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import type { Request, Response } from "express";
+import { serializeSessionForClient } from "../api/v1/profile/profile.serializer.js";
 import {
   OTP_LENGTH,
   SESSION_ACTIVITY_THROTTLE,
@@ -9,6 +10,7 @@ import {
 import UserModel from "../db/models/user.model.js";
 import { createRedisSession, getSessionDetails, updateSessionActivity } from "../redis/auth-session.js";
 import { cacheUser, getCachedUser } from "../redis/user-cache.js";
+import { emitSessionAdded } from "../types/socket.js";
 import { AppError } from "./app-error.js";
 
 export const generateOTP = (length: number = OTP_LENGTH) => {
@@ -26,12 +28,12 @@ export const establishUserSession = async (userId: string, req: Request, res: Re
   const sessionToken = crypto.randomBytes(32).toString("hex");
   const hashedSessionId = hashSessionToken(sessionToken);
 
-  const created = await createRedisSession({
+  const session = await createRedisSession({
     hashedSessionId,
     userId,
     deviceDetails: req.deviceDetails,
   });
-  if (!created) {
+  if (!session) {
     throw AppError.internal("Could not start your session. Please try again.");
   }
 
@@ -40,6 +42,8 @@ export const establishUserSession = async (userId: string, req: Request, res: Re
     sameSite: "lax",
     maxAge: SESSION_EXPIRY_TIME,
   });
+
+  emitSessionAdded(userId, serializeSessionForClient({ hashedSessionId, ...session }));
 
   return hashedSessionId;
 };

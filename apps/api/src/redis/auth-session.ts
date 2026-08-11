@@ -50,10 +50,10 @@ export const createRedisSession = async ({
   });
   if (err) {
     console.error(err);
-    return false;
+    return null;
   }
   await getUserSessionIds(userId);
-  return true;
+  return session;
 };
 
 export const revokeRedisSession = async ({ hashedSessionId, userId }: { hashedSessionId: string; userId: string }) => {
@@ -70,7 +70,7 @@ export const revokeRedisSession = async ({ hashedSessionId, userId }: { hashedSe
 export const revokeAllRedisSessions = async (userId: string, currentSessionId: string) => {
   const sessionIds = await getUserSessionIds(userId);
   const revokableSessionIds = sessionIds.filter((sessionId) => sessionId !== currentSessionId);
-  if (!revokableSessionIds.length) return true;
+  if (!revokableSessionIds.length) return [];
 
   const userSessionsKey = generateUserSessionsKey(userId);
   const [error] = await tryFn(async () => {
@@ -82,9 +82,9 @@ export const revokeAllRedisSessions = async (userId: string, currentSessionId: s
   });
   if (error) {
     console.error(error);
-    return false;
+    return null;
   }
-  return true;
+  return revokableSessionIds;
 };
 
 export const updateSessionActivity = async (hashedSessionId: string, session: SessionType) => {

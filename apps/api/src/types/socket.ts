@@ -1,6 +1,7 @@
 import { Emitter } from "@socket.io/redis-emitter";
 import type { DefaultEventsMap, Server, Socket } from "socket.io";
 import type { ClientDocument } from "../api/v1/documents/documents.serializer.js";
+import type { ClientSession } from "../api/v1/profile/profile.serializer.js";
 import { redisClient } from "../redis/index.js";
 export interface ThumbnailGeneratedPayload {
   documentId: string;
@@ -18,6 +19,8 @@ export interface ServerToClientEvents {
   "documents-added": (data: { documentIds: string[] }) => void;
   "documents-updated": (data: { documents: ClientDocument[] }) => void;
   "subscription-updated": (data: SubscriptionUpdatedPayload) => void;
+  "session-added": (data: { session: ClientSession }) => void;
+  "sessions-revoked": (data: { sessionIds: string[] }) => void;
 }
 
 export interface ClientToServerEvents {
@@ -57,4 +60,13 @@ export const emitDocumentsUpdated = (userId: string, documents: ClientDocument[]
 
 export const emitSubscriptionUpdated = (userId: string, subscription: AuthUserType["subscription"]) => {
   socketEmitter.to(userId).emit("subscription-updated", { subscription });
+};
+
+export const emitSessionAdded = (userId: string, session: ClientSession) => {
+  socketEmitter.to(userId).emit("session-added", { session });
+};
+
+export const emitSessionsRevoked = (userId: string, sessionIds: string[]) => {
+  if (!sessionIds.length) return;
+  socketEmitter.to(userId).emit("sessions-revoked", { sessionIds });
 };
