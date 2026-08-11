@@ -1,7 +1,8 @@
+import type mongoose from "mongoose";
 import type { Document } from "mongoose";
 import type { UserModelType } from "./src/db/models/user.model.ts";
-import type { DeviceDetails } from "./src/middleware/device.middleware.ts";
 import type { GeoLocation } from "./src/lib/geo-location.ts";
+import type { DeviceDetails } from "./src/middleware/device.middleware.ts";
 import type { TypedSocketServer } from "./src/types/socket.ts";
 
 declare global {
@@ -9,8 +10,8 @@ declare global {
     sessionId: string;
     user: UserModelType &
       Omit<UserModelType, keyof Document | "password" | "_id" | "parentDirectoryId"> & {
-        _id: string;
-        parentDirectoryId: string;
+        _id: string | mongoose.Types.ObjectId;
+        parentDirectoryId: string | mongoose.Types.ObjectId;
       };
     deviceDetails: DeviceDetails;
     geo: GeoLocation | null;
