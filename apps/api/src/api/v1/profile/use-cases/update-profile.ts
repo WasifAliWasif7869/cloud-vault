@@ -2,10 +2,11 @@ import UserModel from "../../../../db/models/user.model.js";
 import { AppError } from "../../../../lib/app-error.js";
 import { BUCKET_PATHS, uploadFileToBucket } from "../../../../lib/storage.js";
 import { bucketFileCleaner } from "../../../../queues/bucket-file-cleaner.js";
-import { updateUserInRedis, verifyEmailOTP } from "../../../../redis/auth-session.js";
+import { verifyEmailOTP } from "../../../../redis/auth-session.js";
+import { invalidateCachedUser } from "../../../../redis/user-cache.js";
 import type { ProfileFormValues } from "../profile.schema.js";
 
-export const updateProfile = async (currentUser: SessionType["user"], sessionId: string, data: ProfileFormValues) => {
+export const updateProfile = async (currentUser: AuthUserType, data: ProfileFormValues) => {
   const { email, name, profileImage } = data;
   if (email !== currentUser.email) {
     const isValidOTP = await verifyEmailOTP(email, data.otp || "");
@@ -29,9 +30,9 @@ export const updateProfile = async (currentUser: SessionType["user"], sessionId:
   if (!updatedUser) {
     throw AppError.notFound("User not found");
   }
+  await invalidateCachedUser(currentUser._id.toString());
   const currentImagePath = currentUser.profileImage;
   if (BUCKET_PATHS.some((p) => currentImagePath?.startsWith(p)) && currentImagePath) {
     await bucketFileCleaner.add("bucketFileCleaner", { key: currentImagePath });
   }
-  await updateUserInRedis(sessionId, updatedUser);
 };

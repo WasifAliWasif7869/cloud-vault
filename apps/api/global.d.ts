@@ -1,18 +1,15 @@
-import type mongoose from "mongoose";
-import type { Document } from "mongoose";
 import type { UserModelType } from "./src/db/models/user.model.ts";
 import type { GeoLocation } from "./src/lib/geo-location.ts";
 import type { DeviceDetails } from "./src/middleware/device.middleware.ts";
 import type { TypedSocketServer } from "./src/types/socket.ts";
 
 declare global {
+  type AuthUserType = Omit<UserModelType, "_id" | "parentDirectoryId" | "password"> & {
+    _id: string;
+    parentDirectoryId: string;
+  };
   interface SessionType {
-    sessionId: string;
-    user: UserModelType &
-      Omit<UserModelType, keyof Document | "password" | "_id" | "parentDirectoryId"> & {
-        _id: string | mongoose.Types.ObjectId;
-        parentDirectoryId: string | mongoose.Types.ObjectId;
-      };
+    userId: string;
     deviceDetails: DeviceDetails;
     geo: GeoLocation | null;
   }
@@ -27,12 +24,10 @@ declare global {
     }
     export interface Request {
       sessionId: string;
-      user: SessionType["user"];
+      user: AuthUserType;
       deviceDetails: DeviceDetails;
       loggedDeviceDetails: SessionType["deviceDetails"];
       io: TypedSocketServer;
     }
   }
 }
-
-export {};

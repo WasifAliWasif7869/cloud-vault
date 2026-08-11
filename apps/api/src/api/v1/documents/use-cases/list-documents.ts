@@ -2,12 +2,11 @@ import type { QueryFilter } from "mongoose";
 import mongoose from "mongoose";
 import { findDriveConnector } from "../../../../db/models/connector.model.js";
 import DocumentsModel, { type DocumentsModelType } from "../../../../db/models/documents.model.js";
-import type { UserModelType } from "../../../../db/models/user.model.js";
 import type { ListDocumentsParams } from "../documents.schema.js";
 import { serializeDocumentForClient } from "../documents.serializer.js";
 import type { BreadcrumbAggregationResult } from "../documents.types.js";
 
-export const listDocuments = async (user: UserModelType, params: ListDocumentsParams) => {
+export const listDocuments = async (user: AuthUserType, params: ListDocumentsParams) => {
   const userId = user._id.toString();
   const source = params.source || "all";
   const userSentId = params.parentId;

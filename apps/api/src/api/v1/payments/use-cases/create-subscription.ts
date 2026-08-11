@@ -14,6 +14,7 @@ import {
   retrieveStripeSubscription,
 } from "../../../../lib/stripe/stripe.subscriptions.js";
 import type { SubscriptionPayment } from "../../../../lib/stripe/stripe.types.js";
+import { invalidateCachedUser } from "../../../../redis/user-cache.js";
 import { syncUserSubscription } from "../payments.shared.js";
 
 const REUSABLE_SUBSCRIPTION_STATUSES = ["incomplete", "active", "past_due"];
@@ -22,7 +23,7 @@ const SETTLED_INVOICE_STATUSES = ["paid", "void"];
 const isUnpaid = (payment: SubscriptionPayment) =>
   payment.amountDue > 0 && !SETTLED_INVOICE_STATUSES.includes(payment.invoiceStatus ?? "");
 
-export const createSubscription = async ({ user, plan }: { user: SessionType["user"]; plan: PaidPlanKey }) => {
+export const createSubscription = async ({ user, plan }: { user: AuthUserType; plan: PaidPlanKey }) => {
   const selectedPlan = PLANS[plan];
   const metadata = {
     userId: user._id.toString(),
@@ -45,6 +46,7 @@ export const createSubscription = async ({ user, plan }: { user: SessionType["us
     }
     customerId = customer.id;
     await UserModel.updateOne({ _id: user._id }, { $set: { "subscription.customerId": customerId } });
+    await invalidateCachedUser(user._id.toString());
   }
 
   const existingSubscriptionId = user.subscription?.subscriptionId;

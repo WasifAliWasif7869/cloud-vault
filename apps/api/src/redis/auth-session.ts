@@ -3,38 +3,48 @@ import { getGeoLocation } from "../lib/geo-location.js";
 import { tryFn } from "../lib/global-functions.js";
 import { redisClient } from "./index.js";
 
-const generateSessionKey = (sessionId: string) => `user:session:${sessionId}`;
+const generateSessionKey = (hashedSessionId: string) => `session:${hashedSessionId}`;
 const generateUserSessionsKey = (userId: string) => `user:sessions:${userId}`;
-export const createRedisSession = async ({ sessionId, user, deviceDetails }: Omit<SessionType, "geo">) => {
-  const key = generateSessionKey(sessionId);
-  const userSessionsKey = generateUserSessionsKey(user._id.toString());
+
+export const createRedisSession = async ({
+  hashedSessionId,
+  userId,
+  deviceDetails,
+}: Omit<SessionType, "geo"> & { hashedSessionId: string }) => {
+  const key = generateSessionKey(hashedSessionId);
+  const userSessionsKey = generateUserSessionsKey(userId);
   const geo = await getGeoLocation(deviceDetails.ip);
+  const session: SessionType = { userId, deviceDetails, geo };
   const [err] = await tryFn(async () => {
     return await redisClient
       .multi()
-      .set(key, JSON.stringify({ sessionId, user, deviceDetails, geo }), {
+      .set(key, JSON.stringify(session), {
         expiration: { type: "PX", value: SESSION_EXPIRY_TIME },
       })
       .sAdd(userSessionsKey, key)
       .pExpire(userSessionsKey, SESSION_EXPIRY_TIME)
       .exec();
   });
-  if (err) console.error(err);
+  if (err) {
+    console.error(err);
+    return false;
+  }
+  return true;
 };
 
-export const revokeRedisSession = async ({ sessionId, userId }: { sessionId: string; userId: string }) => {
-  const key = generateSessionKey(sessionId);
+export const revokeRedisSession = async ({ hashedSessionId, userId }: { hashedSessionId: string; userId: string }) => {
+  const key = generateSessionKey(hashedSessionId);
   const userSessionsKey = generateUserSessionsKey(userId);
   const [error, result] = await tryFn(async () => {
-    return await redisClient.multi().del(key).sRem(userSessionsKey, generateSessionKey(sessionId)).exec();
+    return await redisClient.multi().del(key).sRem(userSessionsKey, key).exec();
   });
   if (error) console.error(error);
   return result;
 };
 
-export const getSessionDetails = async (sessionId: string) => {
+export const getSessionDetails = async (hashedSessionId: string) => {
   const [err, result] = await tryFn(async () => {
-    const resultString = await redisClient.get(`user:session:${sessionId}`);
+    const resultString = await redisClient.get(generateSessionKey(hashedSessionId));
     if (!resultString) return null;
     return JSON.parse(resultString) as SessionType;
   });
@@ -59,34 +69,4 @@ export const verifyEmailOTP = async (email: string, otp: string) => {
     return true;
   }
   return false;
-};
-
-export const updateUserSubscriptionInRedis = async (
-  userId: string,
-  subscription: SessionType["user"]["subscription"],
-) => {
-  const sessionKeys = await redisClient.sMembers(generateUserSessionsKey(userId));
-  for (const sessionKey of sessionKeys) {
-    const [error] = await tryFn(async () => {
-      const sessionString = await redisClient.get(sessionKey);
-      if (!sessionString) return;
-      const sessionJSON = JSON.parse(sessionString) as SessionType;
-      sessionJSON.user.subscription = subscription;
-      return await redisClient.set(sessionKey, JSON.stringify(sessionJSON), { expiration: "KEEPTTL" });
-    });
-    if (error) console.error(error);
-  }
-};
-
-export const updateUserInRedis = async (sessionId: string, user: SessionType["user"]) => {
-  const currentSessionKey = generateSessionKey(sessionId);
-  const sessionString = await redisClient.get(currentSessionKey);
-  if (!sessionString) return null;
-  const [error, result] = await tryFn(async () => {
-    const sessionJSON = JSON.parse(sessionString) as SessionType;
-    sessionJSON.user = user;
-    return await redisClient.set(currentSessionKey, JSON.stringify(sessionJSON));
-  });
-  if (error) return null;
-  return result;
 };

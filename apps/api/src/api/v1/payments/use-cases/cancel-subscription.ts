@@ -7,7 +7,7 @@ import {
 import type { ExpireOn } from "../payments.schema.js";
 import { syncUserSubscription } from "../payments.shared.js";
 
-export const cancelSubscription = async ({ user, expireOn }: { user: SessionType["user"]; expireOn: ExpireOn }) => {
+export const cancelSubscription = async ({ user, expireOn }: { user: AuthUserType; expireOn: ExpireOn }) => {
   const subscriptionId = user.subscription?.subscriptionId;
   if (!subscriptionId) {
     throw AppError.badRequest("You do not have a subscription to cancel");

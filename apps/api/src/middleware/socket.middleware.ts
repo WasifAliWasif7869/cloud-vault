@@ -1,6 +1,6 @@
 import type { ExtendedError } from "socket.io";
 import { SESSION_ID_COOKIE_KEY } from "../config/constants.js";
-import { getSessionDetails } from "../redis/auth-session.js";
+import { hashSessionToken, resolveSession } from "../lib/session.js";
 import type { TypedSocket } from "../types/socket.js";
 
 const parseCookies = (cookieHeader?: string): Record<string, string> => {
@@ -18,21 +18,19 @@ const parseCookies = (cookieHeader?: string): Record<string, string> => {
 
 export const socketAuthMiddleware = async (socket: TypedSocket, next: (err?: ExtendedError) => void) => {
   const cookies = parseCookies(socket.handshake.headers.cookie);
-  const sid = cookies[SESSION_ID_COOKIE_KEY];
-  if (!sid) {
+  const sessionToken = cookies[SESSION_ID_COOKIE_KEY];
+  if (!sessionToken) {
     return next(new Error("Unauthorized"));
   }
-  const result = await getSessionDetails(sid);
+  const hashedSessionId = hashSessionToken(sessionToken);
+  const ua = socket.handshake.headers["user-agent"] ?? "";
+  const result = await resolveSession(hashedSessionId, ua);
   if (!result) {
     return next(new Error("Unauthorized"));
   }
-  const ua = socket.handshake.headers["user-agent"] ?? "";
-  if (ua !== result.deviceDetails?.ua) {
-    return next(new Error("Unauthorized"));
-  }
   socket.data.user = result.user;
-  socket.data.sessionId = result.sessionId;
-  socket.data.loggedDeviceDetails = result.deviceDetails;
+  socket.data.sessionId = hashedSessionId;
+  socket.data.loggedDeviceDetails = result.session.deviceDetails;
 
   next();
 };

@@ -1,24 +1,21 @@
 import type { NextFunction, Request, Response } from "express";
 import { SESSION_ID_COOKIE_KEY } from "../config/constants.js";
-import { getSessionDetails } from "../redis/auth-session.js";
+import { hashSessionToken, resolveSession } from "../lib/session.js";
 
 export const authMiddleware = async (req: Request, res: Response, next: NextFunction) => {
-  const sid = req.cookies.sid as string;
-  if (!sid) {
+  const sessionToken = req.cookies[SESSION_ID_COOKIE_KEY] as string | undefined;
+  if (!sessionToken) {
     return res.unauthorized("Unauthorized");
   }
-  const result = await getSessionDetails(sid);
+  const hashedSessionId = hashSessionToken(sessionToken);
+  const result = await resolveSession(hashedSessionId, req.deviceDetails?.ua ?? "");
   if (!result) {
     res.clearCookie(SESSION_ID_COOKIE_KEY);
     return res.unauthorized("Unauthorized");
   }
-  if (req.deviceDetails?.ua !== result.deviceDetails?.ua) {
-    res.clearCookie(SESSION_ID_COOKIE_KEY);
-    return res.unauthorized("Unauthorized");
-  }
   req.user = result.user;
-  req.sessionId = result.sessionId;
-  req.loggedDeviceDetails = result.deviceDetails;
+  req.sessionId = hashedSessionId;
+  req.loggedDeviceDetails = result.session.deviceDetails;
 
   next();
 };

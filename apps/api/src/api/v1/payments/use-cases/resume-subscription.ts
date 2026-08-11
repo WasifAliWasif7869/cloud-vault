@@ -3,7 +3,7 @@ import { tryFn } from "../../../../lib/global-functions.js";
 import { resumeStripeSubscription } from "../../../../lib/stripe/stripe.subscriptions.js";
 import { syncUserSubscription } from "../payments.shared.js";
 
-export const resumeSubscription = async (user: SessionType["user"]) => {
+export const resumeSubscription = async (user: AuthUserType) => {
   const subscriptionId = user.subscription?.subscriptionId;
   if (!subscriptionId) {
     throw AppError.badRequest("You do not have a subscription to resume");

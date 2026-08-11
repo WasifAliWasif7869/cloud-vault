@@ -2,7 +2,7 @@ import { AppError } from "../../../../lib/app-error.js";
 import { tryFn } from "../../../../lib/global-functions.js";
 import { createStripeSetupIntent } from "../../../../lib/stripe/stripe.payment-methods.js";
 
-export const createSetupIntent = async (user: SessionType["user"]) => {
+export const createSetupIntent = async (user: AuthUserType) => {
   const customerId = user.subscription?.customerId;
   if (!customerId) {
     throw AppError.badRequest("You do not have a payment method to update");

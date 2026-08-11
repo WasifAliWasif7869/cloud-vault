@@ -10,7 +10,7 @@ import {
 const isProrationLine = (line: Stripe.InvoiceLineItem) =>
   line.parent?.subscription_item_details?.proration ?? line.parent?.invoice_item_details?.proration ?? false;
 
-export const previewSubscriptionChange = async ({ user, plan }: { user: SessionType["user"]; plan: PaidPlanKey }) => {
+export const previewSubscriptionChange = async ({ user, plan }: { user: AuthUserType; plan: PaidPlanKey }) => {
   const selectedPlan = PLANS[plan];
   const customerId = user.subscription?.customerId;
   const existingSubscriptionId = user.subscription?.subscriptionId;

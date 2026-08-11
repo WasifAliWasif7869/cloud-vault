@@ -9,7 +9,7 @@ export interface ThumbnailGeneratedPayload {
 }
 
 export interface SubscriptionUpdatedPayload {
-  subscription: SessionType["user"]["subscription"];
+  subscription: AuthUserType["subscription"];
 }
 
 export interface ServerToClientEvents {
@@ -25,8 +25,8 @@ export interface ClientToServerEvents {
 }
 
 export interface SocketData {
-  user: SessionType["user"];
-  sessionId: SessionType["sessionId"];
+  user: AuthUserType;
+  sessionId: string;
   loggedDeviceDetails: SessionType["deviceDetails"];
 }
 
@@ -55,6 +55,6 @@ export const emitDocumentsUpdated = (userId: string, documents: ClientDocument[]
   socketEmitter.to(userId).emit("documents-updated", { documents });
 };
 
-export const emitSubscriptionUpdated = (userId: string, subscription: SessionType["user"]["subscription"]) => {
+export const emitSubscriptionUpdated = (userId: string, subscription: AuthUserType["subscription"]) => {
   socketEmitter.to(userId).emit("subscription-updated", { subscription });
 };

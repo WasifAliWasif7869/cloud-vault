@@ -14,7 +14,7 @@ export const getUserInfo = async (req: Request, res: Response) => {
 };
 
 export const updateUserProfile = async (req: Request, res: Response) => {
-  await updateProfile(req.user, req.sessionId, req.body as ProfileFormValues);
+  await updateProfile(req.user, req.body as ProfileFormValues);
   return res.ok({ message: "Profile updated Successfully" });
 };
 

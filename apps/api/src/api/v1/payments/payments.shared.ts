@@ -3,7 +3,7 @@ import UserModel, { type UserSubscriptionType } from "../../../db/models/user.mo
 import { tryFn } from "../../../lib/global-functions.js";
 import { detachCustomerPaymentMethods } from "../../../lib/stripe/stripe.customers.js";
 import type { StripeSubscriptionEvent } from "../../../lib/stripe/stripe.types.js";
-import { updateUserSubscriptionInRedis } from "../../../redis/auth-session.js";
+import { invalidateCachedUser } from "../../../redis/user-cache.js";
 import { emitSubscriptionUpdated } from "../../../types/socket.js";
 
 const ACTIVE_STATUSES = ["active", "trialing"];
@@ -47,12 +47,13 @@ export const syncUserSubscription = async (event: StripeSubscriptionEvent) => {
     },
   );
 
+  await invalidateCachedUser(userId);
+
   if (event.isDeleted) {
     const [detachError] = await tryFn(() => detachCustomerPaymentMethods(event.customerId));
     if (detachError) console.error(detachError);
   }
 
-  await updateUserSubscriptionInRedis(userId, updatedSubscription);
   emitSubscriptionUpdated(userId, updatedSubscription);
 
   return updatedSubscription;
