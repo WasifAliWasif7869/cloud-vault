@@ -33,11 +33,12 @@ export const createRedisSession = async ({
   hashedSessionId,
   userId,
   deviceDetails,
-}: Omit<SessionType, "geo"> & { hashedSessionId: string }) => {
+}: Omit<SessionType, "geo" | "createdAt" | "lastActivityAt"> & { hashedSessionId: string }) => {
   const key = generateSessionKey(hashedSessionId);
   const userSessionsKey = generateUserSessionsKey(userId);
   const geo = await getGeoLocation(deviceDetails.ip);
-  const session: SessionType = { userId, deviceDetails, geo };
+  const now = Date.now();
+  const session: SessionType = { userId, deviceDetails, geo, createdAt: now, lastActivityAt: now };
   const [err] = await tryFn(async () => {
     return await redisClient
       .multi()
@@ -64,6 +65,34 @@ export const revokeRedisSession = async ({ hashedSessionId, userId }: { hashedSe
   if (error) console.error(error);
   await getUserSessionIds(userId);
   return result;
+};
+
+export const updateSessionActivity = async (hashedSessionId: string, session: SessionType) => {
+  const [err] = await tryFn(async () => {
+    return await redisClient.set(generateSessionKey(hashedSessionId), JSON.stringify(session), {
+      expiration: "KEEPTTL",
+    });
+  });
+  if (err) console.error(err);
+};
+
+export const getUserSessions = async (userId: string) => {
+  const sessionIds = await getUserSessionIds(userId);
+  if (!sessionIds.length) return [];
+
+  const [err, sessions] = await tryFn(async () => {
+    const sessionStrings = await redisClient.mGet(sessionIds.map(generateSessionKey));
+    return sessionIds.flatMap((hashedSessionId, index) => {
+      const sessionString = sessionStrings[index];
+      if (!sessionString) return [];
+      return [{ hashedSessionId, ...(JSON.parse(sessionString) as SessionType) }];
+    });
+  });
+  if (err) {
+    console.error(err);
+    return [];
+  }
+  return sessions;
 };
 
 export const getSessionDetails = async (hashedSessionId: string) => {

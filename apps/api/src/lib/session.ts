@@ -1,8 +1,13 @@
 import crypto from "node:crypto";
 import type { Request, Response } from "express";
-import { OTP_LENGTH, SESSION_EXPIRY_TIME, SESSION_ID_COOKIE_KEY } from "../config/constants.js";
+import {
+  OTP_LENGTH,
+  SESSION_ACTIVITY_THROTTLE,
+  SESSION_EXPIRY_TIME,
+  SESSION_ID_COOKIE_KEY,
+} from "../config/constants.js";
 import UserModel from "../db/models/user.model.js";
-import { createRedisSession, getSessionDetails } from "../redis/auth-session.js";
+import { createRedisSession, getSessionDetails, updateSessionActivity } from "../redis/auth-session.js";
 import { cacheUser, getCachedUser } from "../redis/user-cache.js";
 import { AppError } from "./app-error.js";
 
@@ -56,6 +61,12 @@ export const resolveSession = async (hashedSessionId: string, ua: string) => {
       parentDirectoryId: dbUser.parentDirectoryId.toString(),
     };
     await cacheUser(user);
+  }
+
+  const now = Date.now();
+  if (now - session.lastActivityAt > SESSION_ACTIVITY_THROTTLE) {
+    session.lastActivityAt = now;
+    await updateSessionActivity(hashedSessionId, session);
   }
 
   return { session, user };

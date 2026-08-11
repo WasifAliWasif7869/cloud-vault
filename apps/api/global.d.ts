@@ -12,6 +12,8 @@ declare global {
     userId: string;
     deviceDetails: DeviceDetails;
     geo: GeoLocation | null;
+    createdAt: number;
+    lastActivityAt: number;
   }
   namespace Express {
     export interface Response {
