@@ -6,6 +6,7 @@ export const changePasswordSchema = z
     currentPassword: z.string().min(1, "Enter your current password"),
     newPassword: signInSchema.shape.password,
     confirmPassword: z.string().min(1, "Confirm your new password"),
+    signOutOtherDevices: z.boolean(),
   })
   .refine((values) => values.newPassword !== values.currentPassword, {
     message: "New password must be different from your current password",

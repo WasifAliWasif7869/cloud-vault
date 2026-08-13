@@ -1,5 +1,6 @@
 "use client";
 
+import CheckboxField from "@/components/shared/checkbox-field";
 import ErrorFallback from "@/components/shared/error-fallback";
 import { FormProvider } from "@/components/shared/form";
 import FormButton from "@/components/shared/form-button";
@@ -19,6 +20,7 @@ const defaultValues = {
   currentPassword: "",
   newPassword: "",
   confirmPassword: "",
+  signOutOtherDevices: false,
 };
 
 export default function ChangePasswordForm() {
@@ -87,6 +89,12 @@ export default function ChangePasswordForm() {
       />
 
       <PasswordRequirements />
+
+      <CheckboxField
+        name="signOutOtherDevices"
+        label="Sign out all other devices"
+        description="Every other device will need to sign in again with the new password. You'll stay signed in here."
+      />
 
       <FormButton
         type="submit"
