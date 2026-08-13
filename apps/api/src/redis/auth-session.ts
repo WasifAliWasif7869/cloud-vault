@@ -96,6 +96,10 @@ export const updateSessionActivity = async (hashedSessionId: string, session: Se
   if (err) console.error(err);
 };
 
+export const updateSessionExpiry = async (hashedSessionId: string) => {
+  const [err] = await tryFn(() => redisClient.expire(generateSessionKey(hashedSessionId), SESSION_EXPIRY_TIME / 1000));
+  if (err) console.error(err);
+};
 export const getUserSessions = async (userId: string) => {
   const sessionIds = await getUserSessionIds(userId);
   if (!sessionIds.length) return [];

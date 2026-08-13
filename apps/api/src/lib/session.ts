@@ -8,7 +8,12 @@ import {
   SESSION_ID_COOKIE_KEY,
 } from "../config/constants.js";
 import UserModel from "../db/models/user.model.js";
-import { createRedisSession, getSessionDetails, updateSessionActivity } from "../redis/auth-session.js";
+import {
+  createRedisSession,
+  getSessionDetails,
+  updateSessionActivity,
+  updateSessionExpiry,
+} from "../redis/auth-session.js";
 import { cacheUser, getCachedUser } from "../redis/user-cache.js";
 import { emitSessionAdded } from "../types/socket.js";
 import { AppError } from "./app-error.js";
@@ -71,6 +76,7 @@ export const resolveSession = async (hashedSessionId: string, ua: string) => {
   if (now - session.lastActivityAt > SESSION_ACTIVITY_THROTTLE) {
     session.lastActivityAt = now;
     await updateSessionActivity(hashedSessionId, session);
+    await updateSessionExpiry(hashedSessionId);
   }
 
   return { session, user };
