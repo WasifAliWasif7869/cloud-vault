@@ -25,4 +25,5 @@ export const config = {
   r2BucketName: requireEnv("CLOUDFLARE_R2_BUCKET_NAME"),
   stripeSecretKey: requireEnv("STRIPE_SECRET_KEY"),
   stripeWebhookSecret: requireEnv("STRIPE_WEBHOOK_SECRET"),
+  resendApiKey: requireEnv("RESEND_API_KEY"),
 } as const;

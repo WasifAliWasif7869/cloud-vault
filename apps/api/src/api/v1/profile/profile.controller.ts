@@ -1,6 +1,8 @@
 import type { Request, Response } from "express";
 import { SESSION_ID_COOKIE_KEY } from "../../../config/constants.js";
-import type { ProfileFormValues } from "./profile.schema.js";
+import type { ChangeEmailValues, ChangePasswordValues, ProfileFormValues } from "./profile.schema.js";
+import { changeEmail } from "./use-cases/change-email.js";
+import { changePassword } from "./use-cases/change-password.js";
 import { getProfile } from "./use-cases/get-profile.js";
 import { listSessions } from "./use-cases/list-sessions.js";
 import { logout } from "./use-cases/logout.js";
@@ -19,6 +21,16 @@ export const getUserInfo = async (req: Request, res: Response) => {
 export const updateUserProfile = async (req: Request, res: Response) => {
   await updateProfile(req.user, req.body as ProfileFormValues);
   return res.ok({ message: "Profile updated Successfully" });
+};
+
+export const updateUserEmail = async (req: Request, res: Response) => {
+  await changeEmail(req.user, req.body as ChangeEmailValues);
+  return res.ok({ message: "Email updated Successfully" });
+};
+
+export const updateUserPassword = async (req: Request, res: Response) => {
+  await changePassword(req.user, req.sessionId, req.body as ChangePasswordValues);
+  return res.ok({ message: "Password updated Successfully" });
 };
 
 export const getMySessions = async (req: Request, res: Response) => {

@@ -1,7 +1,7 @@
 import type { UploadedFile } from "express-fileupload";
 import { z } from "zod/v4";
 import { MAX_SIMPLE_FILES_SIZE, OTP_LENGTH } from "../../../config/constants.js";
-import { signUpSchema } from "../auth/auth.schemas.js";
+import { signInSchema, signUpSchema } from "../auth/auth.schemas.js";
 
 const ALLOWED_IMAGE_MIME_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
@@ -18,10 +18,28 @@ const profileImageFileSchema = z
   )
   .refine((file) => ALLOWED_IMAGE_MIME_TYPES.includes(file.mimetype), "Profile image must be a JPEG, PNG, WebP or GIF");
 
-export const profileSchema = signUpSchema.omit({ password: true, otp: true }).extend({
+export const profileSchema = signUpSchema.omit({ password: true, otp: true, email: true }).extend({
   // Either a freshly uploaded file or an existing image URL/path
   profileImage: z.union([profileImageFileSchema, z.string()]).nullish(),
-  otp: z.string().min(OTP_LENGTH).max(OTP_LENGTH).optional(),
 });
 
 export type ProfileFormValues = z.infer<typeof profileSchema>;
+
+export const changeEmailSchema = signUpSchema.pick({ email: true }).extend({
+  otp: z.string().min(OTP_LENGTH).max(OTP_LENGTH),
+});
+
+export type ChangeEmailValues = z.infer<typeof changeEmailSchema>;
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, "Current password is required"),
+    newPassword: signInSchema.shape.password,
+    signOutOtherDevices: z.boolean().default(false),
+  })
+  .refine((data) => data.currentPassword !== data.newPassword, {
+    message: "New password must be different from your current password",
+    path: ["newPassword"],
+  });
+
+export type ChangePasswordValues = z.infer<typeof changePasswordSchema>;
