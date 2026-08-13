@@ -14,9 +14,9 @@ import {
 } from "@/components/ui/dialog";
 import ResendCodeBlock from "@/features/auth/components/verification/resend-code-block";
 import VerificationCodeInput from "@/features/auth/components/verification/verification-code-input";
-import { useUpdateProfile } from "@/features/settings/hooks/use-update-profile";
-import type { ProfileFormValues } from "@/features/settings/schemas/profile.schema";
 import { EMAIL_OTP_EXPIRY_MINUTES, EMAIL_OTP_LENGTH } from "@/lib/constants";
+import { useChangeEmail } from "../../hooks/use-change-email";
+import type { ChangeEmailFormValues } from "../../schemas/change-email.schema";
 import { MailCheckIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -30,9 +30,9 @@ export default function EmailVerificationModal({
   open,
   setOpen,
 }: EmailVerificationModalProps) {
-  const { getValues, resetField } = useFormContext<ProfileFormValues>();
+  const { getValues, resetField } = useFormContext<ChangeEmailFormValues>();
   const [otp, setOtp] = useState("");
-  const { mutate, isPending, error, reset } = useUpdateProfile();
+  const { mutate, isPending, error, reset } = useChangeEmail();
 
   function handleOpenChange(next: boolean) {
     if (!next) {
@@ -50,9 +50,8 @@ export default function EmailVerificationModal({
 
   function handleVerify() {
     if (otp.length !== EMAIL_OTP_LENGTH || isPending) return;
-    const { name, email } = getValues();
     mutate(
-      { name, email, otp },
+      { email: getValues("email"), otp },
       {
         onSuccess: () => {
           toast.success("Your email has been updated.");

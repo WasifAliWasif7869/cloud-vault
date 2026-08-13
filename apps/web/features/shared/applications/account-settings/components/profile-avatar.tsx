@@ -4,7 +4,7 @@ import { Image } from "@/components/shared/image";
 import Loader from "@/components/shared/loader";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { useUpdateProfile } from "@/features/settings/hooks/use-update-profile";
+import { useUpdateProfile } from "../hooks/use-update-profile";
 import { useGetProfile } from "@/hooks/use-get-profile";
 import { MAX_SIMPLE_FILES_SIZE } from "@/lib/constants";
 import { getInitials } from "@/lib/string";
@@ -75,19 +75,12 @@ export default function ProfileAvatar() {
   }
 
   function handleSave() {
-    if (!selectedFile || !user) return;
-    mutate(
-      { name: user.name, email: user.email, profileImage: selectedFile },
-      { onSuccess: closePreview },
-    );
+    if (!selectedFile) return;
+    mutate({ profileImage: selectedFile }, { onSuccess: closePreview });
   }
 
   function handleRemove() {
-    if (!user) return;
-    mutate(
-      { name: user.name, email: user.email, profileImage: "" },
-      { onSuccess: closePreview },
-    );
+    mutate({ profileImage: "" }, { onSuccess: closePreview });
   }
 
   return (
