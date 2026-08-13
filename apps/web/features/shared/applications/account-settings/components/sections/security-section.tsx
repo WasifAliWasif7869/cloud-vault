@@ -1,9 +1,16 @@
 import { TabsContent } from "@/components/ui/tabs";
+import ChangePasswordForm from "../security/change-password-form";
 
 export default function SecuritySection() {
   return (
-    <TabsContent value="security">
-      <div />
+    <TabsContent value="security" className="flex flex-col gap-8">
+      <div className="flex flex-col gap-1">
+        <h3>Security</h3>
+        <p className="description">
+          Change your password. You&apos;ll stay signed in on this device.
+        </p>
+      </div>
+      <ChangePasswordForm />
     </TabsContent>
   );
 }
