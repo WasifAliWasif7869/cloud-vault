@@ -1,9 +1,26 @@
 import axios, { AxiosRequestConfig } from "axios";
+import { AUTH_PATH_PREFIX, ROUTES } from "./routes";
 
 const axiosApi = axios.create({
   baseURL: process.env.NEXT_PUBLIC_BASE_BACKEND_URL,
   withCredentials: true,
 });
+
+axiosApi.interceptors.response.use(
+  (response) => response,
+  (error: unknown) => {
+    if (
+      axios.isAxiosError(error) &&
+      error.response?.status === 401 &&
+      typeof window !== "undefined" &&
+      !window.location.pathname.startsWith(AUTH_PATH_PREFIX)
+    ) {
+      window.location.assign(ROUTES.AUTH_SIGN_IN);
+    }
+
+    return Promise.reject(error);
+  },
+);
 
 export const get = <Response>(url: string, options?: AxiosRequestConfig) =>
   axiosApi.get<Response>(url, { ...options });

@@ -24,6 +24,9 @@ export default function ReactQueryProvider({
               }
             },
           },
+          queries: {
+            retry: 2,
+          },
         },
       }),
   );

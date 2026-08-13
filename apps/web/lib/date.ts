@@ -1,23 +1,27 @@
-const dateFormatters = {
-  /** 11/06/26 */
-  "dd/mm/yy": new Intl.DateTimeFormat("en-GB", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "2-digit",
-  }),
-  /** Jun 11, 2026 */
-  "MMM d, yyyy": new Intl.DateTimeFormat("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  }),
-} satisfies Record<string, Intl.DateTimeFormat>;
+import {
+  differenceInSeconds,
+  format,
+  formatDistanceToNowStrict,
+} from "date-fns";
 
-export type DateFormat = keyof typeof dateFormatters;
+export type DateFormat =
+  /** 11/06/26 */
+  | "dd/MM/yy"
+  /** Jun 11, 2026 */
+  | "MMM d, yyyy"
+  /** Jun 11, 2026, 4:09 PM */
+  | "MMM d, yyyy, h:mm a";
 
 export function formatDate(
   date: Date | string | number,
-  format: DateFormat
+  dateFormat: DateFormat,
 ): string {
-  return dateFormatters[format].format(new Date(date));
+  return format(date, dateFormat);
+}
+
+/** just now, 5 minutes ago, 3 days ago */
+export function formatRelativeTime(date: Date | string | number): string {
+  if (Math.abs(differenceInSeconds(date, Date.now())) < 60) return "just now";
+
+  return formatDistanceToNowStrict(date, { addSuffix: true });
 }
