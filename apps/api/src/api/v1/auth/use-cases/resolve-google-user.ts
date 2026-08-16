@@ -61,7 +61,7 @@ export const resolveGoogleUser = async (code?: string) => {
     throw AppError.internal("Something went wrong while creating your account");
   }
 
-  await queueEmail({ name: "welcome", to: user.email, props: { name: user.name } }, { jobId: `welcome:${user.id}` });
+  await queueEmail({ name: "welcome", to: user.email, props: { name: user.name } }, { jobId: `welcome-${user.id}` });
 
   return { user: user.toObject(), isNewUser: true };
 };

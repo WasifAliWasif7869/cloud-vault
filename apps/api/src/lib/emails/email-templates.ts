@@ -3,6 +3,12 @@ import { EmailChangedEmail } from "./templates/email-changed.js";
 import { NewDeviceLoginEmail } from "./templates/new-device-login.js";
 import { OTPVerificationEmail } from "./templates/otp-verification.js";
 import { PasswordChangedEmail } from "./templates/password-changed.js";
+import { PaymentFailedEmail } from "./templates/payment-failed.js";
+import { PaymentReceivedEmail } from "./templates/payment-received.js";
+import { SubscriptionActivatedEmail } from "./templates/subscription-activated.js";
+import { SubscriptionCancelScheduledEmail } from "./templates/subscription-cancel-scheduled.js";
+import { SubscriptionEndedEmail } from "./templates/subscription-ended.js";
+import { SubscriptionResumedEmail } from "./templates/subscription-resumed.js";
 import { WelcomeEmail } from "./templates/welcome.js";
 import { APP_NAME } from "./theme.js";
 
@@ -26,6 +32,30 @@ const emailTemplates = {
   newDeviceLogin: (props: ComponentProps<typeof NewDeviceLoginEmail>) => ({
     subject: "A new device signed in to your account",
     react: createElement(NewDeviceLoginEmail, props),
+  }),
+  subscriptionActivated: (props: ComponentProps<typeof SubscriptionActivatedEmail>) => ({
+    subject: props.previousPlanName ? `You moved to ${props.planName}` : `Your ${props.planName} plan is active`,
+    react: createElement(SubscriptionActivatedEmail, props),
+  }),
+  subscriptionCancelScheduled: (props: ComponentProps<typeof SubscriptionCancelScheduledEmail>) => ({
+    subject: `Your ${props.planName} plan will not renew`,
+    react: createElement(SubscriptionCancelScheduledEmail, props),
+  }),
+  subscriptionResumed: (props: ComponentProps<typeof SubscriptionResumedEmail>) => ({
+    subject: `Your ${props.planName} plan will renew as usual`,
+    react: createElement(SubscriptionResumedEmail, props),
+  }),
+  subscriptionEnded: (props: ComponentProps<typeof SubscriptionEndedEmail>) => ({
+    subject: `Your ${props.planName} plan has ended`,
+    react: createElement(SubscriptionEndedEmail, props),
+  }),
+  paymentFailed: (props: ComponentProps<typeof PaymentFailedEmail>) => ({
+    subject: `Action needed: payment failed for ${props.planName}`,
+    react: createElement(PaymentFailedEmail, props),
+  }),
+  paymentReceived: (props: ComponentProps<typeof PaymentReceivedEmail>) => ({
+    subject: `Payment received for ${props.planName}`,
+    react: createElement(PaymentReceivedEmail, props),
   }),
 };
 

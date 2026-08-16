@@ -10,7 +10,10 @@ const syncSubscriptionWorker = new Worker<{ event: StripeWebhookEvent }>(
     const subscriptionEvent = await resolveStripeEvent(job.data.event);
     if (!subscriptionEvent) return;
 
-    await syncUserSubscription(subscriptionEvent);
+    await syncUserSubscription(subscriptionEvent, {
+      eventId: job.data.event.id,
+      eventType: job.data.event.type,
+    });
   },
   {
     connection: {

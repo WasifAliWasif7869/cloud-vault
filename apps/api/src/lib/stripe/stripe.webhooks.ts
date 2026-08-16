@@ -32,7 +32,16 @@ export const resolveStripeEvent = async (event: StripeWebhookEvent): Promise<Str
     const subscription = invoice.parent?.subscription_details?.subscription;
     if (!subscription) return null;
     const subscriptionId = typeof subscription === "string" ? subscription : subscription.id;
-    return toSubscriptionEvent(await retrieveStripeSubscription(subscriptionId), false);
+    const resolved = await toSubscriptionEvent(await retrieveStripeSubscription(subscriptionId), false);
+    return {
+      ...resolved,
+      invoice: {
+        amountDue: invoice.amount_due,
+        amountPaid: invoice.amount_paid,
+        billingReason: invoice.billing_reason,
+        hostedInvoiceUrl: invoice.hosted_invoice_url ?? null,
+      },
+    };
   }
 
   if (SETUP_INTENT_EVENT_TYPES.includes(event.type)) {

@@ -1,3 +1,4 @@
+import type Stripe from "stripe";
 import { getPlanDefaults, getPlanKeyByPriceId } from "../../../config/plans.js";
 import UserModel, { type UserSubscriptionType } from "../../../db/models/user.model.js";
 import { tryFn } from "../../../lib/global-functions.js";
@@ -5,15 +6,19 @@ import { detachCustomerPaymentMethods } from "../../../lib/stripe/stripe.custome
 import type { StripeSubscriptionEvent } from "../../../lib/stripe/stripe.types.js";
 import { invalidateCachedUser } from "../../../redis/user-cache.js";
 import { emitSubscriptionUpdated } from "../../../types/socket.js";
+import { notifySubscriptionChange } from "./subscription-emails.js";
 
 const ACTIVE_STATUSES = ["active", "trialing"];
 const CANCELED_STATUSES = ["canceled", "incomplete_expired", "unpaid"];
 
-export const syncUserSubscription = async (event: StripeSubscriptionEvent) => {
+export const syncUserSubscription = async (
+  event: StripeSubscriptionEvent,
+  webhook?: { eventId: string; eventType: Stripe.Event.Type },
+) => {
   const user = await UserModel.findOne({
     "subscription.customerId": event.customerId,
   })
-    .select("subscription")
+    .select("name email subscription")
     .lean();
   if (!user) return null;
 
@@ -55,6 +60,14 @@ export const syncUserSubscription = async (event: StripeSubscriptionEvent) => {
   }
 
   emitSubscriptionUpdated(userId, updatedSubscription);
+
+  await notifySubscriptionChange({
+    recipient: { name: user.name, email: user.email },
+    previous: user.subscription,
+    updated: updatedSubscription,
+    event,
+    webhook,
+  });
 
   return updatedSubscription;
 };

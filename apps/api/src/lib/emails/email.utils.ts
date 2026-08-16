@@ -1,9 +1,12 @@
 import { TZDate } from "@date-fns/tz";
 import { format } from "date-fns";
+import type { UserCardType } from "../../db/models/user.model.js";
 import type { DeviceDetails } from "../../middleware/device.middleware.js";
 import type { GeoLocation } from "../geo-location.js";
 
 const SIGNED_IN_AT_FORMAT = "MMM d, yyyy 'at' h:mm a";
+const BILLING_DATE_FORMAT = "MMM d, yyyy";
+const GIGABYTE = 1024 * 1024 * 1024;
 
 export const formatDevice = ({ browser, os, device }: DeviceDetails) => {
   const browserLabel = browser.name && [browser.name, browser.major].filter(Boolean).join(" ");
@@ -22,4 +25,17 @@ export const formatSignedInAt = (signedInAt: number, timezone: string | null) =>
   } catch {
     return formatInZone("UTC");
   }
+};
+
+export const formatStorage = (bytes: number) => `${(bytes / GIGABYTE).toLocaleString("en-US")} GB`;
+
+export const formatPrice = (amountInCents: number) => `$${(amountInCents / 100).toFixed(2)}`;
+
+export const formatBillingDate = (periodEndInSeconds: number | null) =>
+  periodEndInSeconds ? format(new Date(periodEndInSeconds * 1000), BILLING_DATE_FORMAT) : "Not scheduled";
+
+export const formatCard = (card: UserCardType | null) => {
+  if (!card?.last4) return "No card on file";
+  const brand = card.brand ? card.brand.charAt(0).toUpperCase() + card.brand.slice(1) : "Card";
+  return `${brand} ending ${card.last4}`;
 };

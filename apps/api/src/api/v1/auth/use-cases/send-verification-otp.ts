@@ -15,6 +15,6 @@ export const sendVerificationOTP = async (values: VerifyEmailValues) => {
 
   await queueEmail(
     { name: "otpVerification", to: values.email, props: { otp } },
-    { jobId: `otpVerification:${values.email}:${otp}` },
+    { jobId: `otpVerification-${values.email}-${otp}` },
   );
 };

@@ -7,8 +7,16 @@ export type SubscriptionPayment = {
   invoiceStatus: string | null;
 };
 
+export type StripeInvoiceDetails = {
+  amountDue: number;
+  amountPaid: number;
+  billingReason: Stripe.Invoice.BillingReason | null;
+  hostedInvoiceUrl: string | null;
+};
+
 export type StripeSubscriptionEvent = {
   isDeleted: boolean;
+  invoice?: StripeInvoiceDetails | null;
   subscriptionId: string;
   customerId: string;
   status: Stripe.Subscription.Status;
