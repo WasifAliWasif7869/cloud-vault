@@ -1,9 +1,9 @@
 import { type ComponentProps, createElement, type ReactElement } from "react";
-import { EmailChangedEmail } from "./email-changed.js";
-import { OTPVerificationEmail } from "./otp-verification.js";
-import { PasswordChangedEmail } from "./password-changed.js";
+import { EmailChangedEmail } from "./templates/email-changed.js";
+import { OTPVerificationEmail } from "./templates/otp-verification.js";
+import { PasswordChangedEmail } from "./templates/password-changed.js";
+import { WelcomeEmail } from "./templates/welcome.js";
 import { APP_NAME } from "./theme.js";
-import { WelcomeEmail } from "./welcome.js";
 
 const emailTemplates = {
   welcome: (props: ComponentProps<typeof WelcomeEmail>) => ({

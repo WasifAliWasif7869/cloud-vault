@@ -1,8 +1,8 @@
 import { Hr, Section, Text } from "react-email";
-import { config } from "../../config/index.js";
-import { ActionButton } from "./components/action-button.js";
-import { Callout } from "./components/callout.js";
-import { EmailLayout } from "./components/email-layout.js";
+import { config } from "../../../config/index.js";
+import { ActionButton } from "../components/action-button.js";
+import { Callout } from "../components/callout.js";
+import { EmailLayout } from "../components/email-layout.js";
 
 type EmailChangedEmailProps = {
   name: string;

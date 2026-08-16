@@ -1,7 +1,7 @@
 import { Section, Text } from "react-email";
-import { OTP_EXPIRY_TIME } from "../../config/constants.js";
-import { Callout } from "./components/callout.js";
-import { EmailLayout } from "./components/email-layout.js";
+import { OTP_EXPIRY_TIME } from "../../../config/constants.js";
+import { Callout } from "../components/callout.js";
+import { EmailLayout } from "../components/email-layout.js";
 
 type OTPVerificationEmailProps = {
   otp: string;
