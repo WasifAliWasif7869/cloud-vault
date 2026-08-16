@@ -1,37 +1,17 @@
-import type { ReactElement } from "react";
 import { render } from "react-email";
 import { Resend } from "resend";
 import { config } from "../config/index.js";
-import { tryFn } from "./global-functions.js";
+import { buildEmail, type SendEmailPayload } from "./emails/email-templates.js";
 
 const resend = new Resend(config.resendApiKey);
 
-type SendMailOptions = {
-  to: string | string[];
-  subject: string;
-  react: ReactElement;
-};
+export const sendMail = async (payload: SendEmailPayload) => {
+  const { subject, react } = buildEmail(payload);
+  const [html, text] = await Promise.all([render(react), render(react, { plainText: true })]);
 
-export const sendMail = async ({ to, subject, react }: SendMailOptions) => {
-  const [renderError, content] = await tryFn(async () => ({
-    html: await render(react),
-    text: await render(react, { plainText: true }),
-  }));
-  if (renderError) {
-    console.error(renderError);
-    return null;
-  }
-
-  const [error, response] = await tryFn(() =>
-    resend.emails.send({ from: config.resendFromEmail, to, subject, html: content.html, text: content.text }),
-  );
-  if (error) {
-    console.error(error);
-    return null;
-  }
+  const response = await resend.emails.send({ from: config.resendFromEmail, to: payload.to, subject, html, text });
   if (response.error) {
-    console.error(response.error);
-    return null;
+    throw new Error(`Resend rejected the "${payload.name}" email: ${response.error.message}`);
   }
   return response.data;
 };

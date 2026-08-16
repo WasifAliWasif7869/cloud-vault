@@ -1,4 +1,5 @@
 import "./bucket-file-cleaner-worker.js";
+import "./send-email-worker.js";
 import "../api/v1/integrations/workers/drive-delta-sync-worker.js";
 import "../api/v1/integrations/workers/drive-full-sync-worker.js";
 import "../api/v1/integrations/workers/drive-thumbnail-worker.js";

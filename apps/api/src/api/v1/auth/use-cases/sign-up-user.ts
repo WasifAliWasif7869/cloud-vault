@@ -4,6 +4,7 @@ import DirectoryModel from "../../../../db/models/documents.model.js";
 import UserModel from "../../../../db/models/user.model.js";
 import { AppError } from "../../../../lib/app-error.js";
 import { tryFn } from "../../../../lib/global-functions.js";
+import { queueEmail } from "../../../../queues/send-email.js";
 import { verifyEmailOTP } from "../../../../redis/auth-session.js";
 import type { SignUpValues } from "../auth.schemas.js";
 
@@ -48,6 +49,8 @@ export const signUpUser = async (values: SignUpValues) => {
     await session.endSession();
     throw AppError.internal("Something went wrong while creating your account");
   }
+
+  await queueEmail({ name: "welcome", to: user.email, props: { name: user.name } }, { jobId: `welcome:${user.id}` });
 
   return user.toObject();
 };

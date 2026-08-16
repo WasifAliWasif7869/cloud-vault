@@ -1,6 +1,7 @@
 import bcrypt from "bcrypt";
 import UserModel from "../../../../db/models/user.model.js";
 import { AppError } from "../../../../lib/app-error.js";
+import { queueEmail } from "../../../../queues/send-email.js";
 import { invalidateCachedUser } from "../../../../redis/user-cache.js";
 import type { ChangePasswordValues } from "../profile.schema.js";
 import { revokeAllSessions } from "./revoke-all-sessions.js";
@@ -29,4 +30,10 @@ export const changePassword = async (
   if (data.signOutOtherDevices) {
     await revokeAllSessions(currentUser._id, currentSessionId);
   }
+
+  await queueEmail({
+    name: "passwordChanged",
+    to: user.email,
+    props: { name: user.name, signedOutOtherDevices: data.signOutOtherDevices },
+  });
 };

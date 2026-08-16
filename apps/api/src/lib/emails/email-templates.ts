@@ -1,0 +1,40 @@
+import { type ComponentProps, createElement, type ReactElement } from "react";
+import { EmailChangedEmail } from "./email-changed.js";
+import { OTPVerificationEmail } from "./otp-verification.js";
+import { PasswordChangedEmail } from "./password-changed.js";
+import { APP_NAME } from "./theme.js";
+import { WelcomeEmail } from "./welcome.js";
+
+const emailTemplates = {
+  welcome: (props: ComponentProps<typeof WelcomeEmail>) => ({
+    subject: `Welcome to ${APP_NAME}`,
+    react: createElement(WelcomeEmail, props),
+  }),
+  otp: (props: ComponentProps<typeof OTPVerificationEmail>) => ({
+    subject: `${props.otp} is your verification code`,
+    react: createElement(OTPVerificationEmail, props),
+  }),
+  passwordChanged: (props: ComponentProps<typeof PasswordChangedEmail>) => ({
+    subject: "Your password was changed",
+    react: createElement(PasswordChangedEmail, props),
+  }),
+  emailChanged: (props: ComponentProps<typeof EmailChangedEmail>) => ({
+    subject: "Your email address was changed",
+    react: createElement(EmailChangedEmail, props),
+  }),
+};
+
+export type EmailName = keyof typeof emailTemplates;
+
+export type SendEmailPayload = {
+  [Name in EmailName]: {
+    name: Name;
+    to: string | string[];
+    props: Parameters<(typeof emailTemplates)[Name]>[0];
+  };
+}[EmailName];
+
+export const buildEmail = ({ name, props }: SendEmailPayload) => {
+  const template = emailTemplates[name] as (props: unknown) => { subject: string; react: ReactElement };
+  return template(props);
+};
