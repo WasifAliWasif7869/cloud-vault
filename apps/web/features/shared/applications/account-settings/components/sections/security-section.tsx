@@ -1,7 +1,14 @@
+"use client";
+
 import { TabsContent } from "@/components/ui/tabs";
+import { useHasPassword } from "../../hooks/use-has-password";
 import ChangePasswordForm from "../security/change-password-form";
 
 export default function SecuritySection() {
+  const hasPassword = useHasPassword();
+
+  if (!hasPassword) return null;
+
   return (
     <TabsContent value="security" className="flex flex-col gap-8">
       <div className="flex flex-col gap-1">
