@@ -38,6 +38,6 @@
     }
   },
   "files": {
-    "includes": ["**/*.ts", "**/*.js", "**/*.mts", "**/*.cts", "!node_modules/**", "!dist/**"]
+    "includes": ["**/*.ts", "**/*.tsx", "**/*.js", "**/*.mts", "**/*.cts", "!node_modules/**", "!dist/**"]
   }
 }

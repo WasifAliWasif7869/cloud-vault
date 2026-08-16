@@ -7,6 +7,7 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "tsx watch --env-file=.env src/index.ts",
+    "email": "tsx --env-file=.env node_modules/react-email/dist/cli/index.mjs dev --dir src/lib/emails --port 3001",
     "format": "biome format --write .",
     "lint": "biome lint .",
     "lint:fix": "biome lint --write .",
@@ -34,6 +35,8 @@
     "google-auth-library": "^10.6.2",
     "googleapis": "^171.4.0",
     "mongoose": "^9.6.1",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
     "react-email": "^6.9.2",
     "redis": "^5.12.1",
     "resend": "^6.19.0",
@@ -45,6 +48,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.4.16",
+    "@react-email/ui": "6.9.2",
     "@types/bcrypt": "^6.0.0",
     "@types/cookie-parser": "^1.4.10",
     "@types/cors": "^2.8.19",
@@ -53,6 +57,8 @@
     "@types/express-fileupload": "^1.5.1",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^25.6.0",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.4",
     "tsx": "^4.21.0",
     "typescript": "^6.0.3"
   }
