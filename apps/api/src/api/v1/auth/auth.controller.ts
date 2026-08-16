@@ -21,8 +21,8 @@ export const googleLoginCallbackHandler = async (req: Request, res: Response) =>
   }
 
   try {
-    const user = await resolveGoogleUser(code);
-    await establishUserSession(user._id.toString(), req, res);
+    const { user, isNewUser } = await resolveGoogleUser(code);
+    await establishUserSession(user._id.toString(), req, res, isNewUser ? undefined : user);
     return res.redirect(frontendCallbackUrl());
   } catch (err) {
     const message = oauthFailureMessage(err, "Could not sign in with Google. Please try again.");
@@ -32,7 +32,7 @@ export const googleLoginCallbackHandler = async (req: Request, res: Response) =>
 
 export const signInHandler = async (req: Request, res: Response) => {
   const user = await signInUser(req.body as SignInValues);
-  await establishUserSession(user._id.toString(), req, res);
+  await establishUserSession(user._id.toString(), req, res, user);
   return res.ok({ message: "Sign in Successfully" });
 };
 

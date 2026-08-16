@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import type { Request, Response } from "express";
+import type { CookieOptions, Request, Response } from "express";
 import { serializeSessionForClient } from "../api/v1/profile/profile.serializer.js";
 import {
   OTP_LENGTH,
@@ -8,6 +8,7 @@ import {
   SESSION_ID_COOKIE_KEY,
 } from "../config/constants.js";
 import UserModel from "../db/models/user.model.js";
+import { queueEmail } from "../queues/send-email.js";
 import {
   createRedisSession,
   getSessionDetails,
@@ -29,7 +30,18 @@ export const generateOTP = (length: number = OTP_LENGTH) => {
 export const hashSessionToken = (sessionToken: string) =>
   crypto.createHash("sha256").update(sessionToken).digest("hex");
 
-export const establishUserSession = async (userId: string, req: Request, res: Response) => {
+export const sessionCookieOptions: CookieOptions = {
+  httpOnly: true,
+  sameSite: "lax",
+  maxAge: SESSION_EXPIRY_TIME,
+};
+
+export const establishUserSession = async (
+  userId: string,
+  req: Request,
+  res: Response,
+  notifyNewLogin?: { name: string; email: string },
+) => {
   const sessionToken = crypto.randomBytes(32).toString("hex");
   const hashedSessionId = hashSessionToken(sessionToken);
 
@@ -42,13 +54,22 @@ export const establishUserSession = async (userId: string, req: Request, res: Re
     throw AppError.internal("Could not start your session. Please try again.");
   }
 
-  res.cookie(SESSION_ID_COOKIE_KEY, sessionToken, {
-    httpOnly: true,
-    sameSite: "lax",
-    maxAge: SESSION_EXPIRY_TIME,
-  });
+  res.cookie(SESSION_ID_COOKIE_KEY, sessionToken, sessionCookieOptions);
 
   emitSessionAdded(userId, serializeSessionForClient({ hashedSessionId, ...session }));
+
+  if (notifyNewLogin) {
+    await queueEmail({
+      name: "newDeviceLogin",
+      to: notifyNewLogin.email,
+      props: {
+        name: notifyNewLogin.name,
+        deviceDetails: session.deviceDetails,
+        geo: session.geo,
+        signedInAt: session.createdAt,
+      },
+    });
+  }
 
   return hashedSessionId;
 };
@@ -73,11 +94,12 @@ export const resolveSession = async (hashedSessionId: string, ua: string) => {
   }
 
   const now = Date.now();
-  if (now - session.lastActivityAt > SESSION_ACTIVITY_THROTTLE) {
+  const renewed = now - session.lastActivityAt > SESSION_ACTIVITY_THROTTLE;
+  if (renewed) {
     session.lastActivityAt = now;
     await updateSessionActivity(hashedSessionId, session);
     await updateSessionExpiry(hashedSessionId);
   }
 
-  return { session, user };
+  return { session, user, renewed };
 };

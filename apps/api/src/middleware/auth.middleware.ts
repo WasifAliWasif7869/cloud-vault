@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import { SESSION_ID_COOKIE_KEY } from "../config/constants.js";
-import { hashSessionToken, resolveSession } from "../lib/session.js";
+import { hashSessionToken, resolveSession, sessionCookieOptions } from "../lib/session.js";
 
 export const authMiddleware = async (req: Request, res: Response, next: NextFunction) => {
   const sessionToken = req.cookies[SESSION_ID_COOKIE_KEY] as string | undefined;
@@ -13,6 +13,10 @@ export const authMiddleware = async (req: Request, res: Response, next: NextFunc
     res.clearCookie(SESSION_ID_COOKIE_KEY);
     return res.unauthorized("Unauthorized");
   }
+  if (result.renewed) {
+    res.cookie(SESSION_ID_COOKIE_KEY, sessionToken, sessionCookieOptions);
+  }
+
   req.user = result.user;
   req.sessionId = hashedSessionId;
   req.loggedDeviceDetails = result.session.deviceDetails;

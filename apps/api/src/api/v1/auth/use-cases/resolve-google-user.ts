@@ -6,6 +6,7 @@ import UserModel from "../../../../db/models/user.model.js";
 import { AppError } from "../../../../lib/app-error.js";
 import { tryFn } from "../../../../lib/global-functions.js";
 import { getGoogleAuthTokens, verifyAndGetDetails } from "../../../../lib/google-auth.js";
+import { queueEmail } from "../../../../queues/send-email.js";
 
 export const resolveGoogleUser = async (code?: string) => {
   if (!code) {
@@ -24,7 +25,7 @@ export const resolveGoogleUser = async (code?: string) => {
 
   const existingUser = await UserModel.findOne({ email: userInfo.email });
   if (existingUser) {
-    return existingUser.toObject();
+    return { user: existingUser.toObject(), isNewUser: false };
   }
 
   const session = await mongoose.startSession();
@@ -60,5 +61,7 @@ export const resolveGoogleUser = async (code?: string) => {
     throw AppError.internal("Something went wrong while creating your account");
   }
 
-  return user.toObject();
+  await queueEmail({ name: "welcome", to: user.email, props: { name: user.name } }, { jobId: `welcome:${user.id}` });
+
+  return { user: user.toObject(), isNewUser: true };
 };

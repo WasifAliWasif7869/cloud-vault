@@ -1,5 +1,6 @@
 import { type ComponentProps, createElement, type ReactElement } from "react";
 import { EmailChangedEmail } from "./templates/email-changed.js";
+import { NewDeviceLoginEmail } from "./templates/new-device-login.js";
 import { OTPVerificationEmail } from "./templates/otp-verification.js";
 import { PasswordChangedEmail } from "./templates/password-changed.js";
 import { WelcomeEmail } from "./templates/welcome.js";
@@ -21,6 +22,10 @@ const emailTemplates = {
   emailChanged: (props: ComponentProps<typeof EmailChangedEmail>) => ({
     subject: "Your email address was changed",
     react: createElement(EmailChangedEmail, props),
+  }),
+  newDeviceLogin: (props: ComponentProps<typeof NewDeviceLoginEmail>) => ({
+    subject: "A new device signed in to your account",
+    react: createElement(NewDeviceLoginEmail, props),
   }),
 };
 
