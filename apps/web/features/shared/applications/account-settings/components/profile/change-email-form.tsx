@@ -11,6 +11,7 @@ import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
 import { Mail, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { useHasPassword } from "../../hooks/use-has-password";
 import {
   changeEmailSchema,
   type ChangeEmailFormValues,
@@ -19,6 +20,7 @@ import EmailVerificationModal from "./email-verification-modal";
 
 export default function ChangeEmailForm() {
   const { data, isPending } = useGetProfile();
+  const hasPassword = useHasPassword();
   const {
     mutate: sendVerificationEmail,
     isPending: isSendingCode,
@@ -46,7 +48,7 @@ export default function ChangeEmailForm() {
     <FormProvider
       form={form}
       onSubmit={form.handleSubmit(onSubmit)}
-      disabled={isPending || isSendingCode}
+      disabled={isPending || isSendingCode || !hasPassword}
       isPending={isSendingCode}
       className="flex max-w-xl flex-col gap-5"
     >
@@ -68,7 +70,11 @@ export default function ChangeEmailForm() {
         placeholder="you@example.com"
         size="lg"
         autoComplete="email"
-        description={`We'll send a ${EMAIL_OTP_LENGTH}-digit code to the new address. Your email only changes once you enter it.`}
+        description={
+          hasPassword
+            ? `We'll send a ${EMAIL_OTP_LENGTH}-digit code to the new address. Your email only changes once you enter it.`
+            : "Your email comes from the account you signed in with, so it can't be changed here."
+        }
         required
       />
 
