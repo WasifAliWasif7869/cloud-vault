@@ -10,7 +10,7 @@ const EXPIRY_MINUTES = Math.round(OTP_EXPIRY_TIME / 60000);
 
 export const OTPVerificationEmail = ({ otp }: OTPVerificationEmailProps) => {
   return (
-    <EmailLayout preview={`${otp} is your verification code`} heading="Verify your email">
+    <EmailLayout preview={`${otp} is your verification code`} previewAsTitle={false} heading="Verify your email">
       <Text className="m-0 text-[15px] leading-[24px] text-foreground">
         Use the code below to confirm your email address and continue.
       </Text>

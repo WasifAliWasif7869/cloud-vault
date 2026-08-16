@@ -5,17 +5,18 @@ import { APP_NAME, emailTheme } from "../theme.js";
 
 type EmailLayoutProps = {
   preview: string;
+  previewAsTitle?: boolean;
   heading: string;
   children: ReactNode;
 };
 
-export const EmailLayout = ({ preview, heading, children }: EmailLayoutProps) => {
+export const EmailLayout = ({ preview, previewAsTitle = true, heading, children }: EmailLayoutProps) => {
   return (
     <Html lang="en" dir="ltr">
       <Tailwind theme={emailTheme}>
         <Head />
         <Body className="m-0 bg-background p-0 font-sans">
-          <Preview>{preview}</Preview>
+          <Preview useTitleTag={previewAsTitle}>{preview}</Preview>
           <Container className="mx-auto w-full max-w-[600px] px-[16px] py-[40px]">
             <Section className="pb-7 text-center">
               <Link href={config.frontendBaseUrl}>
