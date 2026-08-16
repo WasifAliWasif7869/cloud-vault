@@ -10,7 +10,7 @@ const emailTemplates = {
     subject: `Welcome to ${APP_NAME}`,
     react: createElement(WelcomeEmail, props),
   }),
-  otp: (props: ComponentProps<typeof OTPVerificationEmail>) => ({
+  otpVerification: (props: ComponentProps<typeof OTPVerificationEmail>) => ({
     subject: `${props.otp} is your verification code`,
     react: createElement(OTPVerificationEmail, props),
   }),

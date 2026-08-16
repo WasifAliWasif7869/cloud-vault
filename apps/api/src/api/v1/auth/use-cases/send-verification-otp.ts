@@ -13,5 +13,8 @@ export const sendVerificationOTP = async (values: VerifyEmailValues) => {
   const otp = generateOTP();
   await createOTPInRedis(values.email, otp);
 
-  await queueEmail({ name: "otp", to: values.email, props: { otp } }, { jobId: `otp:${values.email}:${otp}` });
+  await queueEmail(
+    { name: "otpVerification", to: values.email, props: { otp } },
+    { jobId: `otpVerification:${values.email}:${otp}` },
+  );
 };
