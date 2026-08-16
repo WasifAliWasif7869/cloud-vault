@@ -3,6 +3,7 @@ import { config } from "../../../config/index.js";
 import { ActionButton } from "../components/action-button.js";
 import { Callout } from "../components/callout.js";
 import { EmailLayout } from "../components/email-layout.js";
+import { maskEmail } from "../email.utils.js";
 
 type EmailChangedEmailProps = {
   name: string;
@@ -26,14 +27,14 @@ export const EmailChangedEmail = ({ name, previousEmail, newEmail }: EmailChange
           Previous address
         </Text>
         <Text className="m-0 mt-[6px] font-mono text-[14px] leading-[20px] text-muted-foreground line-through">
-          {previousEmail}
+          {maskEmail(previousEmail)}
         </Text>
         <Hr className="my-[16px] w-full border-0 border-t border-solid border-t-border" />
         <Text className="m-0 text-[11px] font-semibold uppercase leading-[16px] tracking-[1.2px] text-muted-foreground">
           New address
         </Text>
         <Text className="m-0 mt-[6px] font-mono text-[14px] font-semibold leading-[20px] text-foreground-strong">
-          {newEmail}
+          {maskEmail(newEmail)}
         </Text>
       </Section>
 

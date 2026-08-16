@@ -27,6 +27,15 @@ export const formatSignedInAt = (signedInAt: number, timezone: string | null) =>
   }
 };
 
+export const maskEmail = (email: string) => {
+  const atIndex = email.lastIndexOf("@");
+  if (atIndex < 1) return email;
+  const local = email.slice(0, atIndex);
+  const domain = email.slice(atIndex + 1);
+  const visible = local.length > 3 ? 2 : 1;
+  return `${local.slice(0, visible)}${"•".repeat(Math.max(local.length - visible, 3))}@${domain}`;
+};
+
 export const formatStorage = (bytes: number) => `${(bytes / GIGABYTE).toLocaleString("en-US")} GB`;
 
 export const formatPrice = (amountInCents: number) => `$${(amountInCents / 100).toFixed(2)}`;
