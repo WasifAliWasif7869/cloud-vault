@@ -3,9 +3,11 @@ import type { Subscription } from "@/hooks/use-get-profile";
 import type { PaidPlanKey } from "@/lib/plans";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type Stripe from "stripe";
+import type { PreviewPlan } from "./use-preview-subscription";
 
 export interface SubscribeApiResponse extends BaseApiResponse {
   subscription: Subscription;
+  plan: PreviewPlan;
   clientSecret: string | null;
   requiresPayment: boolean;
   amountDue: number;

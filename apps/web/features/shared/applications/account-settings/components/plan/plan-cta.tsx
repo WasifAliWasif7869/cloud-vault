@@ -48,7 +48,7 @@ export default function PlanCta({ plan }: { plan: Plan }) {
           setCheckout(response);
           return;
         }
-        toast.success(`You're on ${response.subscription.name}.`);
+        toast.success(`You're on ${response.plan.name}.`);
       },
     });
   }

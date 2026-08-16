@@ -32,7 +32,7 @@ export default function SubscribeModal({
   setOpen,
 }: SubscribeModalProps) {
   const [isPaid, setIsPaid] = useState(false);
-  const planName = checkout.subscription.name;
+  const planName = checkout.plan.name;
 
   const options = useMemo(
     () => ({

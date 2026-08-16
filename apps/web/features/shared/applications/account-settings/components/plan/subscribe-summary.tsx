@@ -6,23 +6,21 @@ export default function SubscribeSummary({
 }: {
   checkout: SubscribeApiResponse;
 }) {
-  const { subscription, amountDue } = checkout;
+  const { plan, amountDue } = checkout;
 
   return (
     <dl className="flex flex-col gap-2 rounded-lg border border-border bg-muted/40 p-4 text-sm">
       <div className="flex items-center justify-between gap-4">
         <dt className="text-muted-foreground">Plan</dt>
-        <dd className="font-medium text-foreground-strong">
-          {subscription.name}
-        </dd>
+        <dd className="font-medium text-foreground-strong">{plan.name}</dd>
       </div>
       <div className="flex items-center justify-between gap-4">
         <dt className="text-muted-foreground">Storage</dt>
-        <dd>{formatBytes(subscription.totalStorageBytes, 0)}</dd>
+        <dd>{formatBytes(plan.totalStorageBytes, 0)}</dd>
       </div>
       <div className="flex items-center justify-between gap-4">
         <dt className="text-muted-foreground">Billed</dt>
-        <dd>Every {subscription.billingPeriod}</dd>
+        <dd>Every {plan.billingPeriod}</dd>
       </div>
       <div className="flex items-center justify-between gap-4 border-t border-border pt-2">
         <dt className="text-muted-foreground">Due today</dt>
