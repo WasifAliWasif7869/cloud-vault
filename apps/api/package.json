@@ -7,7 +7,7 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "tsx watch --env-file=.env src/index.ts",
-    "email": "tsx --env-file=.env node_modules/react-email/dist/cli/index.mjs dev --dir src/lib/emails --port 3001",
+    "email": "tsx --env-file=.env node_modules/react-email/dist/cli/index.mjs dev --dir src/lib/emails/templates/ --port 3001",
     "format": "biome format --write .",
     "lint": "biome lint .",
     "lint:fix": "biome lint --write .",
