@@ -13,11 +13,12 @@ import { DocumentItem } from "@/features/shared/types/documents";
 import { formatBytes } from "@/lib/format";
 import { useHotkeys } from "@tanstack/react-hotkeys";
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useGetColumnCount } from "../hooks/use-add-navigation-events";
 import { useDocumentFilters } from "../hooks/use-documents-filters";
 import { useDocumentsSection } from "../hooks/use-documents-section";
 import RestoreDocumentItem from "./restore-document-item";
+import { useDocumentSelection } from "@/stores/use-document-selection";
 import { useWindowsStore } from "@/stores/use-windows-store";
 import PNG from "@/components/icons/files-cons/png";
 import ImageViewer from "@/features/shared/applications/image-viewer";
@@ -30,7 +31,8 @@ const DeleteDocumentModal = dynamic(
 );
 
 export default function FilesList({ files }: { files: DocumentItem[] }) {
-  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const activeIndex = useDocumentSelection((state) => state.activeIndex);
+  const setActiveIndex = useDocumentSelection((state) => state.setActiveIndex);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const openWindow = useWindowsStore((state) => state.openWindow);
@@ -38,31 +40,25 @@ export default function FilesList({ files }: { files: DocumentItem[] }) {
   const { setParentId } = useDocumentFilters();
   const { ref, getCount } = useGetColumnCount();
 
+  useEffect(() => {
+    return () => setActiveIndex(null);
+  }, [setActiveIndex]);
+
   const handleLeft = () => {
-    setActiveIndex((pre) => {
-      const newIndex = (pre ?? 0) - 1;
-      return newIndex <= 0 ? 0 : newIndex;
-    });
+    const newIndex = (activeIndex ?? 0) - 1;
+    setActiveIndex(newIndex <= 0 ? 0 : newIndex);
   };
   const handleRight = () => {
-    setActiveIndex((pre) => {
-      const newIndex = pre === null ? 0 : pre + 1;
-      return newIndex >= files.length ? files.length - 1 : newIndex;
-    });
+    const newIndex = activeIndex === null ? 0 : activeIndex + 1;
+    setActiveIndex(newIndex >= files.length ? files.length - 1 : newIndex);
   };
   const handleUp = () => {
-    const currentColumns = getCount();
-    setActiveIndex((pre) => {
-      const newIndex = (pre ?? 0) - currentColumns;
-      return newIndex <= 0 ? 0 : newIndex;
-    });
+    const newIndex = (activeIndex ?? 0) - getCount();
+    setActiveIndex(newIndex <= 0 ? 0 : newIndex);
   };
   const handleDown = () => {
-    const currentColumns = getCount();
-    setActiveIndex((pre) => {
-      const newIndex = (pre ?? 0) + currentColumns;
-      return newIndex >= files.length ? files.length - 1 : newIndex;
-    });
+    const newIndex = (activeIndex ?? 0) + getCount();
+    setActiveIndex(newIndex >= files.length ? files.length - 1 : newIndex);
   };
 
   const handleDelete = () => {
@@ -128,6 +124,7 @@ export default function FilesList({ files }: { files: DocumentItem[] }) {
       {
         hotkey: "Backspace",
         callback: handleDelete,
+        options: { conflictBehavior: "allow" },
       },
     ],
     // Disable navigation/open shortcuts while renaming so keystrokes go to the

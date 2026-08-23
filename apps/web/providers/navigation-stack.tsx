@@ -1,4 +1,5 @@
 "use client";
+import { useDocumentSelection } from "@/stores/use-document-selection";
 import { useNavigationStack } from "@/stores/use-navigation-stack";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { Route } from "next";
@@ -12,16 +13,21 @@ export default function NavigationStack() {
   const { pushPath, setCurrentIndex, stack, currentIndex } = useNavigationStack(
     (state) => state,
   );
+  const activeIndex = useDocumentSelection((state) => state.activeIndex);
   const url = (
     searchParams ? `${pathname}?${searchParams}` : pathname
   ) as Route;
 
-  useHotkey("Backspace", () => {
-    const previousPath = stack[currentIndex - 1];
-    if (!previousPath) return;
-    setCurrentIndex(currentIndex - 1);
-    router.push(previousPath);
-  });
+  useHotkey(
+    "Backspace",
+    () => {
+      const previousPath = stack[currentIndex - 1];
+      if (!previousPath) return;
+      setCurrentIndex(currentIndex - 1);
+      router.push(previousPath);
+    },
+    { enabled: activeIndex === null, conflictBehavior: "allow" },
+  );
 
   useEffect(() => {
     pushPath(url);

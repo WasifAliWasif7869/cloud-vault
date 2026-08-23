@@ -1,4 +1,3 @@
-import { useHotkey } from "@tanstack/react-hotkeys";
 import { useLayoutEffect, useRef } from "react";
 export const useGetColumnCount = () => {
   const ref = useRef<HTMLElement>(null);
@@ -31,8 +30,6 @@ export const useGetColumnCount = () => {
       observer.disconnect();
     };
   }, []);
-
-  useHotkey("ArrowUp", () => {});
 
   return { ref, getCount: () => currentColumnCount.current };
 };
