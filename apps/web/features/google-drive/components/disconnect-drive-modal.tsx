@@ -17,24 +17,31 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { useDisconnectGoogleDrive } from "../hook/use-disconnect-google-drive";
+import { useDisconnectConnector } from "../hooks/use-disconnect-connector";
+import { useGetConnectors } from "../hooks/use-get-connectors";
 import {
   DisconnectDriveFormValues,
   disconnectDriveSchema,
 } from "../schemas/disconnect-drive.schema";
 
 export default function DisconnectDriveModal({
+  connectorId,
   open,
   setOpen,
 }: {
+  connectorId: string;
   open: boolean;
   setOpen: (value: boolean) => void;
 }) {
+  const { data } = useGetConnectors();
+  const connector = data?.connectors.find(
+    (item) => item.connectorId === connectorId,
+  );
   const form = useForm<DisconnectDriveFormValues>({
     resolver: standardSchemaResolver(disconnectDriveSchema),
     defaultValues: { confirmation: "" },
   });
-  const { mutateAsync, isPending } = useDisconnectGoogleDrive();
+  const { mutateAsync, isPending } = useDisconnectConnector();
   const confirmation = useWatch({
     control: form.control,
     name: "confirmation",
@@ -46,7 +53,7 @@ export default function DisconnectDriveModal({
   }
 
   async function onSubmit() {
-    await mutateAsync();
+    await mutateAsync(connectorId);
     handleOpenChange(false);
   }
 
@@ -57,11 +64,15 @@ export default function DisconnectDriveModal({
           <IconChip tone="destructive">
             <TriangleAlertIcon />
           </IconChip>
-          <DialogTitle>Disconnect Google Drive</DialogTitle>
+          <DialogTitle>
+            Disconnect {connector?.name ?? "Google Drive"}
+          </DialogTitle>
         </DialogHeader>
         <p className="text-sm text-muted-foreground">
-          Disconnecting your Google Drive will permanently remove all of your
-          Drive files and folders from CloudVault. This action cannot be undone.
+          Disconnecting {connector?.accountEmail ?? "this account"} will
+          permanently remove its Drive files and folders from CloudVault. Your
+          other connected accounts and uploaded files are untouched. This action
+          cannot be undone.
         </p>
         <FormProvider
           form={form}

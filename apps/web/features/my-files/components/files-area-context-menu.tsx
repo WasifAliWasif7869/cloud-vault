@@ -6,6 +6,7 @@ import {
   ContextMenuItem,
   ContextMenuTrigger,
 } from "@/components/ui/context-menu";
+import { useDocumentTarget } from "@/features/shared/hooks/use-document-target";
 import dynamic from "next/dynamic";
 import { PropsWithChildren, useState } from "react";
 
@@ -16,6 +17,7 @@ const CreateFolderModal = dynamic(
 
 export default function FilesAreaContextMenu({ children }: PropsWithChildren) {
   const [open, setOpen] = useState(false);
+  const { isReady } = useDocumentTarget();
 
   return (
     <>
@@ -24,7 +26,7 @@ export default function FilesAreaContextMenu({ children }: PropsWithChildren) {
           {children}
         </ContextMenuTrigger>
         <ContextMenuContent>
-          <ContextMenuItem onClick={() => setOpen(true)}>
+          <ContextMenuItem disabled={!isReady} onClick={() => setOpen(true)}>
             New Folder
           </ContextMenuItem>
         </ContextMenuContent>

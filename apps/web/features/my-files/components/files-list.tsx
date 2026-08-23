@@ -73,7 +73,7 @@ export default function FilesList({ files }: { files: DocumentItem[] }) {
   const handleOpen = (document: DocumentItem) => {
     if (document.type === "folder") {
       if (isTrashed) return;
-      return setParentId(document.documentId);
+      return setParentId(document.documentId, document.connectorId);
     } else if (document.mimeType.startsWith("image/")) {
       openWindow({
         id: "image-viewer",

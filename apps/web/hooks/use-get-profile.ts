@@ -32,7 +32,7 @@ export interface User {
   provider: string | null;
   providerUserId: string | null;
   profileImage: string | null;
-  parentDirectoryId: string;
+  rootFolderId: string;
   subscription: Subscription;
   createdAt: string;
   updatedAt: string;

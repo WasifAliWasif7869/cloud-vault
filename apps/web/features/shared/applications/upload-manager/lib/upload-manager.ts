@@ -32,6 +32,7 @@ const sessionJobs = new Map<
     handler: FileSystemFileHandle;
     parentId?: string;
     source?: string;
+    connectorId?: string;
     documentId?: string;
   }
 >();
@@ -84,11 +85,19 @@ const continueExistingJob = (
     handler,
     parentId: job.parentId,
     source: job.source,
+    connectorId: job.connectorId,
     documentId: job.documentId,
   });
   updateUploadJobInDB(job.id, { status: "uploading" });
 
-  startProcessing(job.id, handler, job.parentId, job.source, job.hash);
+  startProcessing(
+    job.id,
+    handler,
+    job.parentId,
+    job.source,
+    job.connectorId,
+    job.hash,
+  );
 };
 
 const ensureReadPermission = async (handler: FileSystemFileHandle) => {
@@ -96,12 +105,16 @@ const ensureReadPermission = async (handler: FileSystemFileHandle) => {
   return (await handler.requestPermission()) === "granted";
 };
 
-export const initUpload = async (parentId: string, source: string) => {
+export const initUpload = async (
+  parentId: string,
+  source: string,
+  connectorId?: string,
+) => {
   const handlers = await window.showOpenFilePicker({ multiple: true });
 
   handlers.forEach((handler) => {
     const id = crypto.randomUUID();
-    sessionJobs.set(id, { handler, parentId, source });
+    sessionJobs.set(id, { handler, parentId, source, connectorId });
     useUploadStore.getState().addFile({
       id,
       handler,
@@ -111,7 +124,7 @@ export const initUpload = async (parentId: string, source: string) => {
       source,
     });
 
-    startProcessing(id, handler, parentId, source);
+    startProcessing(id, handler, parentId, source, connectorId);
   });
 };
 
@@ -140,6 +153,7 @@ const startProcessing = (
   handler: FileSystemFileHandle,
   parentId?: string,
   source?: string,
+  connectorId?: string,
   existingHash?: string,
 ) => {
   const controller = new AbortController();
@@ -153,6 +167,7 @@ const startProcessing = (
         existingHash,
         parentId,
         source,
+        connectorId,
         controller.signal,
       ),
     );
@@ -160,7 +175,7 @@ const startProcessing = (
   }
 
   hashLimit(() =>
-    processHash(id, handler, parentId, source, controller.signal),
+    processHash(id, handler, parentId, source, connectorId, controller.signal),
   );
 };
 
@@ -169,6 +184,7 @@ const processHash = (
   handler: FileSystemFileHandle,
   parentId: string | undefined,
   source: string | undefined,
+  connectorId: string | undefined,
   signal: AbortSignal,
 ): Promise<void> => {
   return new Promise((resolve) => {
@@ -231,6 +247,7 @@ const processHash = (
           hash,
           parentId,
           source,
+          connectorId,
           status: "uploading",
           progress: 0,
           name: file?.name ?? "",
@@ -239,7 +256,15 @@ const processHash = (
         });
 
         uploadLimit(() =>
-          processUpload(id, handler, hash, parentId, source, signal),
+          processUpload(
+            id,
+            handler,
+            hash,
+            parentId,
+            source,
+            connectorId,
+            signal,
+          ),
         );
         resolve();
       } else {
@@ -262,6 +287,7 @@ const processUpload = async (
   hash: string,
   parentId: string | undefined,
   source: string | undefined,
+  connectorId: string | undefined,
   signal: AbortSignal,
 ) => {
   if (signal.aborted) return;
@@ -276,6 +302,7 @@ const processUpload = async (
       file,
       parentId,
       source,
+      connectorId,
       signal,
     });
 
@@ -498,10 +525,11 @@ export const resumeUpload = async (id: string) => {
   const handler = job?.handler ?? sessionJobs.get(id)?.handler;
   const parentId = job?.parentId ?? sessionJobs.get(id)?.parentId;
   const source = job?.source ?? sessionJobs.get(id)?.source;
+  const connectorId = job?.connectorId ?? sessionJobs.get(id)?.connectorId;
   const documentId = job?.documentId ?? sessionJobs.get(id)?.documentId;
   if (!handler || !(await ensureReadPermission(handler))) return;
 
-  sessionJobs.set(id, { handler, parentId, source, documentId });
+  sessionJobs.set(id, { handler, parentId, source, connectorId, documentId });
   useUploadStore.getState().updateFile({
     id,
     status: job?.hash ? "uploading" : "hashing",
@@ -510,7 +538,7 @@ export const resumeUpload = async (id: string) => {
     tag: job?.hash ? "waiting" : undefined,
   });
 
-  startProcessing(id, handler, parentId, source, job?.hash);
+  startProcessing(id, handler, parentId, source, connectorId, job?.hash);
 };
 
 export const cancelUpload = async (id: string) => {

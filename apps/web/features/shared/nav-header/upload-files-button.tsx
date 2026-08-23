@@ -4,12 +4,11 @@ import { Button } from "@/components/ui/button";
 import { useWindowsStore } from "@/stores/use-windows-store";
 import dynamic from "next/dynamic";
 import { initUpload } from "../applications/upload-manager/lib/upload-manager";
-import { useParams, usePathname } from "next/navigation";
+import { useParams } from "next/navigation";
 import { useEffect } from "react";
 import { apiEvents } from "../applications/upload-manager/lib/apis";
 import { useQueryClient } from "@tanstack/react-query";
-import { ROUTES } from "@/lib/routes";
-import { useDocumentFilters } from "@/features/my-files/hooks/use-documents-filters";
+import { useDocumentTarget } from "../hooks/use-document-target";
 const UploadManager = dynamic(() => import("../applications/upload-manager"), {
   ssr: false,
 });
@@ -17,15 +16,8 @@ const UploadManager = dynamic(() => import("../applications/upload-manager"), {
 export default function UploadFilesButton() {
   // const startUpload = useFileStore((s) => s.startUpload);
   const parentId = useParams().parentId as string;
-  const pathname = usePathname();
-  const { filters } = useDocumentFilters();
   const queryClient = useQueryClient();
-
-  const source = pathname.startsWith(ROUTES.GOOGLE_DRIVE)
-    ? "drive"
-    : filters.source === "all"
-      ? "uploaded"
-      : filters.source;
+  const { source, connectorId, isReady } = useDocumentTarget();
 
   const openWindow = useWindowsStore((state) => state.openWindow);
 
@@ -46,8 +38,10 @@ export default function UploadFilesButton() {
     <Button
       size="sm"
       variant="ghost"
+      disabled={!isReady}
+      title={isReady ? undefined : "Pick a Drive account first"}
       onClick={async () => {
-        await initUpload(parentId, source);
+        await initUpload(parentId, source, connectorId ?? undefined);
         openWindow({
           id: "upload-manager",
           meta: {

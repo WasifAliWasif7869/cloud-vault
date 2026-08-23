@@ -1,13 +1,31 @@
 import { Badge } from "@/components/ui/badge";
-import { useGetGoogleDriveStatus } from "@/hooks/use-get-google-drive-status";
+import { useGetConnectors } from "@/features/google-drive/hooks/use-get-connectors";
+import {
+  CONNECTOR_STATUS,
+  getConnectorsStatus,
+} from "@/features/google-drive/lib/connectors";
 
 export default function GoogleDriveBadge() {
-  const { data } = useGetGoogleDriveStatus();
-  const isConnected = data?.data.driveStatus;
+  const { data } = useGetConnectors();
+  const connectors = data?.connectors ?? [];
+
+  if (connectors.length === 0) {
+    return (
+      <Badge variant="neutral" className="ml-1">
+        <span className="size-1.5 rounded-full bg-current" />
+        Drive disconnected
+      </Badge>
+    );
+  }
+
+  const status = getConnectorsStatus(connectors);
+
   return (
-    <Badge variant={isConnected ? "success" : "neutral"} className="ml-1">
+    <Badge variant={CONNECTOR_STATUS[status].badge} className="ml-1">
       <span className="size-1.5 rounded-full bg-current" />
-      {isConnected ? "Drive connected" : "Drive disconnected"}
+      {connectors.length === 1
+        ? connectors[0].name
+        : `${connectors.length} drives`}
     </Badge>
   );
 }

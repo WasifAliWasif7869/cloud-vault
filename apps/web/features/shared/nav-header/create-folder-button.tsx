@@ -2,6 +2,7 @@
 
 import NewFolderIcon from "@/components/icons/new-folder-icon";
 import { Button } from "@/components/ui/button";
+import { useDocumentTarget } from "@/features/shared/hooks/use-document-target";
 import { useHotkeySequence } from "@tanstack/react-hotkeys";
 import dynamic from "next/dynamic";
 import { useState } from "react";
@@ -13,13 +14,22 @@ const CreateFolderModal = dynamic(
 
 export default function CreateFolderButton() {
   const [open, setOpen] = useState(false);
+  const { isReady } = useDocumentTarget();
 
   // Press Cmd/Ctrl+N then K to open the new-folder modal.
-  useHotkeySequence(["Mod+K", "F"], () => setOpen(true));
+  useHotkeySequence(["Mod+K", "F"], () => {
+    if (isReady) setOpen(true);
+  });
 
   return (
     <>
-      <Button size="sm" variant="ghost" onClick={() => setOpen(true)}>
+      <Button
+        size="sm"
+        variant="ghost"
+        disabled={!isReady}
+        title={isReady ? undefined : "Pick a Drive account first"}
+        onClick={() => setOpen(true)}
+      >
         <NewFolderIcon />
         <span>New Folder</span>
       </Button>

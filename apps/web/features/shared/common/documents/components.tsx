@@ -115,7 +115,7 @@ export const DocumentIcon = ({ document }: { document: DocumentItem }) => {
       alt={document.name}
       width={60}
       height={60}
-      unoptimized={document.integrationId === "GoogleDrive"}
+      unoptimized={document.source === "GoogleDrive"}
       className="size-15 object-cover rounded-md"
     />
   );

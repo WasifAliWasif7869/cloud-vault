@@ -7,11 +7,16 @@ import { useDocumentsSection } from "./use-documents-section";
 export const useGetDocuments = () => {
   const { isDrive, isTrashed } = useDocumentsSection();
   const { filters } = useDocumentFilters();
+  const source = isDrive ? "drive" : filters.source;
   const params = {
-    source: isDrive ? "drive" : filters.source,
+    source,
     search: filters.search,
     parentId: filters.parentId ? filters.parentId : undefined,
     trashed: isTrashed ? true : undefined,
+    connectorId:
+      source === "drive" && !filters.parentId && filters.connectorId
+        ? filters.connectorId
+        : undefined,
   };
 
   return useQuery({

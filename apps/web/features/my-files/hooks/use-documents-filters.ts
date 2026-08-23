@@ -11,13 +11,18 @@ export const useDocumentFilters = () => {
   const [queryFilters, setFilers] = useQueryStates({
     source: parseAsString.withDefault("all"),
     search: parseAsString.withDefault(""),
+    connectorId: parseAsString,
   });
 
   const filters = { ...queryFilters, parentId };
 
-  const setParentId = (id: string | null) => {
-    if (id) return router.push(`${basePath}/${id}` as Route);
-    else router.push(basePath);
+  const setParentId = (id: string | null, connectorId?: string | null) => {
+    if (id) {
+      const query = connectorId
+        ? `?connectorId=${encodeURIComponent(connectorId)}`
+        : "";
+      return router.push(`${basePath}/${id}${query}` as Route);
+    } else router.push(basePath);
   };
   return { filters, setFilers, setParentId };
 };

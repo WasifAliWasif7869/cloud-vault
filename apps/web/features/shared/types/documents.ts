@@ -1,5 +1,7 @@
 export type DocumentType = "file" | "folder";
 
+export type DocumentSource = "GoogleDrive" | "uploaded";
+
 export interface DocumentItem {
   _id: string;
   userId: string;
@@ -8,8 +10,10 @@ export interface DocumentItem {
   createdAt: string;
   updatedAt: string;
   fileExtension: string | null;
+  fileId: string;
   fileUri: string | null;
-  integrationId: "GoogleDrive" | "uploaded";
+  source: DocumentSource;
+  connectorId: string | null;
   mimeType: string;
   name: string;
   originViewLink: string;

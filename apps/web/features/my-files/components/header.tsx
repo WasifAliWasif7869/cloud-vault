@@ -1,10 +1,11 @@
 import { QueryTabs } from "@/components/shared/query-tabs";
 import { buttonVariants } from "@/components/ui/button";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
+import ConnectorTabs from "@/features/google-drive/components/header/connector-tabs";
 
 export default function Header() {
   return (
-    <div className="section-header">
+    <div className="section-header gap-2">
       <QueryTabs defaultValue="all" queryKey="source">
         <TabsList className="flex gap-1">
           <TabsTrigger
@@ -36,6 +37,7 @@ export default function Header() {
           </TabsTrigger>
         </TabsList>
       </QueryTabs>
+      <ConnectorTabs />
     </div>
   );
 }

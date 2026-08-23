@@ -33,6 +33,7 @@ export interface UploadJobRecord {
   hash: string;
   parentId?: string;
   source?: string;
+  connectorId?: string;
   documentId?: string;
   driveFileId?: string;
   status: StatusEnum;
@@ -65,6 +66,7 @@ export interface UploadFileApiParams {
   file: File;
   parentId?: string;
   source?: string;
+  connectorId?: string;
   signal: AbortSignal;
 }
 

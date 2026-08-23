@@ -2,6 +2,7 @@ import { get } from "@/lib/axios";
 import { openOAuthPopup } from "@/lib/oauth-popup";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
+import { CONNECTORS_QUERY_KEY } from "../lib/connectors";
 
 export const useGoogleDriveLogin = () => {
   const queryClient = useQueryClient();
@@ -19,7 +20,7 @@ export const useGoogleDriveLogin = () => {
       });
     },
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["drive-status"] });
+      await queryClient.invalidateQueries({ queryKey: CONNECTORS_QUERY_KEY });
       router.refresh();
     },
   });
