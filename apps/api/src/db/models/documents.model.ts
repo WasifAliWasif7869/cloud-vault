@@ -10,8 +10,9 @@ const documentsConfig = {
   trashedAt: { type: Date, required: false, default: null },
   documentId: { type: String, required: false, default: undefined },
   fileExtension: { type: String, require: false, default: null },
-  fileUri: {
-    type: String,
+  fileId: {
+    type: mongoose.Types.ObjectId,
+    ref: "Files",
     required: false,
     default: null,
   },
@@ -22,12 +23,17 @@ const documentsConfig = {
     default: null,
   },
   originViewLink: { type: String, required: false, default: null },
-  hash: { type: String, required: false, default: null },
-  connectorId: {
+  source: {
     type: String,
     enum: ["uploaded", "GoogleDrive"],
     required: false,
     default: "uploaded",
+  },
+  connectorId: {
+    type: mongoose.Types.ObjectId,
+    ref: "Connector",
+    required: false,
+    default: null,
   },
   type: {
     type: String,
@@ -42,6 +48,9 @@ export type DocumentsModelType = InferRawDocType<typeof documentsConfig>;
 
 const DocumentSchema = new mongoose.Schema(documentsConfig, { timestamps: true });
 DocumentSchema.index({ userId: 1, documentId: 1 }, { unique: true });
+DocumentSchema.index({ userId: 1, connectorId: 1 });
+DocumentSchema.index({ fileId: 1 });
+DocumentSchema.index({ userId: 1, fileId: 1 });
 
 const DocumentsModel =
   (mongoose.models.Documents as mongoose.Model<DocumentsModelType>) ||

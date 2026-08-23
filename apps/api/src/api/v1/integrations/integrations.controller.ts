@@ -1,20 +1,16 @@
 import type { Request, Response } from "express";
 import { frontendCallbackUrl, oauthFailureMessage } from "../../../lib/oauth-callback.js";
+import type { RenameConnectorParams } from "./integrations.schema.js";
 import { connectGoogleDrive } from "./use-cases/connect-google-drive.js";
 import { deleteDriveConnectorAndFiles } from "./use-cases/delete-drive-connector.js";
 import { forceSyncDriveForUser } from "./use-cases/force-sync.js";
 import { generateGoogleDriveAuthUrl } from "./use-cases/generate-auth-url.js";
-import { getDriveStatus } from "./use-cases/get-drive-status.js";
+import { listDriveConnectors } from "./use-cases/list-connectors.js";
+import { renameDriveConnector } from "./use-cases/rename-connector.js";
 
 export const googleDriveAuthUrl = (_req: Request, res: Response) => {
   const url = generateGoogleDriveAuthUrl();
   return res.ok({ message: "Url generated", url });
-};
-
-export const deleteDriveConnector = async (req: Request, res: Response) => {
-  const userId = req.user._id;
-  await deleteDriveConnectorAndFiles(userId);
-  return res.ok({ message: "Drive disconnected successfully" });
 };
 
 export const generateAuthUrl = async (_req: Request, res: Response) => {
@@ -42,14 +38,30 @@ export const googleDriveCallback = async (req: Request, res: Response) => {
   }
 };
 
-export const forceDriveSync = async (req: Request, res: Response) => {
+export const listConnectors = async (req: Request, res: Response) => {
   const userId = req.user._id;
-  await forceSyncDriveForUser(userId);
-  return res.ok({ message: "Resync triggered successfully" });
+  const connectors = await listDriveConnectors(userId);
+  return res.ok({ message: "Connectors fetched successfully", connectors });
 };
 
-export const googleDriveStatus = async (req: Request, res: Response) => {
+export const renameConnector = async (req: Request, res: Response) => {
   const userId = req.user._id;
-  const driveStatus = await getDriveStatus({ userId });
-  return res.ok({ message: "Status Fetched Successfully", ...driveStatus });
+  const connectorId = req.params.connectorId as string;
+  const { name } = req.body as RenameConnectorParams;
+  const connector = await renameDriveConnector({ userId, connectorId, name });
+  return res.ok({ message: "Connector renamed successfully", connector });
+};
+
+export const deleteDriveConnector = async (req: Request, res: Response) => {
+  const userId = req.user._id;
+  const connectorId = req.params.connectorId as string;
+  await deleteDriveConnectorAndFiles(userId, connectorId);
+  return res.ok({ message: "Drive disconnected successfully" });
+};
+
+export const forceDriveSync = async (req: Request, res: Response) => {
+  const userId = req.user._id;
+  const connectorId = req.params.connectorId as string;
+  await forceSyncDriveForUser(userId, connectorId);
+  return res.ok({ message: "Resync triggered successfully" });
 };

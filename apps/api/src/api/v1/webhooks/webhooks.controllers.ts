@@ -3,8 +3,8 @@ import { handleGoogleDriveWebhook } from "./use-cases/handle-google-drive-webhoo
 import { handleStripeWebhook } from "./use-cases/handle-stripe-webhook.js";
 
 export const googleDriveWebhook = async (req: Request, res: Response) => {
-  const userId = req.params.userId as string;
-  await handleGoogleDriveWebhook(userId, req.headers);
+  const connectorId = req.params.connectorId as string;
+  await handleGoogleDriveWebhook(connectorId, req.headers);
   return res.ok({ message: "Ok" });
 };
 

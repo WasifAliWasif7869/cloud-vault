@@ -6,7 +6,7 @@ const schemaConfigObject = {
   name: { type: String, required: true },
   email: { type: String, required: true, unique: true },
   profileImage: { type: String, required: false, default: null },
-  parentDirectoryId: { type: mongoose.Types.ObjectId, required: true },
+  rootFolderId: { type: mongoose.Types.ObjectId, required: true },
   password: {
     type: String,
     default: null,
@@ -68,10 +68,7 @@ export type UserSubscriptionType = {
 };
 
 type RawUserModelType = InferRawDocType<typeof schemaConfigObject>;
-export type UserModelType = Omit<
-  RawUserModelType,
-  "profileImage" | "subscription"
-> & {
+export type UserModelType = Omit<RawUserModelType, "profileImage" | "subscription"> & {
   profileImage: string | null;
   subscription: UserSubscriptionType;
 };
@@ -85,7 +82,6 @@ userSchema.pre("save", async function () {
 });
 
 const UserModel =
-  (mongoose.models.User as mongoose.Model<UserModelType>) ??
-  mongoose.model<UserModelType>("User", userSchema);
+  (mongoose.models.User as mongoose.Model<UserModelType>) ?? mongoose.model<UserModelType>("User", userSchema);
 
 export default UserModel;

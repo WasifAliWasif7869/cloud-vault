@@ -1,4 +1,5 @@
 import DocumentsModel from "../../../../db/models/documents.model.js";
+import FileModel from "../../../../db/models/file.model.js";
 import { AppError } from "../../../../lib/app-error.js";
 import * as storage from "../../../../lib/storage.js";
 import { buildStoryboardVtt } from "../../../../lib/thumbnail/video-thumbnail.js";
@@ -7,7 +8,8 @@ export const getStoryboardVtt = async ({ userId, documentId }: { userId: string;
   const doc = await DocumentsModel.findOne({ userId, documentId }).lean();
   if (!doc) throw AppError.notFound("Document not found");
 
-  const meta = (doc.meta ?? {}) as Record<string, number | string[]>;
+  const file = doc.fileId ? await FileModel.findById(doc.fileId).select("meta").lean() : null;
+  const meta = (file?.meta ?? doc.meta ?? {}) as Record<string, number | string[]>;
   const spriteKeys = (meta.spriteUris as string[]) ?? [];
   if (spriteKeys.length === 0) throw AppError.notFound("Storyboard not available for this document");
 

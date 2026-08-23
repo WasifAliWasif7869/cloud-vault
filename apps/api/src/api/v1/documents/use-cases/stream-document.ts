@@ -1,5 +1,6 @@
 import type { Readable } from "node:stream";
 import DocumentsModel from "../../../../db/models/documents.model.js";
+import FileModel from "../../../../db/models/file.model.js";
 import { AppError } from "../../../../lib/app-error.js";
 import { getFileStream } from "../../../../lib/storage.js";
 import { type MediaStreamResponse, streamDriveFile } from "../../integrations/use-cases/stream-drive-file.js";
@@ -25,13 +26,20 @@ export const streamDocument = async ({
 
   const effectiveRange = isStreamable && !range ? `bytes=0-${STREAM_CHUNK_SIZE - 1}` : range;
 
-  if (doc.connectorId === "GoogleDrive") {
-    return streamDriveFile({ userId, fileId: documentId, range: effectiveRange });
+  if (doc.source === "GoogleDrive" && doc.connectorId) {
+    return streamDriveFile({
+      userId,
+      connectorId: doc.connectorId.toString(),
+      fileId: documentId,
+      range: effectiveRange,
+    });
   }
 
-  if (!doc.fileUri) throw AppError.notFound("File not found");
+  if (!doc.fileId) throw AppError.notFound("File not found");
+  const file = await FileModel.findById(doc.fileId).select("bucketKey").lean();
+  if (!file?.bucketKey) throw AppError.notFound("File not found");
 
-  const object = await getFileStream(doc.fileUri, effectiveRange);
+  const object = await getFileStream(file.bucketKey, effectiveRange);
   const headers: Record<string, string> = {
     "Content-Type": mimeType || object.ContentType || "application/octet-stream",
     "Accept-Ranges": "bytes",

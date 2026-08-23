@@ -1,27 +1,19 @@
-import DocumentsModel, {
-  type DocumentsModelType,
-} from "../../../../db/models/documents.model.js";
+import DocumentsModel, { type DocumentsModelType } from "../../../../db/models/documents.model.js";
 import { AppError } from "../../../../lib/app-error.js";
 import { tryFn } from "../../../../lib/global-functions.js";
 import { bucketFileCleaner } from "../../../../queues/bucket-file-cleaner.js";
 import { emitDocumentsDeleted } from "../../../../types/socket.js";
 import { deleteDriveFile } from "../../integrations/use-cases/delete-drive-file.js";
+import { releaseFileReferences } from "../files.shared.js";
 
 const THUMBNAIL_KEY_PREFIX = "thumbnails/";
 
 const collectBucketKeys = (document: DocumentsModelType) => {
   const keys: string[] = [];
-  if (document.connectorId !== "GoogleDrive" && document.fileUri)
-    keys.push(document.fileUri);
-  if (document.thumbnail?.startsWith(THUMBNAIL_KEY_PREFIX))
-    keys.push(document.thumbnail);
+  if (document.thumbnail?.startsWith(THUMBNAIL_KEY_PREFIX)) keys.push(document.thumbnail);
   const meta = (document.meta ?? {}) as unknown as Record<string, unknown>;
   if (Array.isArray(meta.spriteUris)) {
-    keys.push(
-      ...meta.spriteUris.filter(
-        (key): key is string => typeof key === "string",
-      ),
-    );
+    keys.push(...meta.spriteUris.filter((key): key is string => typeof key === "string"));
   }
   return keys;
 };
@@ -54,18 +46,20 @@ export const deleteDocumentPermanently = async ({
   userId: string;
   document: DocumentsModelType;
 }) => {
-  if (document.connectorId === "GoogleDrive" && document.documentId) {
+  if (document.source === "GoogleDrive" && document.connectorId && document.documentId) {
     const [error] = await tryFn(() =>
-      deleteDriveFile({ userId, fileId: document.documentId! }),
+      deleteDriveFile({
+        userId,
+        connectorId: document.connectorId!.toString(),
+        fileId: document.documentId!,
+      }),
     );
-    if (error && !(error instanceof AppError && error.statusCode === 404))
-      throw error;
+    if (error && !(error instanceof AppError && error.statusCode === 404)) throw error;
   }
 
   const documents = await collectDocumentTree(document);
-  const documentIds = documents
-    .map((doc) => doc.documentId)
-    .filter((id): id is string => !!id);
+  const documentIds = documents.map((doc) => doc.documentId).filter((id): id is string => !!id);
+  const releasedFileIds = documents.map((doc) => doc.fileId).filter((id): id is NonNullable<typeof id> => !!id);
 
   for (const doc of documents) {
     for (const key of collectBucketKeys(doc)) {
@@ -74,6 +68,7 @@ export const deleteDocumentPermanently = async ({
   }
 
   await DocumentsModel.deleteMany({ userId, documentId: { $in: documentIds } });
+  await releaseFileReferences(releasedFileIds);
   emitDocumentsDeleted(userId, documentIds);
   return documentIds;
 };

@@ -3,8 +3,13 @@ import { type Credentials, gaxios } from "google-auth-library";
 import mongoose, { type AnyBulkWriteOperation } from "mongoose";
 import { WEB_HOOK_EXPIRY_TIME } from "../../../config/constants.js";
 import { config } from "../../../config/index.js";
-import ConnectorModel, { type ConnectorErrorCode, DRIVE_CONNECTOR_TYPE } from "../../../db/models/connector.model.js";
+import ConnectorModel, {
+  type ConnectorErrorCode,
+  DRIVE_CONNECTOR_TYPE,
+  findDriveConnector,
+} from "../../../db/models/connector.model.js";
 import DocumentsModel, { type DocumentsModelType } from "../../../db/models/documents.model.js";
+import { AppError } from "../../../lib/app-error.js";
 import { generateUUID, isGoogleDriveFolder, tryFn } from "../../../lib/global-functions.js";
 import { getUserDriveClient } from "../../../lib/google-auth.js";
 import { bucketFileCleaner } from "../../../queues/bucket-file-cleaner.js";
@@ -12,8 +17,6 @@ import { cancelScheduledDeletion, scheduleDeletion } from "../documents/queues/d
 
 export type ConnectorDocument = InstanceType<typeof ConnectorModel>;
 export type DriveClient = ReturnType<typeof getUserDriveClient>;
-
-export const DRIVE_CONNECTOR_DEFAULT_NAME = "Google Drive";
 
 export const CONNECTOR_ERROR_MESSAGES: Record<ConnectorErrorCode, string> = {
   invalid_grant: "Google Drive access was revoked. Please reconnect your account.",
@@ -28,6 +31,15 @@ const RATE_LIMIT_REASONS = [
   "sharingRateLimitExceeded",
   "dailyLimitExceeded",
 ];
+
+export const getOwnedDriveConnector = async (userId: string, connectorId: string) => {
+  if (!mongoose.Types.ObjectId.isValid(connectorId)) {
+    throw AppError.notFound("Google Drive connector not found");
+  }
+  const connector = await findDriveConnector(userId, connectorId);
+  if (!connector) throw AppError.notFound("Google Drive connector not found");
+  return connector;
+};
 
 const driveErrorReason = (error: gaxios.GaxiosError) => {
   const data = error.response?.data as { error?: { errors?: { reason?: string }[] } } | undefined;
@@ -67,9 +79,10 @@ export const driveTrashedAt = (file: drive_v3.Schema$File) => {
 };
 
 export const toDocumentInsertOp = (
-  userId: string,
+  connector: ConnectorDocument,
   file: drive_v3.Schema$File,
 ): AnyBulkWriteOperation<DocumentsModelType> => {
+  const userId = connector.userId.toString();
   const durationMillis = file.videoMediaMetadata?.durationMillis;
   return {
     updateOne: {
@@ -88,7 +101,8 @@ export const toDocumentInsertOp = (
           mimeType: file.mimeType,
           type: isGoogleDriveFolder(file.mimeType || "") ? "folder" : "file",
           parentId: file.parents?.[0] ?? null,
-          connectorId: "GoogleDrive",
+          source: DRIVE_CONNECTOR_TYPE,
+          connectorId: connector._id,
           thumbnail: file.thumbnailLink ?? null,
           ...(durationMillis != null ? { "meta.duration": Number(durationMillis) / 1000 } : {}),
         },
@@ -134,16 +148,16 @@ export const invalidateDriveAuth = async (connector: ConnectorDocument, errorCod
   });
 };
 
-export const markConnectorActive = async (userId: string) => {
+export const markConnectorActive = async (connectorId: string) => {
   await ConnectorModel.updateOne(
-    { userId, type: DRIVE_CONNECTOR_TYPE },
+    { _id: connectorId },
     { $set: { status: "active", errorCode: null, errorMessage: null } },
   );
 };
 
-export const markConnectorSyncFailed = async (userId: string) => {
+export const markConnectorSyncFailed = async (connectorId: string) => {
   await ConnectorModel.updateOne(
-    { userId, type: DRIVE_CONNECTOR_TYPE, status: { $ne: "error" } },
+    { _id: connectorId, status: { $ne: "error" } },
     { $set: { status: "warning", errorCode: "sync_failed", errorMessage: CONNECTOR_ERROR_MESSAGES.sync_failed } },
   );
 };
@@ -191,19 +205,20 @@ export const cancelDeletionSchedules = async (userId: string, documentIds: strin
   }
 };
 
-export const driveWebhookChannelId = (userId: string) => `drive-webhook-${userId}---${generateUUID()}`;
-export const driveWebhookAddress = (userId: string) =>
-  `${config.webhookBaseUrl}/api/v1/webhooks/google-drive/${userId}`;
+export const driveWebhookChannelId = (connectorId: string) => `drive-webhook-${connectorId}---${generateUUID()}`;
+export const driveWebhookAddress = (connectorId: string) =>
+  `${config.webhookBaseUrl}/api/v1/webhooks/google-drive/${connectorId}`;
 
-export const renewDriveWatch = async (drive: DriveClient, connector: ConnectorDocument, userId: string) => {
+export const renewDriveWatch = async (drive: DriveClient, connector: ConnectorDocument) => {
   const oldWebhook = connector.webhook;
+  const connectorId = connector.id as string;
 
-  const channelId = driveWebhookChannelId(userId);
+  const channelId = driveWebhookChannelId(connectorId);
   const webRes = await drive.changes.watch({
     pageToken: connector.startPageToken!,
     requestBody: {
       id: channelId,
-      address: driveWebhookAddress(userId),
+      address: driveWebhookAddress(connectorId),
       type: "web_hook",
       expiration: (Date.now() + WEB_HOOK_EXPIRY_TIME).toString(),
     },

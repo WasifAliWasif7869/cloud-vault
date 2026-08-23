@@ -1,31 +1,63 @@
 import { Worker } from "bullmq";
 import { config } from "../../../../config/index.js";
-import DocumentsModel, { type DocumentsModelType } from "../../../../db/models/documents.model.js";
-import { detectMimeTypeFromKey } from "../../../../lib/storage.js";
+import DocumentsModel from "../../../../db/models/documents.model.js";
+import FileModel from "../../../../db/models/file.model.js";
+import { detectMimeTypeFromKey, generateSignedUrl } from "../../../../lib/storage.js";
 import { generateImageThumbnail } from "../../../../lib/thumbnail/image-thumbnail.js";
 import { generateVideoStoryboard } from "../../../../lib/thumbnail/video-thumbnail.js";
+import { emitThumbnailGenerated } from "../../../../types/socket.js";
 
-const generateThumbnailWorker = new Worker<DocumentsModelType>(
+const broadcastThumbnail = async (fileId: string, thumbnailKey: string, meta: Record<string, unknown> | null) => {
+  const documents = await DocumentsModel.find({ fileId }).select("documentId userId").lean();
+  if (!documents.length) return;
+
+  const thumbnail = await generateSignedUrl(thumbnailKey);
+  for (const document of documents) {
+    if (!document.documentId) continue;
+    const { spriteUris: _sprites, ...publicMeta } = (meta ?? {}) as Record<string, unknown>;
+    emitThumbnailGenerated(document.userId.toString(), {
+      documentId: document.documentId,
+      thumbnail,
+      ...(meta
+        ? {
+            meta: {
+              ...publicMeta,
+              storyboard: `${config.baseUrl}/api/v1/documents/${document.documentId}/storyboard.vtt`,
+            },
+          }
+        : {}),
+    });
+  }
+};
+
+const generateThumbnailWorker = new Worker<{ fileId: string }>(
   "generateThumbnail",
   async (job) => {
-    const document = job.data;
-    let mimeType = document.mimeType || "";
-    if (!mimeType && document.fileUri) {
-      mimeType = (await detectMimeTypeFromKey(document.fileUri)) || "";
+    const { fileId } = job.data;
+    const file = await FileModel.findById(fileId).lean();
+    if (!file) {
+      console.info(`File ${fileId} no longer exists. Skipping thumbnail generation.`);
+      return;
+    }
+
+    let mimeType = file.mimeType || "";
+    if (!mimeType && file.bucketKey) {
+      mimeType = (await detectMimeTypeFromKey(file.bucketKey)) || "";
       if (mimeType) {
-        await DocumentsModel.updateOne({ _id: document._id }, { $set: { mimeType } });
-        document.mimeType = mimeType;
+        await FileModel.updateOne({ _id: file._id }, { $set: { mimeType } });
+        file.mimeType = mimeType;
       }
     }
-    const thumbnailKey = `thumbnails/${document.userId}/${document.documentId}.webp`;
+
+    const thumbnailKey = `thumbnails/files/${file._id}.webp`;
     if (mimeType.startsWith("image/")) {
-      await generateImageThumbnail(document, thumbnailKey);
+      const { meta } = await generateImageThumbnail(file, thumbnailKey);
+      await broadcastThumbnail(fileId, thumbnailKey, meta);
     } else if (mimeType.startsWith("video/")) {
-      await generateVideoStoryboard(document, thumbnailKey);
+      const { meta } = await generateVideoStoryboard(file, thumbnailKey);
+      await broadcastThumbnail(fileId, thumbnailKey, meta);
     } else {
-      console.info(
-        `Document ${document._id} is of type ${mimeType}. Thumbnail generation not supported for this type.`,
-      );
+      console.info(`File ${file._id} is of type ${mimeType}. Thumbnail generation not supported for this type.`);
     }
   },
   {

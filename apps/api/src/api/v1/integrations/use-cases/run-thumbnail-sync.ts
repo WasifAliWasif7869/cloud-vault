@@ -1,7 +1,7 @@
 import { UnrecoverableError } from "bullmq";
 import { gaxios } from "google-auth-library";
 import type { AnyBulkWriteOperation } from "mongoose";
-import { findDriveConnector } from "../../../../db/models/connector.model.js";
+import ConnectorModel from "../../../../db/models/connector.model.js";
 import DocumentsModel, { type DocumentsModelType } from "../../../../db/models/documents.model.js";
 import { tryFn } from "../../../../lib/global-functions.js";
 import { batchGetDriveThumbnailLinks, getUserDriveOAuthClient } from "../../../../lib/google-auth.js";
@@ -15,17 +15,18 @@ import {
 
 const DRIVE_THUMBNAIL_BATCH_SIZE = 2;
 
-export const runGoogleDriveThumbnailSync = async (userId: string) => {
-  const connector = await findDriveConnector(userId);
+export const runGoogleDriveThumbnailSync = async (connectorId: string) => {
+  const connector = await ConnectorModel.findById(connectorId);
   if (!connector) {
-    console.error("Drive connector not found");
+    console.error(`Drive connector ${connectorId} not found`);
     return;
   }
+  const userId = connector.userId.toString();
 
   const authClient = getUserDriveOAuthClient(driveCredentialsForConnector(connector));
   const documents = await DocumentsModel.find({
     userId,
-    connectorId: "GoogleDrive",
+    connectorId: connector._id,
     type: "file",
     thumbnail: { $regex: "^http" },
   })

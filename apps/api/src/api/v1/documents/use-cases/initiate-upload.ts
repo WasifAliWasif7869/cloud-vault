@@ -1,27 +1,41 @@
 import { DOCUMENT_CHUNK_SIZE } from "../../../../config/constants.js";
 import DocumentsModel from "../../../../db/models/documents.model.js";
 import UploadingDocuments from "../../../../db/models/uploading-documents.js";
+import { AppError } from "../../../../lib/app-error.js";
 import { generateUUID } from "../../../../lib/global-functions.js";
 import * as storage from "../../../../lib/storage.js";
+import { getOwnedDriveConnector } from "../../integrations/drive.shared.js";
 import { createDriveResumableUpload } from "../../integrations/use-cases/create-drive-resumable-upload.js";
 import type { InitiateUploadPayload } from "../documents.schema.js";
+import { findOwnDocumentByHash } from "../files.shared.js";
 
 export const initiateFileUpload = async (data: InitiateUploadPayload & { userId: string; userParentId: string }) => {
-  const { hash, userId, name, size, mimeType, parentId, userParentId, source } = data;
+  const { hash, userId, name, size, mimeType, parentId, userParentId, source, connectorId } = data;
 
   if (source === "drive") {
-    const existingDoc = await DocumentsModel.findOne({ userId, hash, connectorId: "GoogleDrive" });
+    if (!connectorId) {
+      throw AppError.badRequest("connectorId is required for Google Drive uploads");
+    }
+    const connector = await getOwnedDriveConnector(userId, connectorId);
+
+    const existingDoc = await DocumentsModel.findOne({ userId, hash, connectorId: connector._id });
     if (existingDoc) {
       return { status: "exist", id: existingDoc._id, url: existingDoc.originViewLink, source };
     }
 
-    const existingUpload = await UploadingDocuments.findOne({ userId, hash, source: "drive" });
+    const existingUpload = await UploadingDocuments.findOne({
+      userId,
+      hash,
+      source: "drive",
+      connectorId: connector._id,
+    });
     if (existingUpload?.sessionUrl) {
       return { status: "progress", id: existingUpload._id, sessionUrl: existingUpload.sessionUrl, source };
     }
 
     const { sessionUrl, parentId: driveParentId } = await createDriveResumableUpload({
       userId,
+      connectorId,
       name,
       mimeType,
       size,
@@ -36,11 +50,12 @@ export const initiateFileUpload = async (data: InitiateUploadPayload & { userId:
       parentId: driveParentId,
       sessionUrl,
       source,
+      connectorId: connector._id,
     });
     return { status: "new", id: uploadingDoc._id, sessionUrl, source };
   }
 
-  const existingDoc = await DocumentsModel.findOne({ userId, hash });
+  const existingDoc = await findOwnDocumentByHash(userId, hash);
   if (existingDoc) {
     return {
       status: "exist",

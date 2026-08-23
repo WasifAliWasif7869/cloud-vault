@@ -36,7 +36,7 @@ export const signUpUser = async (values: SignUpValues) => {
       email: values.email,
       password: values.password,
       subscription: getPlanDefaults("FREE"),
-      parentDirectoryId: rootDirectory._id,
+      rootFolderId: rootDirectory._id,
     });
     await user.save({ session });
     await session.commitTransaction();

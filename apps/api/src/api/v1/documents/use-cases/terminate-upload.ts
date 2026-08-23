@@ -10,8 +10,12 @@ export const terminateFileUpload = async ({ id, userId }: { id: string; userId: 
   }
 
   if (file.source === "drive") {
-    if (file.sessionUrl) {
-      await cancelDriveResumableUpload({ userId, sessionUrl: file.sessionUrl });
+    if (file.sessionUrl && file.connectorId) {
+      await cancelDriveResumableUpload({
+        userId,
+        connectorId: file.connectorId.toString(),
+        sessionUrl: file.sessionUrl,
+      });
     }
   } else {
     await storage.abortMultiPartUpload({ bucketKey: file.bucketKey!, uploadId: file.uploadId! });

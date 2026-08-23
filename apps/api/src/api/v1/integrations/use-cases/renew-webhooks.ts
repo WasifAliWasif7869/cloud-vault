@@ -9,9 +9,8 @@ export const renewAllDriveWebhooks = async () => {
   });
 
   for (const connector of connectors) {
-    const userId = connector.userId.toString();
     const drive = createDriveClientForConnector(connector);
-    const [err] = await tryFn(() => renewDriveWatch(drive, connector, userId));
-    if (err) console.error(`Failed to renew webhook for user ${userId}:`, err);
+    const [err] = await tryFn(() => renewDriveWatch(drive, connector));
+    if (err) console.error(`Failed to renew webhook for connector ${connector.id}:`, err);
   }
 };

@@ -3,13 +3,7 @@ import { AppError } from "../../../../lib/app-error.js";
 import { cancelScheduledDeletion } from "../queues/delete-trashed-document.js";
 import { deleteDocumentPermanently } from "./delete-document-permanently.js";
 
-export const hardDeleteTrashedDocument = async ({
-  userId,
-  documentId,
-}: {
-  userId: string;
-  documentId: string;
-}) => {
+export const hardDeleteTrashedDocument = async ({ userId, documentId }: { userId: string; documentId: string }) => {
   const document = await DocumentsModel.findOne({ userId, documentId }).lean();
   if (!document) {
     throw AppError.notFound("Document not found");

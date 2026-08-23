@@ -88,7 +88,7 @@ export const resolveSession = async (hashedSessionId: string, ua: string) => {
     user = {
       ...safeUser,
       _id: dbUser._id.toString(),
-      parentDirectoryId: dbUser.parentDirectoryId.toString(),
+      rootFolderId: dbUser.rootFolderId.toString(),
     };
     await cacheUser(user);
   }

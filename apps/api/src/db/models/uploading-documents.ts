@@ -55,6 +55,12 @@ const uploadingDocuments = new mongoose.Schema(
       enum: ["uploaded", "drive"],
       required: true,
     },
+    connectorId: {
+      type: mongoose.Types.ObjectId,
+      ref: "Connector",
+      required: false,
+      default: null,
+    },
   },
   { timestamps: true },
 );

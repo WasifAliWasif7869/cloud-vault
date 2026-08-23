@@ -1,7 +1,7 @@
 import { Queue } from "bullmq";
 import { defaultQueueConfig } from "../../../../queues/queue.config.js";
 
-export const driveThumbnailQueue = new Queue<{ userId: string }>("driveThumbnail", {
+export const driveThumbnailQueue = new Queue<{ connectorId: string }>("driveThumbnail", {
   ...defaultQueueConfig,
   defaultJobOptions: {
     ...defaultQueueConfig.defaultJobOptions,

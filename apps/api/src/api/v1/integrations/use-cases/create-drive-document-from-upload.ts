@@ -1,11 +1,16 @@
-import { findDriveConnector } from "../../../../db/models/connector.model.js";
 import DocumentsModel from "../../../../db/models/documents.model.js";
-import { AppError } from "../../../../lib/app-error.js";
-import { createDriveClientForConnector, toDocumentInsertOp } from "../drive.shared.js";
+import { createDriveClientForConnector, getOwnedDriveConnector, toDocumentInsertOp } from "../drive.shared.js";
 
-export const createDriveDocumentFromUpload = async ({ userId, fileId }: { userId: string; fileId: string }) => {
-  const connector = await findDriveConnector(userId);
-  if (!connector) throw AppError.notFound("Google Drive connector not found");
+export const createDriveDocumentFromUpload = async ({
+  userId,
+  connectorId,
+  fileId,
+}: {
+  userId: string;
+  connectorId: string;
+  fileId: string;
+}) => {
+  const connector = await getOwnedDriveConnector(userId, connectorId);
 
   const drive = createDriveClientForConnector(connector);
   const { data: file } = await drive.files.get({
@@ -13,6 +18,6 @@ export const createDriveDocumentFromUpload = async ({ userId, fileId }: { userId
     fields: "id, name, fileExtension, mimeType, parents, thumbnailLink, webViewLink, size, starred, trashed",
   });
 
-  await DocumentsModel.bulkWrite([toDocumentInsertOp(userId, file)], { ordered: false });
+  await DocumentsModel.bulkWrite([toDocumentInsertOp(connector, file)], { ordered: false });
   return file;
 };

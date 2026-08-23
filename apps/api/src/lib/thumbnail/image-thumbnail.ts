@@ -1,13 +1,12 @@
 import { PassThrough, type Readable } from "node:stream";
 import sharp from "sharp";
-import type { DocumentsModelType } from "../../db/models/documents.model.js";
-import DocumentsModel from "../../db/models/documents.model.js";
-import { emitThumbnailGenerated } from "../../types/socket.js";
-import { generateSignedUrl, getFileStream, uploadFileWithStream } from "../storage.js";
+import type { FilesModelType } from "../../db/models/file.model.js";
+import FileModel from "../../db/models/file.model.js";
+import { getFileStream, uploadFileWithStream } from "../storage.js";
 
-export const generateImageThumbnail = async (document: DocumentsModelType, thumbnailKey: string) => {
-  const response = await getFileStream(document.fileUri || "");
-  if (!response.Body) throw new Error(`Failed to retrieve the image for document ${document._id}`);
+export const generateImageThumbnail = async (file: FilesModelType & { _id: unknown }, thumbnailKey: string) => {
+  const response = await getFileStream(file.bucketKey || "");
+  if (!response.Body) throw new Error(`Failed to retrieve the image for file ${file._id}`);
   const sharpTransform = sharp()
     .rotate()
     .resize({ width: 300, height: 300, fit: "inside", withoutEnlargement: true })
@@ -16,9 +15,6 @@ export const generateImageThumbnail = async (document: DocumentsModelType, thumb
   const resizedImageStream = new PassThrough();
   downloadedImageStream.pipe(sharpTransform).pipe(resizedImageStream);
   await uploadFileWithStream(thumbnailKey, resizedImageStream, "image/webp");
-  await DocumentsModel.updateOne({ _id: document._id }, { $set: { thumbnail: thumbnailKey } });
-  if (document.documentId) {
-    const thumbnail = await generateSignedUrl(thumbnailKey);
-    emitThumbnailGenerated(document.userId.toString(), { documentId: document.documentId, thumbnail });
-  }
+  await FileModel.updateOne({ _id: file._id }, { $set: { thumbnail: thumbnailKey } });
+  return { thumbnailKey, meta: null };
 };

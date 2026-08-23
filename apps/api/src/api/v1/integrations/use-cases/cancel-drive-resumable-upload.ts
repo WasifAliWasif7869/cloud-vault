@@ -1,13 +1,18 @@
 import { gaxios } from "google-auth-library";
-import { findDriveConnector } from "../../../../db/models/connector.model.js";
-import { AppError } from "../../../../lib/app-error.js";
 import { tryFn } from "../../../../lib/global-functions.js";
 import { getUserDriveOAuthClient } from "../../../../lib/google-auth.js";
-import { driveCredentialsForConnector } from "../drive.shared.js";
+import { driveCredentialsForConnector, getOwnedDriveConnector } from "../drive.shared.js";
 
-export const cancelDriveResumableUpload = async ({ userId, sessionUrl }: { userId: string; sessionUrl: string }) => {
-  const connector = await findDriveConnector(userId);
-  if (!connector) throw AppError.notFound("Google Drive connector not found");
+export const cancelDriveResumableUpload = async ({
+  userId,
+  connectorId,
+  sessionUrl,
+}: {
+  userId: string;
+  connectorId: string;
+  sessionUrl: string;
+}) => {
+  const connector = await getOwnedDriveConnector(userId, connectorId);
 
   const authClient = getUserDriveOAuthClient(driveCredentialsForConnector(connector));
   const [err] = await tryFn(() =>

@@ -1,7 +1,6 @@
 import ConnectorModel, { DRIVE_CONNECTOR_TYPE } from "../../../../db/models/connector.model.js";
 import { AppError } from "../../../../lib/app-error.js";
 import { getGoogleDriveTokens, getUserDriveClient, verifyAndGetDetails } from "../../../../lib/google-auth.js";
-import { DRIVE_CONNECTOR_DEFAULT_NAME } from "../drive.shared.js";
 import { driveFullSycQueue } from "../queues/drive-full-sync.js";
 
 export const connectGoogleDrive = async (userId: string, code?: string) => {
@@ -12,33 +11,39 @@ export const connectGoogleDrive = async (userId: string, code?: string) => {
   if (!tokens) {
     throw AppError.badRequest("Invalid Code");
   }
+
+  const accountEmail = tokens.id_token ? (await verifyAndGetDetails(tokens.id_token))?.getPayload()?.email : undefined;
+  if (!accountEmail) {
+    throw AppError.badRequest("Could not read the Google account email. Please reconnect and grant access.");
+  }
+
   const driveClient = getUserDriveClient({ tokens });
   const driveResponse = await driveClient.files.get({
     fileId: "root",
   });
-  const driveRootFolderId = driveResponse.data.id;
+  const rootFolderId = driveResponse.data.id;
 
-  if (!driveRootFolderId) {
+  if (!rootFolderId) {
     throw AppError.badRequest("Drive Root folder id not found");
   }
 
-  const accountEmail = tokens.id_token ? (await verifyAndGetDetails(tokens.id_token))?.getPayload()?.email : undefined;
-
-  await ConnectorModel.findOneAndUpdate(
-    { userId, type: DRIVE_CONNECTOR_TYPE },
+  const connector = await ConnectorModel.findOneAndUpdate(
+    { userId, type: DRIVE_CONNECTOR_TYPE, accountEmail },
     {
       $set: {
-        name: accountEmail || DRIVE_CONNECTOR_DEFAULT_NAME,
         accessToken: tokens.access_token!,
         refreshToken: tokens.refresh_token!,
-        driveRootFolderId,
+        rootFolderId,
         expiryDate: tokens.expiry_date!,
         status: "syncing",
         errorCode: null,
         errorMessage: null,
       },
+      $setOnInsert: { userId, type: DRIVE_CONNECTOR_TYPE, accountEmail, name: accountEmail },
     },
-    { upsert: true },
+    { upsert: true, new: true },
   );
-  await driveFullSycQueue.add("fullSyncQueue", { userId });
+
+  await driveFullSycQueue.add("fullSyncQueue", { connectorId: connector.id as string });
+  return connector;
 };

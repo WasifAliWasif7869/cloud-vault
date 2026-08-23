@@ -1,19 +1,18 @@
 import { DRIVE_FOLDER_MIME_TYPE } from "../../../../config/constants.js";
-import { findDriveConnector } from "../../../../db/models/connector.model.js";
-import { AppError } from "../../../../lib/app-error.js";
-import { createDriveClientForConnector } from "../drive.shared.js";
+import { createDriveClientForConnector, getOwnedDriveConnector } from "../drive.shared.js";
 
 export const createDriveFolder = async ({
   userId,
+  connectorId,
   name,
   parentId,
 }: {
   userId: string;
+  connectorId: string;
   name: string;
   parentId: string;
 }) => {
-  const connector = await findDriveConnector(userId);
-  if (!connector) throw AppError.notFound("Google Drive connector not found");
+  const connector = await getOwnedDriveConnector(userId, connectorId);
 
   const drive = createDriveClientForConnector(connector);
   const res = await drive.files.create({

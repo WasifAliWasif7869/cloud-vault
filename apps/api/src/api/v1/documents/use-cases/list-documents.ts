@@ -1,9 +1,9 @@
 import type { QueryFilter } from "mongoose";
 import mongoose from "mongoose";
-import { findDriveConnector } from "../../../../db/models/connector.model.js";
+import { findDriveConnectors } from "../../../../db/models/connector.model.js";
 import DocumentsModel, { type DocumentsModelType } from "../../../../db/models/documents.model.js";
 import type { ListDocumentsParams } from "../documents.schema.js";
-import { serializeDocumentForClient } from "../documents.serializer.js";
+import { type DocumentWithFile, serializeDocumentForClient } from "../documents.serializer.js";
 import type { BreadcrumbAggregationResult } from "../documents.types.js";
 
 export const listDocuments = async (user: AuthUserType, params: ListDocumentsParams) => {
@@ -12,7 +12,7 @@ export const listDocuments = async (user: AuthUserType, params: ListDocumentsPar
   const userSentId = params.parentId;
   const search = params.search;
   const trashed = params.trashed === "true";
-  const uploadedRootId = user.parentDirectoryId.toString();
+  const uploadedRootId = user.rootFolderId.toString();
 
   const filterParams: QueryFilter<DocumentsModelType> = { userId };
   if (search) filterParams.name = { $regex: search || "", $options: "i" }; // 'i' makes it case-insensitive
@@ -22,9 +22,12 @@ export const listDocuments = async (user: AuthUserType, params: ListDocumentsPar
   } else {
     const parentIds: (string | undefined)[] = [];
     if (source === "all" || source === "drive") {
-      const driveDoc = await findDriveConnector(userId).lean();
-      const driveRootId = driveDoc?.driveRootFolderId;
-      source === "drive" ? parentIds.push(driveRootId) : parentIds.push(uploadedRootId, driveRootId);
+      const connectors = await findDriveConnectors(userId).select("rootFolderId").lean();
+      const driveRootIds = connectors
+        .filter((connector) => !params.connectorId || connector._id.toString() === params.connectorId)
+        .map((connector) => connector.rootFolderId);
+      if (source === "all") parentIds.push(uploadedRootId);
+      parentIds.push(...driveRootIds);
     } else {
       parentIds.push(uploadedRootId);
     }
@@ -71,19 +74,29 @@ export const listDocuments = async (user: AuthUserType, params: ListDocumentsPar
           },
         },
         {
+          $lookup: {
+            from: "files",
+            localField: "fileId",
+            foreignField: "_id",
+            as: "fileData",
+          },
+        },
+        {
           $addFields: {
             childCount: {
               $arrayElemAt: ["$childData.count", 0],
             },
+            file: { $ifNull: [{ $arrayElemAt: ["$fileData", 0] }, null] },
           },
         },
         {
           $project: {
             childData: 0,
+            fileData: 0,
           },
         },
       ])
-    ).map((doc: DocumentsModelType) => serializeDocumentForClient(doc)),
+    ).map((doc: DocumentWithFile) => serializeDocumentForClient(doc)),
   );
   if (trashed || !userSentId) {
     return { files, breadcrumbs: [] };

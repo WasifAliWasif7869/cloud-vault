@@ -15,6 +15,7 @@ export type UploadDocumentPayload = z.infer<typeof uploadDocumentSchema>;
 
 export const listDocumentsParamsSchema = z.object({
   source: z.enum(["all", "uploaded", "drive", ""]).optional(),
+  connectorId: z.string("connectorId must be a string").optional(),
   parentId: z.string("Id must be string").optional(),
   search: z.string().optional(),
   trashed: z.enum(["true", "false"], { error: "trashed must be one of true, false" }).optional(),
@@ -25,6 +26,7 @@ export const newFolderSchema = z.object({
   name: z.string("Invalid Name").min(1, "Folder Name is required"),
   parentId: z.string().optional().nullable(),
   source: z.enum(["uploaded", "drive"], { error: "source must be one of uploaded, drive" }),
+  connectorId: z.string("connectorId must be a string").optional(),
 });
 export type NewFolderParams = z.infer<typeof newFolderSchema>;
 
@@ -46,5 +48,6 @@ export const initiateUploadSchema = z.object({
   mimeType: z.string().nullable(),
   parentId: z.string().nullable().optional(),
   source: z.enum(["uploaded", "drive"], { error: "source must be one of uploaded, drive" }),
+  connectorId: z.string("connectorId must be a string").optional(),
 });
 export type InitiateUploadPayload = z.infer<typeof initiateUploadSchema>;

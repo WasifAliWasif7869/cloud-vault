@@ -2,10 +2,10 @@ import { Worker } from "bullmq";
 import { runGoogleDriveFullSync } from "../use-cases/run-full-sync.js";
 import { driveWorkerOptions, reportDriveSyncFailure } from "./drive-worker.utils.js";
 
-const driveFullSycWorker = new Worker<{ userId: string }>(
+const driveFullSycWorker = new Worker<{ connectorId: string }>(
   "driveFullSync",
   async (job) => {
-    await runGoogleDriveFullSync(job.data.userId);
+    await runGoogleDriveFullSync(job.data.connectorId);
   },
   driveWorkerOptions,
 );

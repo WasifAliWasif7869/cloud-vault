@@ -47,7 +47,7 @@ export const resolveGoogleUser = async (code?: string) => {
       provider: PROVIDERS.GOOGLE,
       profileImage: userInfo.picture ?? null,
       subscription: getPlanDefaults("FREE"),
-      parentDirectoryId: rootDirectory._id,
+      rootFolderId: rootDirectory._id,
     });
     await user.save({ session });
     await session.commitTransaction();

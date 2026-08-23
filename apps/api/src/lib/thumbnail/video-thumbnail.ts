@@ -4,10 +4,8 @@ import os from "node:os";
 import path from "node:path";
 import { Readable } from "node:stream";
 import sharp from "sharp";
-import { config } from "../../config/index.js";
-import type { DocumentsModelType } from "../../db/models/documents.model.js";
-import DocumentsModel from "../../db/models/documents.model.js";
-import { emitThumbnailGenerated } from "../../types/socket.js";
+import type { FilesModelType } from "../../db/models/file.model.js";
+import FileModel from "../../db/models/file.model.js";
 import { getOptimalInterval } from "../global-functions.js";
 import { generateSignedUrl, uploadFileWithStream } from "../storage.js";
 
@@ -40,9 +38,9 @@ const formatVttTimestamp = (totalSeconds: number) => {
   return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}.${pad(milliseconds, 3)}`;
 };
 
-export const generateVideoStoryboard = async (document: DocumentsModelType, thumbnailKey: string) => {
-  const signedUrl = await generateSignedUrl(document.fileUri!);
-  if (!signedUrl) throw new Error(`Failed to sign the video url for document ${document._id}`);
+export const generateVideoStoryboard = async (file: FilesModelType & { _id: unknown }, thumbnailKey: string) => {
+  const signedUrl = await generateSignedUrl(file.bucketKey);
+  if (!signedUrl) throw new Error(`Failed to sign the video url for file ${file._id}`);
 
   const { stdout } = spawn("ffprobe", [
     "-v",
@@ -63,7 +61,7 @@ export const generateVideoStoryboard = async (document: DocumentsModelType, thum
   const INTERVAL_SECONDS = getOptimalInterval(duration);
   const fpsValue = (1 / INTERVAL_SECONDS).toFixed(3);
 
-  const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), `storyboard-${document.documentId}-`));
+  const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), `storyboard-${file._id}-`));
   try {
     await runProcess("ffmpeg", [
       "-i",
@@ -76,7 +74,7 @@ export const generateVideoStoryboard = async (document: DocumentsModelType, thum
     const frameFiles = (await fs.readdir(tempDir))
       .filter((file) => file.startsWith("frame-") && file.endsWith(".png"))
       .sort();
-    if (frameFiles.length === 0) throw new Error(`No frames extracted for document ${document._id}`);
+    if (frameFiles.length === 0) throw new Error(`No frames extracted for file ${file._id}`);
 
     const firstFrameMeta = await sharp(path.join(tempDir, frameFiles[0]!)).metadata();
     const frameHeight = firstFrameMeta.height ?? Math.round((FRAME_WIDTH * 9) / 16);
@@ -111,49 +109,26 @@ export const generateVideoStoryboard = async (document: DocumentsModelType, thum
         .webp({ quality: 80 })
         .toBuffer();
 
-      const spriteKey = `storyboards/${document.userId}/${document.documentId}/sprite-${sheetIndex}.webp`;
+      const spriteKey = `storyboards/files/${file._id}/sprite-${sheetIndex}.webp`;
       await uploadFileWithStream(spriteKey, Readable.from(spriteBuffer), "image/webp");
       spriteUris.push(spriteKey);
     }
 
     await uploadFileWithStream(thumbnailKey, Readable.from(posterBuffer), "image/webp");
 
-    await DocumentsModel.updateOne(
-      { _id: document._id },
-      {
-        $set: {
-          thumbnail: thumbnailKey,
-          meta: {
-            spriteUris,
-            columns: GRID_COLUMNS,
-            rows: GRID_ROWS,
-            width: FRAME_WIDTH,
-            height: frameHeight,
-            totalFrames,
-            interval: INTERVAL_SECONDS,
-            duration,
-          },
-        },
-      },
-    );
+    const meta = {
+      spriteUris,
+      columns: GRID_COLUMNS,
+      rows: GRID_ROWS,
+      width: FRAME_WIDTH,
+      height: frameHeight,
+      totalFrames,
+      interval: INTERVAL_SECONDS,
+      duration,
+    };
+    await FileModel.updateOne({ _id: file._id }, { $set: { thumbnail: thumbnailKey, meta } });
 
-    if (document.documentId) {
-      const thumbnail = await generateSignedUrl(thumbnailKey);
-      emitThumbnailGenerated(document.userId.toString(), {
-        documentId: document.documentId,
-        thumbnail,
-        meta: {
-          columns: GRID_COLUMNS,
-          rows: GRID_ROWS,
-          width: FRAME_WIDTH,
-          height: frameHeight,
-          totalFrames,
-          interval: INTERVAL_SECONDS,
-          duration,
-          storyboard: `${config.baseUrl}/api/v1/documents/${document.documentId}/storyboard.vtt`,
-        },
-      });
-    }
+    return { thumbnailKey, meta };
   } finally {
     await fs.rm(tempDir, { recursive: true, force: true });
   }

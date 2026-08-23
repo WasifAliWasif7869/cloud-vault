@@ -1,11 +1,13 @@
 import mongoose from "mongoose";
 import DocumentsModel from "../../../../db/models/documents.model.js";
+import FileModel from "../../../../db/models/file.model.js";
 import UploadingDocuments from "../../../../db/models/uploading-documents.js";
 import { AppError } from "../../../../lib/app-error.js";
 import { tryFn } from "../../../../lib/global-functions.js";
 import * as storage from "../../../../lib/storage.js";
 import { createDriveDocumentFromUpload } from "../../integrations/use-cases/create-drive-document-from-upload.js";
 import type { StitchDocumentPayload } from "../documents.schema.js";
+import { syncFileCounts } from "../files.shared.js";
 import { generateThumbnailQueue } from "../queues/generate-thumbnail.js";
 
 export const mergeDocumentChunks = async ({
@@ -26,7 +28,14 @@ export const mergeDocumentChunks = async ({
     if (!driveFileId) {
       throw AppError.badRequest("Drive file details are required");
     }
-    const driveDocument = await createDriveDocumentFromUpload({ userId, fileId: driveFileId });
+    if (!file.connectorId) {
+      throw AppError.badRequest("Upload is not linked to a Google Drive connector");
+    }
+    const driveDocument = await createDriveDocumentFromUpload({
+      userId,
+      connectorId: file.connectorId.toString(),
+      fileId: driveFileId,
+    });
     await file.deleteOne();
     return driveDocument;
   }
@@ -37,17 +46,25 @@ export const mergeDocumentChunks = async ({
 
   const mimeType = file.mimeType || (await storage.detectMimeTypeFromKey(file.bucketKey!));
 
+  const storedFile = await FileModel.insertOne({
+    hash: file.hash,
+    size: file.size,
+    mimeType,
+    bucketKey: file.bucketKey!,
+    refCount: 0,
+    userCount: 0,
+  });
+
   const session = await mongoose.startSession();
   session.startTransaction();
-  const [error, document] = await tryFn(async () => {
+  const [error] = await tryFn(async () => {
     const data = await DocumentsModel.insertOne(
       {
         documentId: new mongoose.Types.ObjectId().toString(),
         fileExtension: file.fileExtension,
         name: file.name,
-        fileUri: file.bucketKey!,
-        hash: file.hash,
-        connectorId: "uploaded",
+        fileId: storedFile._id,
+        source: "uploaded",
         mimeType,
         userId: file.userId,
         size: file.size,
@@ -66,10 +83,12 @@ export const mergeDocumentChunks = async ({
   if (error) {
     await session.abortTransaction();
     await session.endSession();
+    await FileModel.deleteOne({ _id: storedFile._id });
     throw error;
   }
 
-  await generateThumbnailQueue.add("generateThumbnail", document);
+  await syncFileCounts(storedFile._id);
+  await generateThumbnailQueue.add("generateThumbnail", { fileId: storedFile._id.toString() });
 
   return res;
 };

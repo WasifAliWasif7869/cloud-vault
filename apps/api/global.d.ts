@@ -4,9 +4,9 @@ import type { DeviceDetails } from "./src/middleware/device.middleware.ts";
 import type { TypedSocketServer } from "./src/types/socket.ts";
 
 declare global {
-  type AuthUserType = Omit<UserModelType, "_id" | "parentDirectoryId" | "password"> & {
+  type AuthUserType = Omit<UserModelType, "_id" | "rootFolderId" | "password"> & {
     _id: string;
-    parentDirectoryId: string;
+    rootFolderId: string;
   };
   interface SessionType {
     userId: string;

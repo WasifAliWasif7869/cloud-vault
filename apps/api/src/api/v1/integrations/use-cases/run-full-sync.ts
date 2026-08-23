@@ -1,7 +1,7 @@
 import { UnrecoverableError } from "bullmq";
 import type { AnyBulkWriteOperation } from "mongoose";
 import { WEB_HOOK_EXPIRY_TIME } from "../../../../config/constants.js";
-import { findDriveConnector } from "../../../../db/models/connector.model.js";
+import ConnectorModel from "../../../../db/models/connector.model.js";
 import DocumentsModel, { type DocumentsModelType } from "../../../../db/models/documents.model.js";
 import { tryFn } from "../../../../lib/global-functions.js";
 import { emitDocumentsAdded } from "../../../../types/socket.js";
@@ -37,7 +37,7 @@ const mirrorDriveFiles = async (drive: DriveClient, connector: ConnectorDocument
       const operations: AnyBulkWriteOperation<DocumentsModelType>[] = [];
       const pageFileIds: (string | undefined)[] = [];
       for (const file of data.files ?? []) {
-        operations.push(toDocumentInsertOp(userId, file));
+        operations.push(toDocumentInsertOp(connector, file));
         pageFileIds.push(file.id ?? undefined);
       }
       await syncTrashedDocumentSchedules(userId, data.files ?? []);
@@ -58,17 +58,18 @@ const mirrorDriveFiles = async (drive: DriveClient, connector: ConnectorDocument
   } while (nextPageToken);
 };
 
-const registerDriveChangeWatch = async (drive: DriveClient, connector: ConnectorDocument, userId: string) => {
+const registerDriveChangeWatch = async (drive: DriveClient, connector: ConnectorDocument) => {
+  const connectorId = connector.id as string;
   const res = await drive.changes.getStartPageToken();
   const pageToken = res.data.startPageToken as string;
   connector.startPageToken = pageToken;
 
-  const channelId = driveWebhookChannelId(userId);
+  const channelId = driveWebhookChannelId(connectorId);
   const webRes = await drive.changes.watch({
     pageToken,
     requestBody: {
       id: channelId,
-      address: driveWebhookAddress(userId),
+      address: driveWebhookAddress(connectorId),
       type: "web_hook",
       expiration: (Date.now() + WEB_HOOK_EXPIRY_TIME).toString(),
     },
@@ -82,19 +83,19 @@ const registerDriveChangeWatch = async (drive: DriveClient, connector: Connector
   await connector.save();
 };
 
-export const runGoogleDriveFullSync = async (userId: string) => {
-  const connector = await findDriveConnector(userId);
+export const runGoogleDriveFullSync = async (connectorId: string) => {
+  const connector = await ConnectorModel.findById(connectorId);
   if (!connector) {
-    console.error("Drive connector not found");
+    console.error(`Drive connector ${connectorId} not found`);
     return;
   }
 
   const drive = createDriveClientForConnector(connector);
   await mirrorDriveFiles(drive, connector);
 
-  const [watchError] = await tryFn(() => registerDriveChangeWatch(drive, connector, userId));
+  const [watchError] = await tryFn(() => registerDriveChangeWatch(drive, connector));
   if (watchError) throw watchError;
 
-  await markConnectorActive(userId);
-  await driveThumbnailQueue.add("driveThumbnail", { userId });
+  await markConnectorActive(connectorId);
+  await driveThumbnailQueue.add("driveThumbnail", { connectorId });
 };

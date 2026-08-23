@@ -18,11 +18,12 @@ const connectorSchema = new mongoose.Schema(
   {
     userId: { type: mongoose.Types.ObjectId, required: true, ref: "User" },
     name: { type: String, required: true },
+    accountEmail: { type: String, required: true },
     type: { type: String, enum: CONNECTOR_TYPES, required: true },
     accessToken: { type: String, required: false, default: "" },
     refreshToken: { type: String, required: false, default: "" },
     expiryDate: { type: Number, required: false, default: undefined },
-    driveRootFolderId: { type: String, required: true },
+    rootFolderId: { type: String, required: true },
     startPageToken: { type: String, required: false, default: "" },
     status: { type: String, enum: CONNECTOR_STATUSES, required: false, default: "syncing" },
     errorCode: { type: String, enum: CONNECTOR_ERROR_CODES, required: false, default: null },
@@ -47,11 +48,15 @@ const connectorSchema = new mongoose.Schema(
 export type ConnectorModelType = mongoose.InferSchemaType<typeof connectorSchema>;
 
 connectorSchema.index({ userId: 1, type: 1 });
+connectorSchema.index({ userId: 1, type: 1, accountEmail: 1 }, { unique: true });
 
 const ConnectorModel =
   (mongoose.models.Connector as mongoose.Model<ConnectorModelType>) ||
   mongoose.model<ConnectorModelType>("Connector", connectorSchema);
 
-export const findDriveConnector = (userId: string) => ConnectorModel.findOne({ userId, type: DRIVE_CONNECTOR_TYPE });
+export const findDriveConnectors = (userId: string) => ConnectorModel.find({ userId, type: DRIVE_CONNECTOR_TYPE });
+
+export const findDriveConnector = (userId: string, connectorId: string) =>
+  ConnectorModel.findOne({ _id: connectorId, userId, type: DRIVE_CONNECTOR_TYPE });
 
 export default ConnectorModel;

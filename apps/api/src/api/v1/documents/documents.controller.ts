@@ -33,13 +33,14 @@ export const listMyDocuments = async (req: Request, res: Response) => {
 
 export const createFolder = async (req: Request, res: Response) => {
   const userId = req.user._id;
-  const { name, parentId, source } = req.body as NewFolderParams;
+  const { name, parentId, source, connectorId } = req.body as NewFolderParams;
   await createNewFolder({
     userId,
     name,
     parentId,
     source,
-    userParentId: req.user.parentDirectoryId.toString(),
+    connectorId,
+    userParentId: req.user.rootFolderId.toString(),
   });
   return res.ok({ message: "Folder Created Successfully" });
 };
@@ -85,7 +86,7 @@ export const initiateUpload = async (req: Request, res: Response) => {
   const result = await initiateFileUpload({
     ...data,
     userId: req.user._id,
-    userParentId: req.user.parentDirectoryId.toString(),
+    userParentId: req.user.rootFolderId.toString(),
   });
   return res.ok({ message: "Upload Initiated", result });
 };

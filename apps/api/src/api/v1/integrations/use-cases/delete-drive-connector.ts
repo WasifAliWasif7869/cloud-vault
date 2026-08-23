@@ -1,21 +1,17 @@
 import mongoose from "mongoose";
-import { findDriveConnector } from "../../../../db/models/connector.model.js";
 import DocumentsModel from "../../../../db/models/documents.model.js";
-import { AppError } from "../../../../lib/app-error.js";
+import UploadingDocuments from "../../../../db/models/uploading-documents.js";
 import { tryFn } from "../../../../lib/global-functions.js";
 import { bucketFileCleaner } from "../../../../queues/bucket-file-cleaner.js";
 import { emitDocumentsDeleted } from "../../../../types/socket.js";
-import { createDriveClientForConnector } from "../drive.shared.js";
+import { createDriveClientForConnector, getOwnedDriveConnector } from "../drive.shared.js";
 
-export const deleteDriveConnectorAndFiles = async (userId: string) => {
-  const driveConnector = await findDriveConnector(userId);
-  if (!driveConnector) {
-    throw AppError.notFound();
-  }
+export const deleteDriveConnectorAndFiles = async (userId: string, connectorId: string) => {
+  const driveConnector = await getOwnedDriveConnector(userId, connectorId);
 
   const driveDocs = await DocumentsModel.find({
     userId,
-    connectorId: "GoogleDrive",
+    connectorId: driveConnector._id,
   })
     .select("documentId thumbnail")
     .lean();
@@ -23,7 +19,8 @@ export const deleteDriveConnectorAndFiles = async (userId: string) => {
   const session = await mongoose.startSession();
   await session.withTransaction(async () => {
     await driveConnector.deleteOne({ session });
-    await DocumentsModel.deleteMany({ userId, connectorId: "GoogleDrive" }, { session });
+    await DocumentsModel.deleteMany({ userId, connectorId: driveConnector._id }, { session });
+    await UploadingDocuments.deleteMany({ userId, connectorId: driveConnector._id }, { session });
   });
   session.endSession();
 
@@ -35,7 +32,7 @@ export const deleteDriveConnectorAndFiles = async (userId: string) => {
     userId,
     driveDocs.map((doc) => doc.documentId).filter((id): id is string => !!id),
   );
-  if (driveConnector?.webhook?.id) {
+  if (driveConnector.webhook?.id && driveConnector.webhook?.resourceId) {
     const drive = createDriveClientForConnector(driveConnector);
     const [stopErr] = await tryFn(() =>
       drive.channels.stop({

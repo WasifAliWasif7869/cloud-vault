@@ -1,7 +1,7 @@
 import type { drive_v3 } from "@googleapis/drive";
 import { UnrecoverableError } from "bullmq";
 import type { AnyBulkWriteOperation } from "mongoose";
-import { findDriveConnector } from "../../../../db/models/connector.model.js";
+import ConnectorModel from "../../../../db/models/connector.model.js";
 import DocumentsModel, { type DocumentsModelType } from "../../../../db/models/documents.model.js";
 import { tryFn } from "../../../../lib/global-functions.js";
 import { emitDocumentsAdded, emitDocumentsDeleted, emitDocumentsUpdated } from "../../../../types/socket.js";
@@ -21,16 +21,17 @@ import {
 import { driveFullSycQueue } from "../queues/drive-full-sync.js";
 import { driveThumbnailQueue } from "../queues/drive-thumbnail.js";
 
-export const runGoogleDriveDeltaSync = async (userId: string) => {
-  const connector = await findDriveConnector(userId);
+export const runGoogleDriveDeltaSync = async (connectorId: string) => {
+  const connector = await ConnectorModel.findById(connectorId);
   if (!connector) {
-    console.error("Drive connector not found");
+    console.error(`Drive connector ${connectorId} not found`);
     return;
   }
+  const userId = connector.userId.toString();
 
   const pageToken = connector.startPageToken;
   if (!pageToken) {
-    await driveFullSycQueue.add("fullSyncQueue", { userId });
+    await driveFullSycQueue.add("fullSyncQueue", { connectorId });
     return;
   }
   const drive = createDriveClientForConnector(connector);
@@ -68,7 +69,7 @@ export const runGoogleDriveDeltaSync = async (userId: string) => {
           upsertFileIds.push(undefined);
         }
       } else if (change.file) {
-        ops.push(toDocumentInsertOp(userId, change.file));
+        ops.push(toDocumentInsertOp(connector, change.file));
         upsertFileIds.push(change.file.id ?? undefined);
         changedFiles.push(change.file);
       }
@@ -98,6 +99,6 @@ export const runGoogleDriveDeltaSync = async (userId: string) => {
     await connector.save();
   }
 
-  await markConnectorActive(userId);
-  await driveThumbnailQueue.add("driveThumbnail", { userId });
+  await markConnectorActive(connectorId);
+  await driveThumbnailQueue.add("driveThumbnail", { connectorId });
 };
