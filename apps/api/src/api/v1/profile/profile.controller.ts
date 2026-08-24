@@ -4,6 +4,7 @@ import type { ChangeEmailValues, ChangePasswordValues, ProfileFormValues } from 
 import { changeEmail } from "./use-cases/change-email.js";
 import { changePassword } from "./use-cases/change-password.js";
 import { getProfile } from "./use-cases/get-profile.js";
+import { getStorageUsage } from "./use-cases/get-storage-usage.js";
 import { listSessions } from "./use-cases/list-sessions.js";
 import { logout } from "./use-cases/logout.js";
 import { revokeAllSessions } from "./use-cases/revoke-all-sessions.js";
@@ -15,6 +16,14 @@ export const getUserInfo = async (req: Request, res: Response) => {
   return res.ok({
     message: "Profile Fetched Successfully!!",
     user,
+  });
+};
+
+export const getUserStorageUsage = async (req: Request, res: Response) => {
+  const storage = await getStorageUsage(req.user);
+  return res.ok({
+    message: "Storage Usage Fetched Successfully!!",
+    storage,
   });
 };
 
