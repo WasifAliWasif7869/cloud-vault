@@ -1,40 +1,35 @@
-import { cn } from "@/lib/utils";
-import { cva, type VariantProps } from "class-variance-authority";
+import { ProgressBar, progressBarVariants } from "@/components/ui/progress-bar";
+import type { VariantProps } from "class-variance-authority";
 import type { StatusEnum } from "../types";
 
-const progressBarVariants = cva("h-full rounded-full transition-[width]", {
-  variants: {
-    variant: {
-      hashing: "bg-info",
-      uploading: "bg-primary",
-      paused: "bg-muted-foreground",
-      completed: "bg-success",
-      cancelled: "bg-muted-foreground",
-      failed: "bg-destructive",
-      error: "bg-destructive",
-    } satisfies Record<StatusEnum, string>,
-  },
-  defaultVariants: { variant: "hashing" },
-});
+type ProgressBarVariant = NonNullable<
+  VariantProps<typeof progressBarVariants>["variant"]
+>;
+
+const STATUS_VARIANT: Record<StatusEnum, ProgressBarVariant> = {
+  hashing: "info",
+  uploading: "primary",
+  paused: "muted",
+  completed: "success",
+  cancelled: "muted",
+  failed: "destructive",
+  error: "destructive",
+};
 
 export function UploadProgress({
   value,
-  variant,
+  variant = "hashing",
   className,
-}: { value: number; className?: string } & VariantProps<
-  typeof progressBarVariants
->) {
+}: {
+  value: number;
+  variant?: StatusEnum;
+  className?: string;
+}) {
   return (
-    <div
-      className={cn(
-        "h-1.5 w-full overflow-hidden rounded-full bg-white/10",
-        className,
-      )}
-    >
-      <div
-        className={progressBarVariants({ variant })}
-        style={{ width: `${value}%` }}
-      />
-    </div>
+    <ProgressBar
+      value={value}
+      variant={STATUS_VARIANT[variant]}
+      className={className}
+    />
   );
 }

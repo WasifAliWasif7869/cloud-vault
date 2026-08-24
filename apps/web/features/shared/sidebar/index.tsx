@@ -1,6 +1,7 @@
 import { Separator } from "@/components/ui/separator";
 import Header from "./header";
 import SidebarItem from "./sidebar-item";
+import StorageUsage from "./storage-usage";
 import { SIDEBAR_GROUP } from "./sidebar-list";
 
 export default function AppSidebar() {
@@ -22,6 +23,7 @@ export default function AppSidebar() {
           </div>
         ))}
       </nav>
+      <StorageUsage />
     </div>
   );
 }
