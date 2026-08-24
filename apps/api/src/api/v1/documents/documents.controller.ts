@@ -85,6 +85,7 @@ export const initiateUpload = async (req: Request, res: Response) => {
   const data = req.body as InitiateUploadPayload;
   const result = await initiateFileUpload({
     ...data,
+    user: req.user,
     userId: req.user._id,
     userParentId: req.user.rootFolderId.toString(),
   });

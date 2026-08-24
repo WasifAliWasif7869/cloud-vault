@@ -31,4 +31,8 @@ export class AppError extends Error {
   static internal(message: string = "Something went wrong!!") {
     return new AppError(500, message);
   }
+
+  static insufficientStorage(message: string = "Not enough storage available") {
+    return new AppError(507, message);
+  }
 }

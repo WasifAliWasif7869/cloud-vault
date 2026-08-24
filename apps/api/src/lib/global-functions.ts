@@ -18,6 +18,14 @@ export const isGoogleDriveFolder = (mimeType: string) => {
   return false;
 };
 
+export const formatBytes = (bytes: number, decimals = 1) => {
+  if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
+  const kilobyte = 1024;
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  const unitIndex = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(kilobyte)));
+  return `${(bytes / kilobyte ** unitIndex).toFixed(decimals)} ${units[unitIndex]}`;
+};
+
 export const getOptimalInterval = (durationInSeconds: number): number => {
   if (durationInSeconds <= 30) return 0.5; // Smooth 0.5s for short clips/TikToks
   if (durationInSeconds <= 120) return 1; // 1s for short videos (2 mins)

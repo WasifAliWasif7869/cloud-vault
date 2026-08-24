@@ -1,7 +1,12 @@
 import mongoose from "mongoose";
+import { PENDING_UPLOAD_GRACE_PERIOD } from "../../../config/constants.js";
 import DocumentsModel from "../../../db/models/documents.model.js";
 import FileModel, { type FilesModelType } from "../../../db/models/file.model.js";
+import UploadingDocuments from "../../../db/models/uploading-documents.js";
+import { AppError } from "../../../lib/app-error.js";
+import { formatBytes } from "../../../lib/global-functions.js";
 import { bucketFileCleaner } from "../../../queues/bucket-file-cleaner.js";
+import { getStorageUsage } from "../profile/use-cases/get-storage-usage.js";
 
 export type FileIdLike = mongoose.Types.ObjectId | string;
 
@@ -55,4 +60,42 @@ export const releaseFileReferences = async (fileIds: FileIdLike[]) => {
     await purgeFileFromBucket(file);
     await FileModel.deleteOne({ _id: fileId });
   }
+};
+
+export const getReservedStorage = async (userId: string, excludeUploadId?: mongoose.Types.ObjectId) => {
+  const [pending] = await UploadingDocuments.aggregate<{ bytes: number }>([
+    {
+      $match: {
+        userId: new mongoose.Types.ObjectId(userId),
+        source: "uploaded",
+        createdAt: { $gte: new Date(Date.now() - PENDING_UPLOAD_GRACE_PERIOD) },
+        ...(excludeUploadId ? { _id: { $ne: excludeUploadId } } : {}),
+      },
+    },
+    { $group: { _id: null, bytes: { $sum: "$size" } } },
+    { $project: { _id: 0, bytes: 1 } },
+  ]);
+  return pending?.bytes ?? 0;
+};
+
+export const assertStorageQuota = async ({
+  user,
+  size,
+  excludeUploadId,
+}: {
+  user: AuthUserType;
+  size: number;
+  excludeUploadId?: mongoose.Types.ObjectId;
+}) => {
+  const { used, total } = await getStorageUsage(user);
+  const reserved = used + (await getReservedStorage(user._id, excludeUploadId));
+  const available = Math.max(total - reserved, 0);
+
+  if (size > available) {
+    throw AppError.insufficientStorage(
+      `Not enough storage. You need ${formatBytes(size - available)} more to upload this file.`,
+    );
+  }
+
+  return { used, reserved, available };
 };

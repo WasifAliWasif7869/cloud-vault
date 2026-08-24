@@ -7,10 +7,12 @@ import * as storage from "../../../../lib/storage.js";
 import { getOwnedDriveConnector } from "../../integrations/drive.shared.js";
 import { createDriveResumableUpload } from "../../integrations/use-cases/create-drive-resumable-upload.js";
 import type { InitiateUploadPayload } from "../documents.schema.js";
-import { findOwnDocumentByHash } from "../files.shared.js";
+import { assertStorageQuota, findOwnDocumentByHash } from "../files.shared.js";
 
-export const initiateFileUpload = async (data: InitiateUploadPayload & { userId: string; userParentId: string }) => {
-  const { hash, userId, name, size, mimeType, parentId, userParentId, source, connectorId } = data;
+export const initiateFileUpload = async (
+  data: InitiateUploadPayload & { user: AuthUserType; userId: string; userParentId: string },
+) => {
+  const { hash, user, userId, name, size, mimeType, parentId, userParentId, source, connectorId } = data;
 
   if (source === "drive") {
     if (!connectorId) {
@@ -69,6 +71,7 @@ export const initiateFileUpload = async (data: InitiateUploadPayload & { userId:
   });
 
   const uploadingDoc = await UploadingDocuments.findOne({ userId, hash });
+  await assertStorageQuota({ user, size, excludeUploadId: uploadingDoc?._id });
   if (uploadingDoc) {
     const uploadId = uploadingDoc.uploadId!;
     const bucketKey = uploadingDoc.bucketKey!;
