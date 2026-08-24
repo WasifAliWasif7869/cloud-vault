@@ -1,8 +1,9 @@
 import { UPLOAD_CHUNK_SIZE } from "@/lib/constants";
 import { useUploadStore } from "@/stores/use-upload-store";
-import { isCancel } from "axios";
+import { isAxiosError, isCancel } from "axios";
 import pLimit from "p-limit";
-import { HashWorkerReturnMessage, UploadJobRecord } from "../types";
+import { toast } from "sonner";
+import { HashWorkerReturnMessage, StatusEnum, UploadJobRecord } from "../types";
 import {
   getDriveUploadedBytes,
   initiateFileUpload,
@@ -36,6 +37,19 @@ const sessionJobs = new Map<
     documentId?: string;
   }
 >();
+
+const QUEUED_STATUSES: StatusEnum[] = ["hashing", "uploading", "paused"];
+
+const getQueuedBytes = () =>
+  useUploadStore
+    .getState()
+    .files.filter(
+      (file) =>
+        file.source !== "drive" &&
+        file.tag !== "already-exists" &&
+        QUEUED_STATUSES.includes(file.status),
+    )
+    .reduce((total, file) => total + file.size, 0);
 
 const isAbortError = (error: unknown) =>
   isCancel(error) ||
@@ -109,10 +123,24 @@ export const initUpload = async (
   parentId: string,
   source: string,
   connectorId?: string,
+  availableBytes?: number,
 ) => {
   const handlers = await window.showOpenFilePicker({ multiple: true });
 
-  handlers.forEach((handler) => {
+  let remaining =
+    availableBytes === undefined
+      ? Number.POSITIVE_INFINITY
+      : availableBytes - getQueuedBytes();
+  const rejected: string[] = [];
+
+  for (const handler of handlers) {
+    const file = await handler.getFile();
+    if (file.size > remaining) {
+      rejected.push(file.name);
+      continue;
+    }
+    remaining -= file.size;
+
     const id = crypto.randomUUID();
     sessionJobs.set(id, { handler, parentId, source, connectorId });
     useUploadStore.getState().addFile({
@@ -125,7 +153,15 @@ export const initUpload = async (
     });
 
     startProcessing(id, handler, parentId, source, connectorId);
-  });
+  }
+
+  if (rejected.length) {
+    toast.error(
+      rejected.length === 1
+        ? `"${rejected[0]}" does not fit in your remaining storage.`
+        : `${rejected.length} files do not fit in your remaining storage.`,
+    );
+  }
 };
 
 export const restoreUploads = async () => {
@@ -422,6 +458,10 @@ const processUpload = async (
   } catch (error) {
     if (isAbortError(error)) return;
     console.error(error);
+    const message = isAxiosError<BaseApiResponse>(error)
+      ? error.response?.data.message
+      : undefined;
+    if (message) toast.error(message);
     useUploadStore.getState().updateFile({ id, status: "error", speed: 0 });
     updateUploadJobInDB(id, { status: "error" });
   }
