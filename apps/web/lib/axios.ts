@@ -1,9 +1,17 @@
 import axios, { AxiosRequestConfig } from "axios";
+import { getBrowserTimezone } from "./date";
 import { AUTH_PATH_PREFIX, ROUTES } from "./routes";
 
 const axiosApi = axios.create({
   baseURL: process.env.NEXT_PUBLIC_BASE_BACKEND_URL,
   withCredentials: true,
+});
+
+axiosApi.interceptors.request.use((request) => {
+  if (typeof window !== "undefined") {
+    request.headers.set("X-Timezone", getBrowserTimezone());
+  }
+  return request;
 });
 
 axiosApi.interceptors.response.use(

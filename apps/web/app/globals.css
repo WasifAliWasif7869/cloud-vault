@@ -59,6 +59,14 @@
   --overlay: rgb(0 0 0 / 0.4); /* modal backdrop */
   --radius: 0.625rem;
 
+  /* ---- Chart categorical palette (fixed slot order, never cycled) ---- */
+  --chart-1: #3987e5;
+  --chart-2: #d95926;
+  --chart-3: #199e70;
+  --chart-4: #c98500;
+  --chart-5: #d55181;
+  --chart-6: #008300;
+
   /* ---- App palette: folder colors (for the file/folder grid) ---- */
   --folder-amber: #ecae47;
   --folder-green: #5bbf7b;
@@ -129,6 +137,14 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-overlay: var(--overlay);
+
+  /* Chart palette */
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
 
   /* Folder palette */
   --color-folder-amber: var(--folder-amber);
