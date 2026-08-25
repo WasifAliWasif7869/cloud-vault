@@ -8,6 +8,7 @@ import { deviceMiddleware } from "./middleware/device.middleware.js";
 import { errorMiddleware } from "./middleware/error.middleware.js";
 import { AttachHandlers } from "./middleware/handlers.js";
 import { notFoundMiddleware } from "./middleware/not-found.middleware.js";
+import { timezoneMiddleware } from "./middleware/timezone.middleware.js";
 import "./workers/worker-loader.js";
 import { config } from "./config/index.js";
 
@@ -26,6 +27,7 @@ export const createApp: () => Express = () => {
     }),
   );
   app.use(deviceMiddleware);
+  app.use(timezoneMiddleware);
 
   app.use(express.urlencoded({ extended: true }));
 

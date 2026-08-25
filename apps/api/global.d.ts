@@ -26,6 +26,7 @@ declare global {
     }
     export interface Request {
       sessionId: string;
+      timezone: string;
       user: AuthUserType;
       deviceDetails: DeviceDetails;
       loggedDeviceDetails: SessionType["deviceDetails"];
