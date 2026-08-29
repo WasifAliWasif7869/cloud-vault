@@ -7,12 +7,13 @@
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
     "dev": "tsx watch --env-file=.env src/index.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/index.js",
     "email": "tsx --env-file=.env node_modules/react-email/dist/cli/index.mjs dev --dir src/lib/emails/templates/ --port 3001",
     "format": "biome format --write .",
     "lint": "biome lint .",
     "lint:fix": "biome lint --write .",
-    "check": "biome check --write .",
-    "seed": "tsx --env-file=.env src/seed/index.ts"
+    "check": "biome check --write ."
   },
   "keywords": [],
   "author": "",
