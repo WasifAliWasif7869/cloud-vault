@@ -17,25 +17,29 @@ export const DEVICE_ICONS: Record<string, LucideIcon> = {
 export const DEFAULT_DEVICE_ICON = Laptop;
 
 export function getDeviceName(deviceDetails: SessionDeviceDetails) {
-  const model = [deviceDetails.device.vendor, deviceDetails.device.model]
+  const model = [deviceDetails.device?.vendor, deviceDetails.device?.model]
     .filter(Boolean)
     .join(" ");
 
-  return model || deviceDetails.os.name || "Unknown device";
+  return model || deviceDetails.os?.name || "Unknown device";
 }
 
 export function getBrowserLabel(deviceDetails: SessionDeviceDetails) {
   const browser = [
-    deviceDetails.browser.name,
-    deviceDetails.browser.major || deviceDetails.browser.version,
+    deviceDetails.browser?.name,
+    deviceDetails.browser?.major || deviceDetails.browser?.version,
   ]
     .filter(Boolean)
     .join(" ");
-  const os = [deviceDetails.os.name, deviceDetails.os.version]
+  const os = [deviceDetails.os?.name, deviceDetails.os?.version]
     .filter(Boolean)
     .join(" ");
 
-  return [browser, os].filter(Boolean).join(" • ") || deviceDetails.ua;
+  return (
+    [browser, os].filter(Boolean).join(" • ") ||
+    deviceDetails.ua ||
+    "Unknown browser"
+  );
 }
 
 export function getLocationLabel(session: UserSession) {

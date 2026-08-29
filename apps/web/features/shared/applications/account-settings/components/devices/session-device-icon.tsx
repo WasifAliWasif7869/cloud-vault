@@ -7,7 +7,7 @@ export default function SessionDeviceIcon({
 }: {
   session: UserSession;
 }) {
-  const { type } = session.deviceDetails.device;
+  const type = session.deviceDetails.device?.type;
   const DeviceIcon = (type && DEVICE_ICONS[type]) || DEFAULT_DEVICE_ICON;
 
   return (
