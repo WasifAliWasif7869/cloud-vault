@@ -16,7 +16,7 @@ export const reportDriveSyncFailure = (job: Job<{ connectorId: string }> | undef
 };
 
 export const driveWorkerOptions = {
-  connection: { host: config.redisHost, port: config.redisPort },
+  connection: { url: config.redisUrl },
   settings: {
     backoffStrategy: (attemptsMade: number, _type: string | undefined, error: Error | undefined) => {
       if (error instanceof gaxios.GaxiosError && error.status === 429) {

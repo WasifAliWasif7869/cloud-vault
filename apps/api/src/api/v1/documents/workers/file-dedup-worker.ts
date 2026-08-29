@@ -13,10 +13,7 @@ const fileDedupWorker = new Worker(
     return await dedupeStoredFiles();
   },
   {
-    connection: {
-      host: config.redisHost,
-      port: config.redisPort,
-    },
+    connection: { url: config.redisUrl },
   },
 );
 

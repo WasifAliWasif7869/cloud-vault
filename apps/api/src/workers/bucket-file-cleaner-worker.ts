@@ -7,7 +7,7 @@ const bucketFileCleanerWorker = new Worker<{ key: string }>(
   async (job) => {
     await deleteFileFromBucket(job.data.key);
   },
-  { connection: { host: config.redisHost, port: config.redisPort } },
+  { connection: { url: config.redisUrl } },
 );
 
 bucketFileCleanerWorker.on("failed", (job) => {

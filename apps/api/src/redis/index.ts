@@ -1,9 +1,7 @@
 import redis, { type RedisClientType } from "redis";
 import { config } from "../config/index.js";
 
-export const redisClient: RedisClientType = redis.createClient({
-  socket: { host: config.redisHost, port: config.redisPort },
-});
+export const redisClient: RedisClientType = redis.createClient({ url: config.redisUrl });
 
 async function connectToRedis() {
   try {

@@ -8,8 +8,7 @@ export const config = {
   port: process.env.PORT ?? "4000",
   mongodbUri: requireEnv("MONGODB_URI"),
   bcryptRounds: Number(process.env.BCRYPT_ROUNDS ?? "10"),
-  redisHost: requireEnv("REDIS_HOST"),
-  redisPort: Number(requireEnv("REDIS_PORT")),
+  redisUrl: requireEnv("REDIS_URL"),
   frontendBaseUrl: requireEnv("FRONTEND_BASE_URL"),
   baseUrl: requireEnv("BASE_URL"),
   google: {

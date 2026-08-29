@@ -2,18 +2,29 @@ services:
   mongo:
     image: mongo:8
     restart: unless-stopped
+    # Single-node replica set: multi-document transactions require one.
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
     # Not published to the host: the backend reaches it over the compose network.
     # Uncomment to inspect with a local client (pick a free port, 27017 is usually taken).
+    # From the host add ?directConnection=true — the set advertises itself as
+    # "mongo:27017", a name only resolvable inside the compose network.
     # ports:
     #   - "127.0.0.1:27018:27017"
     volumes:
       - mongo-data:/data/db
+    # Doubles as the replica set initiator: rs.status() throws until the set
+    # exists, so the first check initiates it, then every check requires PRIMARY.
     healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
-      interval: 10s
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - "try { rs.status() } catch { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] }) } quit(db.hello().isWritablePrimary ? 0 : 1)"
+      interval: 5s
       timeout: 5s
-      retries: 10
-      start_period: 20s
+      retries: 20
+      start_period: 30s
 
   redis:
     image: redis:8-alpine
@@ -41,9 +52,8 @@ services:
     environment:
       NODE_ENV: production
       PORT: "4000"
-      MONGODB_URI: mongodb://mongo:27017/CloudVault
-      REDIS_HOST: redis
-      REDIS_PORT: "6379"
+      MONGODB_URI: mongodb://mongo:27017/CloudVault?replicaSet=rs0
+      REDIS_URL: redis://redis:6379
     ports:
       - "4000:4000"
     depends_on:

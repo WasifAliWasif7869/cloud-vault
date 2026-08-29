@@ -61,10 +61,7 @@ const generateThumbnailWorker = new Worker<{ fileId: string }>(
     }
   },
   {
-    connection: {
-      host: config.redisHost,
-      port: config.redisPort,
-    },
+    connection: { url: config.redisUrl },
   },
 );
 

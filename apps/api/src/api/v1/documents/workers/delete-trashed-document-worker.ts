@@ -9,10 +9,7 @@ const deleteTrashedDocumentWorker = new Worker<DeleteTrashedDocumentPayload>(
     await deleteExpiredTrashedDocument(job.data);
   },
   {
-    connection: {
-      host: config.redisHost,
-      port: config.redisPort,
-    },
+    connection: { url: config.redisUrl },
   },
 );
 

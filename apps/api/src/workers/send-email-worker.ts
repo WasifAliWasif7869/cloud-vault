@@ -9,7 +9,7 @@ const sendEmailWorker = new Worker<SendEmailPayload>(
     await sendMail(job.data);
   },
   {
-    connection: { host: config.redisHost, port: config.redisPort },
+    connection: { url: config.redisUrl },
     concurrency: 5,
   },
 );

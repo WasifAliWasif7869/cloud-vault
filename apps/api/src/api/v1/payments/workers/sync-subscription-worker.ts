@@ -16,10 +16,7 @@ const syncSubscriptionWorker = new Worker<{ event: StripeWebhookEvent }>(
     });
   },
   {
-    connection: {
-      host: config.redisHost,
-      port: config.redisPort,
-    },
+    connection: { url: config.redisUrl },
   },
 );
 
