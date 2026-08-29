@@ -8,8 +8,8 @@ services:
     # Uncomment to inspect with a local client (pick a free port, 27017 is usually taken).
     # From the host add ?directConnection=true — the set advertises itself as
     # "mongo:27017", a name only resolvable inside the compose network.
-    # ports:
-    #   - "127.0.0.1:27018:27017"
+    ports:
+      - "127.0.0.1:27018:27017"
     volumes:
       - mongo-data:/data/db
     # Doubles as the replica set initiator: rs.status() throws until the set
@@ -30,8 +30,8 @@ services:
     image: redis:8-alpine
     restart: unless-stopped
     command: ["redis-server", "--appendonly", "yes"]
-    # ports:
-    #   - "127.0.0.1:6380:6379"
+    ports:
+      - "127.0.0.1:6380:6379"
     volumes:
       - redis-data:/data
     healthcheck:
