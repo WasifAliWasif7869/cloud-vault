@@ -39,6 +39,7 @@
     "google-auth-library": "^10.6.2",
     "googleapis": "^171.4.0",
     "mongoose": "^9.6.1",
+    "playwright": "^1.62.1",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-email": "^6.9.2",
@@ -48,6 +49,7 @@
     "socket.io": "^4.8.3",
     "stripe": "^22.4.0",
     "ua-parser-js": "^2.0.10",
+    "werift": "^0.24.4",
     "zod": "^4.4.3"
   },
   "devDependencies": {
