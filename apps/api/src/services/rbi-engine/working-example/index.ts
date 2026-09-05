@@ -31,7 +31,7 @@ async function initBrowser() {
   });
 
   page = await context.newPage();
-  await page.goto("https://news.ycombinator.com");
+  await page.goto("https://youtube.com");
 
   // Create a raw CDP session for sub-10ms input injection
   cdpSession = await context.newCDPSession(page);
@@ -44,8 +44,6 @@ function startFFmpeg() {
   const ffmpegArgs = [
     "-f",
     "avfoundation",
-    "-capture_cursor",
-    "1",
     "-r",
     "30",
     // '1' is your screen, 'BlackHole 2ch' is the audio device we just installed
@@ -120,8 +118,6 @@ app.post("/connect", async (req, res) => {
     audioTrack.writeRtp(RtpPacket.deSerialize(msg));
   });
   audioSocket.bind(AUDIO_RTP_PORT);
-
-  // ... (Keep your existing pc.ondatachannel input code here) ...
 
   // Setup DataChannel for Input Events (Keep this exactly as you had it)
   pc.ondatachannel = (event) => {
