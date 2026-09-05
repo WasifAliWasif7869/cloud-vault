@@ -26,4 +26,7 @@ export const config = {
   stripeWebhookSecret: requireEnv("STRIPE_WEBHOOK_SECRET"),
   resendApiKey: requireEnv("RESEND_API_KEY"),
   resendFromEmail: process.env.RESEND_FROM_EMAIL ?? "CloudVault <onboarding@resend.dev>",
+  rbi: {
+    captureDevice: process.env.RBI_CAPTURE_DEVICE ?? "1:BlackHole 2ch",
+  },
 } as const;
