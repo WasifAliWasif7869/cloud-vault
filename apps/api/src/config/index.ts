@@ -27,6 +27,6 @@ export const config = {
   resendApiKey: requireEnv("RESEND_API_KEY"),
   resendFromEmail: process.env.RESEND_FROM_EMAIL ?? "CloudVault <onboarding@resend.dev>",
   rbi: {
-    captureDevice: process.env.RBI_CAPTURE_DEVICE ?? "1:BlackHole 2ch",
+    browserWsEndpoint: process.env.RBI_BROWSER_WS_ENDPOINT ?? "ws://127.0.0.1:5400/rbi",
   },
 } as const;

@@ -4,15 +4,15 @@ import { AppError } from "../../lib/app-error.js";
 import { tryFn } from "../../lib/global-functions.js";
 import { dispatchInputEvent, getRemoteBrowser } from "./browser-session.js";
 import { rbiInputEventSchema } from "./input-events.js";
-import { addMediaSubscriber, removeMediaSubscriber, startMediaPipeline } from "./media-pipeline.js";
+import { addMediaSubscriber, removeMediaSubscriber, startMediaReceiver } from "./media-receiver.js";
 
 const CLOSED_STATES = ["closed", "failed", "disconnected"];
 
 export const createRbiSession = async (offer: RTCSessionDescriptionInit) => {
   const [browserError, browser] = await tryFn(() => getRemoteBrowser());
-  if (browserError) throw AppError.internal("Failed to start the isolated browser");
+  if (browserError) throw AppError.internal("Failed to reach the isolated browser worker");
 
-  startMediaPipeline();
+  startMediaReceiver();
 
   const peerConnection = new RTCPeerConnection({ iceServers: [{ urls: RBI_STUN_SERVER }] });
   const videoTrack = new MediaStreamTrack({ kind: "video" });

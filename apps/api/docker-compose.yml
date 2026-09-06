@@ -41,6 +41,26 @@ services:
       retries: 10
       start_period: 5s
 
+  rbi-worker:
+    build:
+      context: ./docker/rbi-worker
+    restart: unless-stopped
+    init: true
+    shm_size: "1gb"
+    environment:
+      RBI_SCREEN: "1280x720"
+      # Where ffmpeg pushes RTP: the composed backend by default, or
+      # host.docker.internal when the backend runs on the host via pnpm dev.
+      RBI_RTP_HOST: ${RBI_RTP_HOST:-backend}
+      # Set to 0 to drop the audio track: Chrome pads the video jitter buffer to
+      # keep A/V in sync, so audio timing directly costs video latency.
+      RBI_AUDIO_ENABLED: ${RBI_AUDIO_ENABLED:-1}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    # Published for host-side development; compose services reach it by name.
+    ports:
+      - "127.0.0.1:5400:5400"
+
   backend:
     build:
       context: .
@@ -54,6 +74,7 @@ services:
       PORT: "4000"
       MONGODB_URI: mongodb://mongo:27017/CloudVault?replicaSet=rs0
       REDIS_URL: redis://redis:6379
+      RBI_BROWSER_WS_ENDPOINT: ws://rbi-worker:5400/rbi
     ports:
       - "4000:4000"
     depends_on:
@@ -61,6 +82,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      rbi-worker:
+        condition: service_started
 
 volumes:
   mongo-data:

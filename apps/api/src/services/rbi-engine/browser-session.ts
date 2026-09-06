@@ -1,6 +1,7 @@
 import type { CDPSession, Page } from "playwright";
 import { chromium } from "playwright";
-import { RBI_START_URL, RBI_VIEWPORT } from "../../config/constants.js";
+import { RBI_START_URL } from "../../config/constants.js";
+import { config } from "../../config/index.js";
 import type { RbiInputEvent } from "./input-events.js";
 
 export interface RemoteBrowser {
@@ -11,17 +12,17 @@ export interface RemoteBrowser {
 let remoteBrowser: RemoteBrowser | null = null;
 let launching: Promise<RemoteBrowser> | null = null;
 
-const launch = async () => {
-  const browser = await chromium.launch({
-    headless: false,
-    args: ["--start-fullscreen", "--disable-infobars", "--hide-scrollbars"],
-  });
+const connectRemoteBrowser = async () => {
+  const browser = await chromium.connect(config.rbi.browserWsEndpoint);
 
-  const context = await browser.newContext({ viewport: RBI_VIEWPORT });
+  const context = await browser.newContext({ viewport: null });
   const page = await context.newPage();
   await page.goto(RBI_START_URL);
 
   const cdp = await context.newCDPSession(page);
+  const { windowId } = await cdp.send("Browser.getWindowForTarget");
+  await cdp.send("Browser.setWindowBounds", { windowId, bounds: { windowState: "fullscreen" } });
+
   browser.on("disconnected", () => {
     remoteBrowser = null;
     launching = null;
@@ -34,7 +35,7 @@ const launch = async () => {
 export const getRemoteBrowser = async () => {
   if (remoteBrowser) return remoteBrowser;
   if (!launching) {
-    launching = launch().catch((error) => {
+    launching = connectRemoteBrowser().catch((error) => {
       launching = null;
       throw error;
     });
