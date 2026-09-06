@@ -2,14 +2,14 @@ import { MediaStreamTrack, RTCPeerConnection, type RTCSessionDescriptionInit } f
 import { RBI_STUN_SERVER } from "../../config/constants.js";
 import { AppError } from "../../lib/app-error.js";
 import { tryFn } from "../../lib/global-functions.js";
-import { dispatchInputEvent, getBrowserCdpSession } from "./browser-session.js";
+import { dispatchInputEvent, getRemoteBrowser } from "./browser-session.js";
 import { rbiInputEventSchema } from "./input-events.js";
 import { addMediaSubscriber, removeMediaSubscriber, startMediaPipeline } from "./media-pipeline.js";
 
 const CLOSED_STATES = ["closed", "failed", "disconnected"];
 
 export const createRbiSession = async (offer: RTCSessionDescriptionInit) => {
-  const [browserError, session] = await tryFn(() => getBrowserCdpSession());
+  const [browserError, browser] = await tryFn(() => getRemoteBrowser());
   if (browserError) throw AppError.internal("Failed to start the isolated browser");
 
   startMediaPipeline();
@@ -31,7 +31,7 @@ export const createRbiSession = async (offer: RTCSessionDescriptionInit) => {
       const event = rbiInputEventSchema.safeParse(payload);
       if (!event.success) return;
 
-      const [error] = await tryFn(() => dispatchInputEvent(session, event.data));
+      const [error] = await tryFn(() => dispatchInputEvent(browser, event.data));
       if (error) console.error(error);
     });
   });

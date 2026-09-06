@@ -1,10 +1,15 @@
-import type { CDPSession } from "playwright";
+import type { CDPSession, Page } from "playwright";
 import { chromium } from "playwright";
 import { RBI_START_URL, RBI_VIEWPORT } from "../../config/constants.js";
 import type { RbiInputEvent } from "./input-events.js";
 
-let cdpSession: CDPSession | null = null;
-let launching: Promise<CDPSession> | null = null;
+export interface RemoteBrowser {
+  page: Page;
+  cdp: CDPSession;
+}
+
+let remoteBrowser: RemoteBrowser | null = null;
+let launching: Promise<RemoteBrowser> | null = null;
 
 const launch = async () => {
   const browser = await chromium.launch({
@@ -16,18 +21,18 @@ const launch = async () => {
   const page = await context.newPage();
   await page.goto(RBI_START_URL);
 
-  const session = await context.newCDPSession(page);
+  const cdp = await context.newCDPSession(page);
   browser.on("disconnected", () => {
-    cdpSession = null;
+    remoteBrowser = null;
     launching = null;
   });
 
-  cdpSession = session;
-  return session;
+  remoteBrowser = { page, cdp };
+  return remoteBrowser;
 };
 
-export const getBrowserCdpSession = async () => {
-  if (cdpSession) return cdpSession;
+export const getRemoteBrowser = async () => {
+  if (remoteBrowser) return remoteBrowser;
   if (!launching) {
     launching = launch().catch((error) => {
       launching = null;
@@ -37,19 +42,13 @@ export const getBrowserCdpSession = async () => {
   return launching;
 };
 
-const keyEventText = (key: string) => {
-  if (key === "Enter") return "\r";
-  if (key === "Tab") return "\t";
-  return key.length === 1 ? key : undefined;
-};
-
-export const dispatchInputEvent = async (session: CDPSession, event: RbiInputEvent) => {
+export const dispatchInputEvent = async ({ page, cdp }: RemoteBrowser, event: RbiInputEvent) => {
   switch (event.type) {
     case "mouseMove":
-      return session.send("Input.dispatchMouseEvent", { type: "mouseMoved", button: "none", x: event.x, y: event.y });
+      return cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", button: "none", x: event.x, y: event.y });
 
     case "mouseClick":
-      return session.send("Input.dispatchMouseEvent", {
+      return cdp.send("Input.dispatchMouseEvent", {
         type: event.down ? "mousePressed" : "mouseReleased",
         button: event.button,
         clickCount: 1,
@@ -58,7 +57,7 @@ export const dispatchInputEvent = async (session: CDPSession, event: RbiInputEve
       });
 
     case "mouseWheel":
-      return session.send("Input.dispatchMouseEvent", {
+      return cdp.send("Input.dispatchMouseEvent", {
         type: "mouseWheel",
         button: "none",
         x: event.x,
@@ -67,18 +66,10 @@ export const dispatchInputEvent = async (session: CDPSession, event: RbiInputEve
         deltaY: event.deltaY,
       });
 
-    case "keyEvent": {
-      const text = keyEventText(event.key);
-      return session.send("Input.dispatchKeyEvent", {
-        type: event.down ? (text ? "keyDown" : "rawKeyDown") : "keyUp",
-        key: event.key,
-        text: event.down ? text : undefined,
-        windowsVirtualKeyCode: event.keyCode,
-        nativeVirtualKeyCode: event.keyCode,
-      });
-    }
+    case "keyEvent":
+      return event.down ? page.keyboard.down(event.key) : page.keyboard.up(event.key);
 
     case "navigate":
-      return session.send("Page.navigate", { url: event.url });
+      return cdp.send("Page.navigate", { url: event.url });
   }
 };

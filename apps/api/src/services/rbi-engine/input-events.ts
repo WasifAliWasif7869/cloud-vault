@@ -16,12 +16,7 @@ export const rbiInputEventSchema = z.discriminatedUnion("type", [
     deltaX: z.number(),
     deltaY: z.number(),
   }),
-  z.object({
-    type: z.literal("keyEvent"),
-    down: z.boolean(),
-    key: z.string(),
-    keyCode: z.number(),
-  }),
+  z.object({ type: z.literal("keyEvent"), down: z.boolean(), key: z.string().min(1) }),
   z.object({ type: z.literal("navigate"), url: z.url() }),
 ]);
 
