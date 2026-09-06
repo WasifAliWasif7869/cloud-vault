@@ -2,6 +2,8 @@ import { create } from "zustand";
 
 export type BrowserMode = "persistent" | "anonymous";
 
+export type BrowserConnection = "idle" | "connecting" | "connected";
+
 export interface BrowserTab {
   id: string;
   title: string;
@@ -14,6 +16,10 @@ interface BrowserStore {
   activeTabId: string | null;
   /** Kept aside so a persistent session can be resumed after the window closes. */
   persistedTabs: BrowserTab[];
+  connection: BrowserConnection;
+  stream: MediaStream | null;
+  setConnection: (connection: BrowserConnection) => void;
+  setStream: (stream: MediaStream | null) => void;
   startSession: (mode: BrowserMode) => void;
   endSession: () => void;
   openTab: () => void;
@@ -43,6 +49,12 @@ export const useBrowserStore = create<BrowserStore>((set, get) => {
     tabs: [],
     activeTabId: null,
     persistedTabs: [],
+    connection: "idle",
+    stream: null,
+
+    setConnection: (connection) => set({ connection }),
+
+    setStream: (stream) => set({ stream }),
 
     startSession: (mode) => {
       const { persistedTabs } = get();
@@ -61,6 +73,8 @@ export const useBrowserStore = create<BrowserStore>((set, get) => {
         tabs: [],
         activeTabId: null,
         persistedTabs: mode === "persistent" ? tabs : [],
+        connection: "idle",
+        stream: null,
       });
     },
 

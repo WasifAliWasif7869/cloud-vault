@@ -1,8 +1,9 @@
 "use client";
 
 import { useBrowserStore } from "@/stores/use-browser-store";
-import { Globe, PlugZap, VenetianMask } from "lucide-react";
+import { Globe, Loader2, PlugZap, VenetianMask } from "lucide-react";
 import { displayUrl, isAnonymous } from "../lib/browser";
+import BrowserScreen from "./browser-screen";
 
 function NewTabState() {
   const mode = useBrowserStore((state) => state.mode);
@@ -44,26 +45,49 @@ function DisconnectedState({ url }: { url: string }) {
         <p className="max-w-sm text-xs text-muted-foreground">
           The isolated browser backend isn&apos;t connected yet, so{" "}
           <span className="text-foreground">{displayUrl(url)}</span> can&apos;t
-          be loaded. The address bar and tabs work — pages will render here once
-          a session can be provisioned.
+          be loaded. Hit <span className="text-foreground">Connect</span> to
+          provision a session — the page will render right here.
         </p>
       </div>
     </div>
   );
 }
 
-export default function BrowserViewport() {
+function ConnectingState() {
+  return (
+    <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
+      <div className="grid size-16 place-items-center rounded-2xl bg-white/5">
+        <Loader2 className="size-8 animate-spin text-muted-foreground" />
+      </div>
+      <div className="space-y-1">
+        <p className="text-sm font-semibold text-foreground-strong">
+          Provisioning your session
+        </p>
+        <p className="max-w-sm text-xs text-muted-foreground">
+          Negotiating a secure stream with the isolated browser.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function SessionState() {
   const tabs = useBrowserStore((state) => state.tabs);
   const activeTabId = useBrowserStore((state) => state.activeTabId);
+  const connection = useBrowserStore((state) => state.connection);
+  const stream = useBrowserStore((state) => state.stream);
   const activeTab = tabs.find((tab) => tab.id === activeTabId);
 
+  if (connection === "connecting") return <ConnectingState />;
+  if (stream) return <BrowserScreen stream={stream} />;
+  if (activeTab?.url) return <DisconnectedState url={activeTab.url} />;
+  return <NewTabState />;
+}
+
+export default function BrowserViewport() {
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto bg-black/15">
-      {activeTab?.url ? (
-        <DisconnectedState url={activeTab.url} />
-      ) : (
-        <NewTabState />
-      )}
+    <div className="min-h-0 flex-1 overflow-hidden bg-black/15">
+      <SessionState />
     </div>
   );
 }

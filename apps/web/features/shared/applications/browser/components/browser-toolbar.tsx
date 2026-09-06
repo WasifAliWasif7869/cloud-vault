@@ -2,20 +2,46 @@
 
 import { Button } from "@/components/ui/button";
 import { useBrowserStore } from "@/stores/use-browser-store";
-import { ArrowLeft, ArrowRight, Lock, RotateCw, Search } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Loader2,
+  Lock,
+  PlugZap,
+  RotateCw,
+  Search,
+  Unplug,
+} from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { displayUrl, normalizeUrl } from "../lib/browser";
+import {
+  connectBrowser,
+  disconnectBrowser,
+  sendBrowserInput,
+} from "../lib/rbi-session";
+
+const CONNECT_LABELS = {
+  idle: "Connect",
+  connecting: "Connecting",
+  connected: "Disconnect",
+} as const;
 
 export default function BrowserToolbar() {
   const activeTabId = useBrowserStore((state) => state.activeTabId);
   const tabs = useBrowserStore((state) => state.tabs);
   const navigate = useBrowserStore((state) => state.navigate);
+  const connection = useBrowserStore((state) => state.connection);
   const activeTab = tabs.find((tab) => tab.id === activeTabId);
 
   const [draft, setDraft] = useState("");
   const [invalid, setInvalid] = useState(false);
 
   const value = draft || (activeTab ? displayUrl(activeTab.url) : "");
+
+  const goTo = (id: string, url: string) => {
+    navigate(id, url);
+    sendBrowserInput({ type: "navigate", url });
+  };
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -27,7 +53,15 @@ export default function BrowserToolbar() {
     }
     setInvalid(false);
     setDraft("");
-    navigate(activeTab.id, url);
+    goTo(activeTab.id, url);
+  };
+
+  const handleConnection = () => {
+    if (connection === "idle") {
+      connectBrowser();
+      return;
+    }
+    disconnectBrowser();
   };
 
   return (
@@ -43,7 +77,7 @@ export default function BrowserToolbar() {
         variant="ghost"
         aria-label="Reload"
         disabled={!activeTab?.url}
-        onClick={() => activeTab && navigate(activeTab.id, activeTab.url)}
+        onClick={() => activeTab && goTo(activeTab.id, activeTab.url)}
       >
         <RotateCw />
       </Button>
@@ -72,6 +106,23 @@ export default function BrowserToolbar() {
           />
         </div>
       </form>
+
+      <Button
+        size="sm"
+        variant={connection === "connected" ? "secondary" : "default"}
+        className="shrink-0"
+        disabled={connection === "connecting"}
+        onClick={handleConnection}
+      >
+        {connection === "connecting" ? (
+          <Loader2 className="animate-spin" />
+        ) : connection === "connected" ? (
+          <Unplug />
+        ) : (
+          <PlugZap />
+        )}
+        {CONNECT_LABELS[connection]}
+      </Button>
     </div>
   );
 }

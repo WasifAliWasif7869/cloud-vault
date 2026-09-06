@@ -4,6 +4,7 @@ import { useBrowserStore } from "@/stores/use-browser-store";
 import { useEffect } from "react";
 import BrowserShell from "./components/browser-shell";
 import ModePicker from "./components/mode-picker";
+import { disconnectBrowser } from "./lib/rbi-session";
 
 export default function Browser() {
   const mode = useBrowserStore((state) => state.mode);
@@ -13,7 +14,10 @@ export default function Browser() {
   // a persistent one hands its tabs over for next time, an anonymous one
   // drops everything. Minimizing only hides the window, so it stays alive.
   useEffect(() => {
-    return () => endSession();
+    return () => {
+      disconnectBrowser();
+      endSession();
+    };
   }, [endSession]);
 
   return mode ? <BrowserShell /> : <ModePicker />;

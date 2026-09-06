@@ -58,3 +58,49 @@ export const normalizeUrl = (input: string) => {
 
 export const displayUrl = (url: string) =>
   url.replace(/^https:\/\//, "").replace(/\/$/, "");
+
+export const REMOTE_VIEWPORT = { width: 1280, height: 720 };
+
+/**
+ * Maps a pointer position on the rendered video onto the remote 1280x720
+ * viewport, accounting for the letterboxing `object-fit: contain` adds.
+ */
+export const getRemoteCoords = (
+  video: HTMLVideoElement,
+  clientX: number,
+  clientY: number,
+) => {
+  const rect = video.getBoundingClientRect();
+  const videoRatio = REMOTE_VIEWPORT.width / REMOTE_VIEWPORT.height;
+  const elementRatio = rect.width / rect.height;
+
+  let renderWidth = rect.width;
+  let renderHeight = rect.height;
+  let offsetX = 0;
+  let offsetY = 0;
+
+  if (elementRatio > videoRatio) {
+    renderWidth = rect.height * videoRatio;
+    offsetX = (rect.width - renderWidth) / 2;
+  } else {
+    renderHeight = rect.width / videoRatio;
+    offsetY = (rect.height - renderHeight) / 2;
+  }
+
+  const x = Math.round(
+    ((clientX - rect.left - offsetX) * REMOTE_VIEWPORT.width) / renderWidth,
+  );
+  const y = Math.round(
+    ((clientY - rect.top - offsetY) * REMOTE_VIEWPORT.height) / renderHeight,
+  );
+
+  return {
+    x,
+    y,
+    inside:
+      x >= 0 &&
+      x <= REMOTE_VIEWPORT.width &&
+      y >= 0 &&
+      y <= REMOTE_VIEWPORT.height,
+  };
+};
