@@ -26,6 +26,23 @@ const CLOSED_STATES: RTCPeerConnectionState[] = [
 let peerConnection: RTCPeerConnection | null = null;
 let inputChannel: RTCDataChannel | null = null;
 
+/**
+ * WebRTC buffers ~190ms by default to smooth playback out, which is dead weight
+ * for an interactive stream on a local link. Both properties say "drain as fast
+ * as jitter allows"; jitterBufferTarget is the current one, playoutDelayHint the
+ * legacy name still honoured by older Chrome.
+ */
+const minimizePlayoutDelay = (connection: RTCPeerConnection) => {
+  for (const receiver of connection.getReceivers()) {
+    const tunable = receiver as RTCRtpReceiver & {
+      jitterBufferTarget?: number | null;
+      playoutDelayHint?: number | null;
+    };
+    tunable.jitterBufferTarget = 0;
+    tunable.playoutDelayHint = 0;
+  }
+};
+
 const waitForIceCandidates = (connection: RTCPeerConnection) =>
   new Promise<void>((resolve) => {
     if (connection.iceGatheringState === "complete") return resolve();
@@ -91,6 +108,7 @@ export const connectBrowser = async () => {
       connection.localDescription as RTCSessionDescriptionInit,
     );
     await connection.setRemoteDescription(answer);
+    minimizePlayoutDelay(connection);
   } catch {
     disconnectBrowser();
     toast.error("Could not reach the isolated browser. Please try again.");
