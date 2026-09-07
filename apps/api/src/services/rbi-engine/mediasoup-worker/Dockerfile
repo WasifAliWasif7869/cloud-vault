@@ -37,7 +37,6 @@ ENV XDG_RUNTIME_DIR=/tmp/rbi-runtime \
     RBI_BASE_DISPLAY=100 \
     RBI_SESSION_IDLE_MS=300000 \
     MEDIASOUP_ANNOUNCED_IP=127.0.0.1 \
-    # Client-facing ports are published by compose; FFmpeg ingest stays internal.
     MEDIASOUP_CLIENT_MIN_PORT=40000 \
     MEDIASOUP_CLIENT_MAX_PORT=40049 \
     MEDIASOUP_MIN_PORT=41000 \

@@ -13,8 +13,6 @@ export const createBrowserTransport = async (userId: string, sessionId: string) 
     { ownerId: userId, body: {} },
   );
 
-  // The token is what lets this browser — and only this browser — open the
-  // worker's input socket, which is otherwise reachable by any local page.
   const inputUrl = `${container.inputUrl}?token=${encodeURIComponent(inputToken)}`;
 
   return { transport, inputUrl };
