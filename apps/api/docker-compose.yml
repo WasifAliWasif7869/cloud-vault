@@ -43,23 +43,32 @@ services:
 
   rbi-worker:
     build:
-      context: ./docker/rbi-worker
+      context: .
+      dockerfile: src/services/rbi-engine/mediasoup-worker/Dockerfile
     restart: unless-stopped
     init: true
     shm_size: "1gb"
     environment:
-      RBI_SCREEN: "1280x720"
-      # Where ffmpeg pushes RTP: the composed backend by default, or
-      # host.docker.internal when the backend runs on the host via pnpm dev.
-      RBI_RTP_HOST: ${RBI_RTP_HOST:-backend}
-      # Set to 0 to drop the audio track: Chrome pads the video jitter buffer to
-      # keep A/V in sync, so audio timing directly costs video latency.
+      RBI_WIDTH: ${RBI_WIDTH:-1920}
+      RBI_HEIGHT: ${RBI_HEIGHT:-1080}
+      RBI_FRAMERATE: ${RBI_FRAMERATE:-60}
+      RBI_VIDEO_BITRATE: ${RBI_VIDEO_BITRATE:-6M}
+      # The address handed to the client in ICE candidates: it must be reachable
+      # from the browser, so 127.0.0.1 while ports are published to the host.
+      MEDIASOUP_ANNOUNCED_IP: ${MEDIASOUP_ANNOUNCED_IP:-127.0.0.1}
       RBI_AUDIO_ENABLED: ${RBI_AUDIO_ENABLED:-1}
+      RBI_MAX_SESSIONS: ${RBI_MAX_SESSIONS:-4}
+      RBI_ALLOW_DATA_URLS: ${RBI_ALLOW_DATA_URLS:-0}
+      RBI_ALLOWED_ORIGINS: ${RBI_ALLOWED_ORIGINS:-http://localhost:3000}
+      RBI_WORKER_SECRET: ${RBI_WORKER_SECRET:?set RBI_WORKER_SECRET in .env}
     extra_hosts:
       - "host.docker.internal:host-gateway"
-    # Published for host-side development; compose services reach it by name.
     ports:
-      - "127.0.0.1:5400:5400"
+      # Signalling + input WebSocket
+      - "127.0.0.1:4200:4200"
+      # mediasoup ICE: one port per connected client, media flows over these
+      - "127.0.0.1:40000-40049:40000-40049/udp"
+      - "127.0.0.1:40000-40049:40000-40049/tcp"
 
   backend:
     build:
@@ -74,7 +83,9 @@ services:
       PORT: "4000"
       MONGODB_URI: mongodb://mongo:27017/CloudVault?replicaSet=rs0
       REDIS_URL: redis://redis:6379
-      RBI_BROWSER_WS_ENDPOINT: ws://rbi-worker:5400/rbi
+      RBI_WORKER_URL: http://rbi-worker:4200
+      # Browser-facing: the client resolves this, not the compose network.
+      RBI_INPUT_URL: ws://127.0.0.1:4200/input
     ports:
       - "4000:4000"
     depends_on:

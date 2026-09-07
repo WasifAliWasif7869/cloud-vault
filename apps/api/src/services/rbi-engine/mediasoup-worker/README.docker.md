@@ -1,0 +1,63 @@
+# RBI worker container
+
+Runs the isolated-browser service: mediasoup, Playwright/Chromium, FFmpeg, Xvfb and
+PulseAudio. One container hosts several sessions; each session gets its own X display,
+Chromium, audio sink and capture processes.
+
+Architecture and code walkthrough: [`src/services/rbi-engine/README.md`](../README.md).
+
+## Running
+
+```sh
+docker compose up -d rbi-worker      # signalling :4200, client media :40000-40049
+curl localhost:4200/health           # {"ok":true,"active":0,"max":4,"sessions":[]}
+```
+
+`RBI_WORKER_SECRET` must be set in `.env` first — the worker exits rather than run
+unauthenticated.
+
+## Two FFmpeg processes, on purpose
+
+Video and audio are captured by **separate** processes. With both inputs in one process
+FFmpeg reads them in timestamp order, and PulseAudio's lagging capture timestamps stall
+the video pipeline. Measured key-to-pixel latency, everything else identical:
+
+| Configuration | Latency |
+|---|---|
+| One process, x11grab + pulse | 1397ms |
+| One process, video only | 64ms |
+| **Two processes, video + audio** | **64–96ms** |
+
+Do not merge them back into one command.
+
+## Measured (1920x1080 @ 60fps)
+
+| Stage | Time |
+|---|---|
+| Keypress → X framebuffer (Chromium paint) | ~7ms |
+| Key → decoded pixel, end to end | **64–81ms** |
+| Video jitter buffer at the client | 2–10ms |
+| Audio jitter buffer at the client | ~30ms |
+| Decode | ~0.7ms |
+
+Zero dropped frames, zero freezes, zero audio concealment. Roughly 1.5 CPU cores per
+session. Connecting within a few seconds of a restart can leave the audio buffer
+ballooned; reconnecting settles it.
+
+## Ports
+
+| Port | Purpose | Published |
+|---|---|---|
+| 4200 | Signalling (backend only) and the input WebSocket (browser) | yes |
+| 40000-40049 | One per connected client; WebRTC media | yes |
+| 41000-41999 | FFmpeg → mediasoup ingest | no, container-internal |
+
+## Environment
+
+Everything is overridable from the backend `.env`; see `.env.example`. The ones that
+matter most: `RBI_MAX_SESSIONS` (concurrency cap), `RBI_WIDTH`/`RBI_HEIGHT`/`RBI_FRAMERATE`
+(client follows automatically), `RBI_ALLOWED_ORIGINS`, and `MEDIASOUP_ANNOUNCED_IP`
+(must be reachable from the user's browser).
+
+`RBI_ALLOW_DATA_URLS=1` re-enables `data:` URLs for local latency probes; leave it off
+otherwise, since it is a file-read and phishing surface.

@@ -383,3 +383,108 @@ offset is a real audio delay or an artefact of werift's RTCP sender-report timin
    the encoder can't keep up, raise `RBI_CPU_USED` or drop back to 30.
 6. **Orphan containers** `cloud-vault-backend-rbi-1` and `cloud-vault-backend-dockerproxy-1`
    from an earlier compose config are still running in this project.
+
+---
+
+## 11. Addendum — mediasoup rewrite (2026-09-06, later the same day)
+
+Sections 1-10 describe the werift architecture. It was replaced because of the
+finding in section 3: the audio track cost ~255ms of video latency, and the cause
+was the absence of a trustworthy RTCP sender-report timeline, not audio itself.
+
+### What changed
+
+| Before | After |
+|---|---|
+| Backend held the WebRTC peer (werift) | Worker container holds it (mediasoup) |
+| FFmpeg → raw UDP sockets in the backend | FFmpeg → mediasoup `PlainTransport` (`comedia`, `rtcpMux: false`) |
+| Browser server on :5400, backend drove CDP remotely | One process in the container owns Chromium, FFmpeg and mediasoup |
+| Frontend spoke raw `RTCPeerConnection` + DataChannel | Frontend uses `mediasoup-client` + a `/input` WebSocket |
+| Audio disabled to protect latency | Audio back on — sync is the router's job now |
+
+New/changed code: `src/services/rbi-engine/mediasoup-worker/` (the worker app),
+`src/services/rbi-engine/worker-client.ts`, `src/api/v1/browser/*` (now an
+authenticated proxy), `docker/rbi-worker/*`, and the frontend browser app's
+`lib/apis.ts`, `lib/rbi-session.ts`, tab components and store.
+
+Deleted: the werift engine (`rbi-engine/index.ts`, `browser-session.ts`,
+`media-receiver.ts`, `input-events.ts`). `werift` is now an unused dependency.
+
+### The detail that decides whether this works
+
+`PlainTransport` with `rtcpMux: false` allocates RTP and RTCP on **non-consecutive**
+ports (observed: rtp=40077, rtcp=40016). FFmpeg defaults RTCP to `rtp_port + 1`, so
+the URL must pass `?rtcpport=` from `transport.rtcpTuple.localPort`. Get this wrong
+and the sender reports are lost — which is precisely the failure this rewrite exists
+to fix.
+
+### Verified — measured in the browser app, audio enabled
+
+| Stat | werift + audio | werift, audio off | **mediasoup + audio** |
+|---|---|---|---|
+| jitterBufferDelay | 278.8ms | 24.2ms | **39.8ms** |
+| jitterBufferTargetDelay | 315.0ms | 29.8ms | **49.1ms** |
+| jitterBufferMinimumDelay | 37.0ms | 29.8ms | 49.1ms |
+| totalProcessingDelay | 282.1ms | 26.8ms | **42.5ms** |
+| minPlayoutDelay | 0.329 s | 0 | **0** |
+| interFrameDelayStDev | 8.63ms | 6.45ms | **5.84ms** |
+| qpSum/framesDecoded | 5.1 | 5.5 | 4.93 |
+| Bitrate | 2.86 Mbps | 1.48 Mbps | 1.23 Mbps |
+| Audio | yes | **no** | **yes** |
+
+Also 0 framesDropped, 0 freezes, 0 packetsLost, 0 nack/pli, decode 2.6ms, and an
+`rtxSsrc` present (mediasoup negotiates RTX, so lost packets are retransmitted
+rather than becoming freezes).
+
+Target delay now equals the minimum and `minPlayoutDelay` is 0: nothing is
+imposing a floor. The cost of correct A/V sync is ~10ms over the audio-free
+werift best, versus the ~255ms it cost before. End-to-end ≈ 70-90ms with audio.
+
+
+---
+
+## 12. Addendum — the 1.4s latency hunt (same day, after the mediasoup switch)
+
+The mediasoup rewrite fixed the jitter buffer but the stream still felt laggy and
+audio was distorted. Measured with a Playwright harness that drives the remote page
+over the input WebSocket and samples the decoded `<video>` pixel by pixel.
+
+### Bisect
+
+| Measurement | Result | Conclusion |
+|---|---|---|
+| Keypress → X framebuffer (inside container) | **7ms** | Input path and Chromium are fine |
+| x11grab throughput, and with x264 | **1.00x, 30fps** | FFmpeg is not overloaded |
+| Packet arrival → display (`requestVideoFrameCallback`) | **23-52ms** | Client rendering is fine |
+| mediasoup transport stats | `availableOutgoingBitrate` 2.8 Mbps, 0 loss, score 10 | Not pacer starvation |
+| Same encode → host over raw RTP, no mediasoup | **90ms** | Not the encoder, not mediasoup |
+| **One FFmpeg, audio input disabled** | **64ms** vs 1397ms with audio | **The audio input was the cause** |
+
+### Cause
+
+FFmpeg reads multiple inputs in timestamp order. PulseAudio capture timestamps lag,
+so a single process feeding both x11grab and pulse stalls the *video* pipeline by
+~1.33 seconds. Splitting into two processes — one per medium — removes the coupling
+entirely.
+
+An `-af aresample=async=1:first_pts=0` filter made it worse by placing audio on a
+different timeline; `first_pts=0` was dropped.
+
+### Result
+
+| | Before | After |
+|---|---|---|
+| Key → pixel | 1447ms | **96ms** |
+| Video jitter buffer | 33ms | 7.9ms |
+| Audio jitter buffer | 95ms | 30ms |
+| Audio concealment events (5s) | 16 | **0** |
+| Codec | VP8 (libvpx, 166% CPU) | H.264 (x264 ultrafast/zerolatency, ~67% CPU) |
+
+### A wrong turn worth recording
+
+The obvious-sounding diagnosis — mediasoup's pacer throttling because
+`initialAvailableOutgoingBitrate` defaults to 600kbps — was not the cause here. That
+option had been set to 3,000,000 since the first version of the worker, the live
+transport reported 2.8 Mbps available with zero loss, and toggling only FFmpeg's
+audio input moved latency from 1397ms to 64ms with the mediasoup configuration
+untouched. Measure the bisect before changing transport settings.
