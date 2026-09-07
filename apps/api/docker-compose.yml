@@ -59,7 +59,8 @@ services:
       RBI_AUDIO_ENABLED: ${RBI_AUDIO_ENABLED:-1}
       RBI_MAX_SESSIONS: ${RBI_MAX_SESSIONS:-4}
       RBI_ALLOW_DATA_URLS: ${RBI_ALLOW_DATA_URLS:-0}
-      RBI_ALLOWED_ORIGINS: ${RBI_ALLOWED_ORIGINS:-http://localhost:3000}
+      # Same origin allowlist as the backend CORS config (shared, comma-separated).
+      RBI_ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-${FRONTEND_BASE_URL:-http://localhost:3000}}
       RBI_WORKER_SECRET: ${RBI_WORKER_SECRET:?set RBI_WORKER_SECRET in .env}
     extra_hosts:
       - "host.docker.internal:host-gateway"

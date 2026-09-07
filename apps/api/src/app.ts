@@ -15,7 +15,7 @@ import { config } from "./config/index.js";
 export const createApp: () => Express = () => {
   const app = express();
   app.use(cookieParser());
-  app.use(cors({ origin: config.frontendBaseUrl, credentials: true }));
+  app.use(cors({ origin: config.allowedOrigins, credentials: true }));
   app.use(AttachHandlers);
   app.use(STRIPE_WEBHOOK_PATH, express.raw({ type: "application/json" }));
   app.use(express.json());

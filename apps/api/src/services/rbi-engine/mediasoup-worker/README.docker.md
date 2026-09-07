@@ -16,6 +16,24 @@ curl localhost:4200/health           # {"ok":true,"active":0,"max":4,"sessions":
 `RBI_WORKER_SECRET` must be set in `.env` first — the worker exits rather than run
 unauthenticated.
 
+## TypeScript with no build step
+
+The worker is TypeScript run directly: `node server.ts`. Node strips the type
+annotations at load, so the image has no compile stage and ships no `typescript` —
+which is why relative imports name the real file (`./config.ts`, not `./config.js`)
+and why `tsconfig.json` sets `allowImportingTsExtensions` with `erasableSyntaxOnly`.
+The base image is on Node 24; running `npm start` on the host needs Node 22.18+ or
+23.6+, where stripping is on by default.
+
+Stripping erases types, it does not check them. `tsc` is the checker and runs
+separately — it is excluded from the backend's `tsconfig.build.json` because this is
+a different program with a different import convention:
+
+```sh
+npm run typecheck                    # in this directory
+pnpm run typecheck                   # from the backend root, covers both
+```
+
 ## Two FFmpeg processes, on purpose
 
 Video and audio are captured by **separate** processes. With both inputs in one process

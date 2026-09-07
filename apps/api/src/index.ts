@@ -15,7 +15,7 @@ const httpServer = createServer(app);
 
 const io = new Server<ClientToServerEvents, ServerToClientEvents, DefaultEventsMap, SocketData>(httpServer, {
   cors: {
-    origin: config.frontendBaseUrl,
+    origin: config.allowedOrigins,
     credentials: true,
   },
 });

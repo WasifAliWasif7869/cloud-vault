@@ -14,7 +14,7 @@ to the pixel changing on screen, zero dropped frames, zero audio concealment.
 
 ```
 ┌── USER'S BROWSER ─────────────┐   ┌── BACKEND :4000 ──┐   ┌── WORKER CONTAINER :4200 ──────┐
-│ features/…/browser            │   │ api/v1/browser    │   │  server.js                     │
+│ features/…/browser            │   │ api/v1/browser    │   │  server.ts                     │
 │  ├ mediasoup-client           │──▶│  authMiddleware   │──▶│   ├ session-manager  (per user)│
 │  ├ <video> + local cursor     │   │  + shared secret  │   │   ├ session ─┬ Display :100+   │
 │  └ WebSocket → input          │   │  + owner scoping  │   │   │          ├ Chromium        │
@@ -33,7 +33,7 @@ to the worker, so neither is proxied through Node on the hot path.
 
 ## 2. A session
 
-`src/services/rbi-engine/mediasoup-worker/src/session.js` owns everything one user has:
+`src/services/rbi-engine/mediasoup-worker/src/session.ts` owns everything one user has:
 
 ```js
 export class Session {
@@ -58,11 +58,11 @@ mediasoup ingest transports, then FFmpeg pointed at the ports mediasoup just all
 
 | Resource   | Per session                        | Where                                                             |
 | ---------- | ---------------------------------- | ----------------------------------------------------------------- |
-| X display  | `:100`, `:101`, …                  | `display.js` — one `Xvfb` process each                            |
+| X display  | `:100`, `:101`, …                  | `display.ts` — one `Xvfb` process each                            |
 | Audio sink | `rbi_0`, `rbi_1`, …                | `pactl load-module module-null-sink`                              |
-| Chromium   | Own process, own profile           | `browser.js`, launched with `DISPLAY` and `PULSE_SINK` in its env |
-| Capture    | Two FFmpeg processes               | `ffmpeg.js`                                                       |
-| Media      | Two PlainTransports, two Producers | `session.js`                                                      |
+| Chromium   | Own process, own profile           | `browser.ts`, launched with `DISPLAY` and `PULSE_SINK` in its env |
+| Capture    | Two FFmpeg processes               | `ffmpeg.ts`                                                       |
+| Media      | Two PlainTransports, two Producers | `session.ts`                                                      |
 
 Sessions share only the mediasoup router, which forwards packets and keeps no
 cross-session state. Two users cannot see each other's screen, cookies, or sound.
@@ -80,7 +80,7 @@ this.context = await this.browser.newContext({ viewport: null });
 
 ### Lifecycle
 
-`session-manager.js` keys sessions by owner, caps how many can exist, and reaps the idle:
+`session-manager.ts` keys sessions by owner, caps how many can exist, and reaps the idle:
 
 ```js
 async create(ownerId) {
@@ -229,12 +229,12 @@ because any page the user visits can reach localhost.
 
 | Control                                        | Implementation                                                                                                     |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Shared secret on every HTTP route but`/health` | `routes.js` `requireSecret`; the worker exits if `RBI_WORKER_SECRET` is unset                                      |
+| Shared secret on every HTTP route but`/health` | `routes.ts` `requireSecret`; the worker exits if `RBI_WORKER_SECRET` is unset                                      |
 | Sessions scoped to their owner                 | Backend sends`X-RBI-Owner`; `getOwned()` refuses another user's session id                                         |
 | Per-session input token                        | `/sessions/:id/transport` mints it; the backend appends it to the WebSocket URL                                    |
 | Origin allowlist on WebSocket upgrade          | `RBI_ALLOWED_ORIGINS`                                                                                              |
 | No CORS headers                                | The browser never calls the worker over HTTP                                                                       |
-| Navigation filter                              | `url-guard.js`: http/https only, hostname resolved and rejected on loopback, RFC1918, link-local, CGNAT, multicast |
+| Navigation filter                              | `url-guard.ts`: http/https only, hostname resolved and rejected on loopback, RFC1918, link-local, CGNAT, multicast |
 
 ```js
 verifyClient: ({ origin, req }, done) => {
@@ -268,13 +268,13 @@ to a single `RBI_WORKER_URL`.
 
 | Path                                                         | Role                                                |
 | ------------------------------------------------------------ | --------------------------------------------------- |
-| `src/services/rbi-engine/mediasoup-worker/server.js`         | Entry point: mediasoup, routes, WebSocket, shutdown |
-| `…/src/session.js`                                           | One user's display, browser, capture and media      |
-| `…/src/session-manager.js`                                   | Ownership, limits, idle reaping                     |
-| `…/src/browser.js`                                           | Chromium, tabs, CDP input, cursor sampling          |
-| `…/src/ffmpeg.js`                                            | The two capture processes                           |
-| `…/src/display.js`                                           | Xvfb and the PulseAudio sink                        |
-| `…/src/url-guard.js`                                         | Navigation filter                                   |
+| `src/services/rbi-engine/mediasoup-worker/server.ts`         | Entry point: mediasoup, routes, WebSocket, shutdown |
+| `…/src/session.ts`                                           | One user's display, browser, capture and media      |
+| `…/src/session-manager.ts`                                   | Ownership, limits, idle reaping                     |
+| `…/src/browser.ts`                                           | Chromium, tabs, CDP input, cursor sampling          |
+| `…/src/ffmpeg.ts`                                            | The two capture processes                           |
+| `…/src/display.ts`                                           | Xvfb and the PulseAudio sink                        |
+| `…/src/url-guard.ts`                                         | Navigation filter                                   |
 | `…/Dockerfile`, `…/entrypoint.sh`                            | Container image and entrypoint                      |
 | `src/api/v1/browser/`                                        | Authenticated signalling proxy                      |
 | `src/services/rbi-engine/worker-client.ts`                   | Secret and owner headers                            |
