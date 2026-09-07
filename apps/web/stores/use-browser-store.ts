@@ -18,8 +18,13 @@ interface BrowserStore {
   persistedTabs: BrowserTab[];
   connection: BrowserConnection;
   stream: MediaStream | null;
+  /** CSS cursor the remote page asks for, painted locally over the video. */
+  cursor: string;
   setConnection: (connection: BrowserConnection) => void;
   setStream: (stream: MediaStream | null) => void;
+  setCursor: (cursor: string) => void;
+  /** The worker owns tabs while a session is live; mirror its list here. */
+  syncRemoteTabs: (tabs: BrowserTab[], activeTabId: string | null) => void;
   startSession: (mode: BrowserMode) => void;
   endSession: () => void;
   openTab: () => void;
@@ -51,10 +56,16 @@ export const useBrowserStore = create<BrowserStore>((set, get) => {
     persistedTabs: [],
     connection: "idle",
     stream: null,
+    cursor: "default",
 
     setConnection: (connection) => set({ connection }),
 
     setStream: (stream) => set({ stream }),
+
+    setCursor: (cursor) => set({ cursor }),
+
+    syncRemoteTabs: (tabs, activeTabId) =>
+      set({ tabs, activeTabId: activeTabId ?? tabs[0]?.id ?? null }),
 
     startSession: (mode) => {
       const { persistedTabs } = get();
@@ -75,6 +86,7 @@ export const useBrowserStore = create<BrowserStore>((set, get) => {
         persistedTabs: mode === "persistent" ? tabs : [],
         connection: "idle",
         stream: null,
+        cursor: "default",
       });
     },
 

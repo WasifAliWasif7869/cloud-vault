@@ -31,6 +31,7 @@ export default function BrowserToolbar() {
   const tabs = useBrowserStore((state) => state.tabs);
   const navigate = useBrowserStore((state) => state.navigate);
   const connection = useBrowserStore((state) => state.connection);
+  const connected = connection === "connected";
   const activeTab = tabs.find((tab) => tab.id === activeTabId);
 
   const [draft, setDraft] = useState("");
@@ -66,18 +67,30 @@ export default function BrowserToolbar() {
 
   return (
     <div className="flex shrink-0 items-center gap-1 border-b border-white/10 px-2 py-1.5">
-      <Button size="icon-sm" variant="ghost" aria-label="Back" disabled>
+      <Button
+        size="icon-sm"
+        variant="ghost"
+        aria-label="Back"
+        disabled={!connected}
+        onClick={() => sendBrowserInput({ type: "back" })}
+      >
         <ArrowLeft />
       </Button>
-      <Button size="icon-sm" variant="ghost" aria-label="Forward" disabled>
+      <Button
+        size="icon-sm"
+        variant="ghost"
+        aria-label="Forward"
+        disabled={!connected}
+        onClick={() => sendBrowserInput({ type: "forward" })}
+      >
         <ArrowRight />
       </Button>
       <Button
         size="icon-sm"
         variant="ghost"
         aria-label="Reload"
-        disabled={!activeTab?.url}
-        onClick={() => activeTab && goTo(activeTab.id, activeTab.url)}
+        disabled={!connected}
+        onClick={() => sendBrowserInput({ type: "reload" })}
       >
         <RotateCw />
       </Button>

@@ -59,19 +59,26 @@ export const normalizeUrl = (input: string) => {
 export const displayUrl = (url: string) =>
   url.replace(/^https:\/\//, "").replace(/\/$/, "");
 
-export const REMOTE_VIEWPORT = { width: 1280, height: 720 };
+export interface RemoteScreen {
+  width: number;
+  height: number;
+}
+
+/** Fallback only: the worker reports its real geometry when a session starts. */
+export const REMOTE_VIEWPORT: RemoteScreen = { width: 1920, height: 1080 };
 
 /**
- * Maps a pointer position on the rendered video onto the remote 1280x720
- * viewport, accounting for the letterboxing `object-fit: contain` adds.
+ * Maps a pointer position on the rendered video onto the remote screen,
+ * accounting for the letterboxing `object-fit: contain` adds.
  */
 export const getRemoteCoords = (
   video: HTMLVideoElement,
   clientX: number,
   clientY: number,
+  screen: RemoteScreen = REMOTE_VIEWPORT,
 ) => {
   const rect = video.getBoundingClientRect();
-  const videoRatio = REMOTE_VIEWPORT.width / REMOTE_VIEWPORT.height;
+  const videoRatio = screen.width / screen.height;
   const elementRatio = rect.width / rect.height;
 
   let renderWidth = rect.width;
@@ -88,19 +95,15 @@ export const getRemoteCoords = (
   }
 
   const x = Math.round(
-    ((clientX - rect.left - offsetX) * REMOTE_VIEWPORT.width) / renderWidth,
+    ((clientX - rect.left - offsetX) * screen.width) / renderWidth,
   );
   const y = Math.round(
-    ((clientY - rect.top - offsetY) * REMOTE_VIEWPORT.height) / renderHeight,
+    ((clientY - rect.top - offsetY) * screen.height) / renderHeight,
   );
 
   return {
     x,
     y,
-    inside:
-      x >= 0 &&
-      x <= REMOTE_VIEWPORT.width &&
-      y >= 0 &&
-      y <= REMOTE_VIEWPORT.height,
+    inside: x >= 0 && x <= screen.width && y >= 0 && y <= screen.height,
   };
 };

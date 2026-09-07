@@ -1,121 +1,168 @@
 import { useBrowserStore } from "@/stores/use-browser-store";
+import { Device } from "mediasoup-client";
+import type { Transport } from "mediasoup-client/types";
 import { toast } from "sonner";
-import { connectBrowserSession } from "./apis";
+import {
+  connectBrowserTransport,
+  consumeBrowserMedia,
+  createBrowserTransport,
+  resumeBrowserConsumer,
+  startBrowserSession,
+  stopBrowserSession,
+} from "./apis";
+import { REMOTE_VIEWPORT, type RemoteScreen } from "./browser";
 
 export type BrowserInputEvent =
-  | { type: "mouseMove"; x: number; y: number }
+  | { type: "mousemove"; x: number; y: number }
   | {
-      type: "mouseClick";
-      down: boolean;
-      button: "left" | "middle" | "right";
+      type: "mousedown" | "mouseup";
       x: number;
       y: number;
+      button: "left" | "middle" | "right";
+      clickCount: number;
     }
-  | { type: "mouseWheel"; x: number; y: number; deltaX: number; deltaY: number }
-  | { type: "keyEvent"; down: boolean; key: string }
-  | { type: "navigate"; url: string };
+  | { type: "wheel"; x: number; y: number; deltaX: number; deltaY: number }
+  | { type: "keydown" | "keyup"; key: string }
+  | { type: "navigate"; url: string }
+  | { type: "back" | "forward" | "reload" }
+  | { type: "newTab"; url?: string }
+  | { type: "switchTab" | "closeTab"; id: string };
 
-const STUN_SERVER = "stun:stun.l.google.com:19302";
-const ICE_GATHERING_TIMEOUT = 2000;
-const CLOSED_STATES: RTCPeerConnectionState[] = [
-  "failed",
-  "disconnected",
-  "closed",
-];
+interface Live {
+  sessionId: string;
+  transport: Transport;
+  socket: WebSocket;
+}
 
-let peerConnection: RTCPeerConnection | null = null;
-let inputChannel: RTCDataChannel | null = null;
+let live: Live | null = null;
+let remoteScreen: RemoteScreen = REMOTE_VIEWPORT;
 
-/**
- * WebRTC buffers ~190ms by default to smooth playback out, which is dead weight
- * for an interactive stream on a local link. Both properties say "drain as fast
- * as jitter allows"; jitterBufferTarget is the current one, playoutDelayHint the
- * legacy name still honoured by older Chrome.
- */
-const minimizePlayoutDelay = (connection: RTCPeerConnection) => {
-  for (const receiver of connection.getReceivers()) {
-    const tunable = receiver as RTCRtpReceiver & {
-      jitterBufferTarget?: number | null;
-      playoutDelayHint?: number | null;
-    };
-    tunable.jitterBufferTarget = 0;
-    tunable.playoutDelayHint = 0;
-  }
-};
+/** The worker's real screen geometry, which pointer coordinates scale to. */
+export const getRemoteScreen = () => remoteScreen;
 
-const waitForIceCandidates = (connection: RTCPeerConnection) =>
-  new Promise<void>((resolve) => {
-    if (connection.iceGatheringState === "complete") return resolve();
+const teardown = () => {
+  live?.socket.close();
+  live?.transport.close();
+  live = null;
 
-    const timeout = window.setTimeout(finish, ICE_GATHERING_TIMEOUT);
-
-    function finish() {
-      window.clearTimeout(timeout);
-      connection.removeEventListener("icegatheringstatechange", onStateChange);
-      resolve();
-    }
-
-    function onStateChange() {
-      if (connection.iceGatheringState === "complete") finish();
-    }
-
-    connection.addEventListener("icegatheringstatechange", onStateChange);
-  });
-
-export const disconnectBrowser = () => {
-  inputChannel?.close();
-  peerConnection?.close();
-  inputChannel = null;
-  peerConnection = null;
-
-  const { setConnection, setStream } = useBrowserStore.getState();
+  const { setConnection, setStream, setCursor } = useBrowserStore.getState();
   setStream(null);
+  setCursor("default");
   setConnection("idle");
 };
 
+export const disconnectBrowser = (options?: { keepSession?: boolean }) => {
+  const sessionId = live?.sessionId;
+  teardown();
+
+  // Closing the window should free the worker's browser, not leave it running
+  // until the idle reaper notices.
+  if (sessionId && !options?.keepSession)
+    void stopBrowserSession(sessionId).catch(() => {});
+};
+
 export const connectBrowser = async () => {
-  if (peerConnection) return;
+  if (live) return;
 
-  const { setConnection, setStream } = useBrowserStore.getState();
-  setConnection("connecting");
-
-  const connection = new RTCPeerConnection({
-    iceServers: [{ urls: STUN_SERVER }],
-  });
-  peerConnection = connection;
-
-  connection.ontrack = (event) => {
-    const [stream] = event.streams;
-    if (connection === peerConnection && stream) setStream(stream);
-  };
-
-  connection.onconnectionstatechange = () => {
-    if (connection !== peerConnection) return;
-    if (connection.connectionState === "connected") setConnection("connected");
-    else if (CLOSED_STATES.includes(connection.connectionState))
-      disconnectBrowser();
-  };
-
-  connection.addTransceiver("video", { direction: "recvonly" });
-  connection.addTransceiver("audio", { direction: "recvonly" });
-  inputChannel = connection.createDataChannel("input");
+  const store = useBrowserStore.getState();
+  store.setConnection("connecting");
 
   try {
-    await connection.setLocalDescription(await connection.createOffer());
-    await waitForIceCandidates(connection);
+    const session = await startBrowserSession();
+    remoteScreen = session.screen ?? REMOTE_VIEWPORT;
 
-    const answer = await connectBrowserSession(
-      connection.localDescription as RTCSessionDescriptionInit,
+    const device = new Device();
+    await device.load({ routerRtpCapabilities: session.routerRtpCapabilities });
+
+    const { transport: options, inputUrl } = await createBrowserTransport(
+      session.sessionId,
     );
-    await connection.setRemoteDescription(answer);
-    minimizePlayoutDelay(connection);
-  } catch {
-    disconnectBrowser();
-    toast.error("Could not reach the isolated browser. Please try again.");
+    const transport = device.createRecvTransport(options);
+
+    transport.on("connect", ({ dtlsParameters }, callback, errback) => {
+      connectBrowserTransport(session.sessionId, dtlsParameters)
+        .then(() => callback())
+        .catch(errback);
+    });
+
+    transport.on("connectionstatechange", (state) => {
+      if (state === "connected")
+        useBrowserStore.getState().setConnection("connected");
+      if (state === "failed" || state === "closed") disconnectBrowser();
+    });
+
+    const consumerOptions = await consumeBrowserMedia(
+      session.sessionId,
+      device.rtpCapabilities,
+    );
+    const stream = new MediaStream();
+
+    for (const options of consumerOptions) {
+      const consumer = await transport.consume(options);
+      stream.addTrack(consumer.track);
+
+      // Without this Chrome buffers ~200ms for smoothness, which is dead weight
+      // on an interactive stream.
+      const receiver = consumer.rtpReceiver as
+        | (RTCRtpReceiver & {
+            jitterBufferTarget?: number | null;
+            playoutDelayHint?: number | null;
+          })
+        | undefined;
+      if (receiver) {
+        try {
+          receiver.jitterBufferTarget = 0;
+          receiver.playoutDelayHint = 0;
+        } catch {}
+      }
+
+      await resumeBrowserConsumer(session.sessionId, consumer.id);
+    }
+
+    const socket = new WebSocket(inputUrl);
+    socket.addEventListener("message", (event) => {
+      const message = JSON.parse(event.data as string) as
+        | {
+            type: "tabs";
+            tabs: { id: string; title: string; url: string; active: boolean }[];
+          }
+        | { type: "cursor"; cursor: string };
+
+      const state = useBrowserStore.getState();
+      if (message.type === "cursor") state.setCursor(message.cursor);
+      if (message.type === "tabs") {
+        state.syncRemoteTabs(
+          message.tabs.map(({ id, title, url }) => ({ id, title, url })),
+          message.tabs.find((tab) => tab.active)?.id ?? null,
+        );
+      }
+    });
+    socket.addEventListener("close", () => {
+      if (live?.socket === socket) disconnectBrowser();
+    });
+
+    await new Promise<void>((resolve, reject) => {
+      socket.addEventListener("open", () => resolve(), { once: true });
+      socket.addEventListener(
+        "error",
+        () => reject(new Error("input channel failed")),
+        { once: true },
+      );
+    });
+
+    live = { sessionId: session.sessionId, transport, socket };
+    useBrowserStore.getState().setStream(stream);
+  } catch (error) {
+    teardown();
+    const message =
+      error instanceof Error && error.message.includes("in use")
+        ? "All browser sessions are in use. Please try again shortly."
+        : "Could not reach the isolated browser. Please try again.";
+    toast.error(message);
   }
 };
 
 export const sendBrowserInput = (event: BrowserInputEvent) => {
-  if (inputChannel?.readyState !== "open") return;
-  inputChannel.send(JSON.stringify(event));
+  if (live?.socket.readyState !== WebSocket.OPEN) return;
+  live.socket.send(JSON.stringify(event));
 };
