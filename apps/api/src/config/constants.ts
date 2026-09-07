@@ -20,8 +20,3 @@ export const PROVIDERS = {
 export const DRIVE_FOLDER_MIME_TYPE = "application/vnd.google-apps.folder";
 
 export const STRIPE_WEBHOOK_PATH = "/api/v1/webhooks/stripe";
-
-export const RBI_VIDEO_RTP_PORT = 5000;
-export const RBI_AUDIO_RTP_PORT = 5002;
-export const RBI_STUN_SERVER = "stun:stun.l.google.com:19302";
-export const RBI_START_URL = "https://www.google.com";

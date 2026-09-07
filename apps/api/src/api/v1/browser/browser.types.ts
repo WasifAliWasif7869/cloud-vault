@@ -1,0 +1,27 @@
+export type RtpCapabilities = Record<string, unknown>;
+
+export interface RemoteScreen {
+  width: number;
+  height: number;
+}
+
+export interface BrowserSession {
+  sessionId: string;
+  routerRtpCapabilities: RtpCapabilities;
+  screen: RemoteScreen;
+}
+
+export interface ClientTransportOptions {
+  id: string;
+  iceParameters: unknown;
+  iceCandidates: unknown[];
+  dtlsParameters: unknown;
+  inputToken: string;
+}
+
+export interface ConsumerOptions {
+  id: string;
+  producerId: string;
+  kind: "audio" | "video";
+  rtpParameters: Record<string, unknown>;
+}

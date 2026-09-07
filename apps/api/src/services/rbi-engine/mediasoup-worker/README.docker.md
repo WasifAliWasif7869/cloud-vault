@@ -76,6 +76,3 @@ Everything is overridable from the backend `.env`; see `.env.example`. The ones 
 matter most: `RBI_MAX_SESSIONS` (concurrency cap), `RBI_WIDTH`/`RBI_HEIGHT`/`RBI_FRAMERATE`
 (client follows automatically), `RBI_ALLOWED_ORIGINS`, and `MEDIASOUP_ANNOUNCED_IP`
 (must be reachable from the user's browser).
-
-`RBI_ALLOW_DATA_URLS=1` re-enables `data:` URLs for local latency probes; leave it off
-otherwise, since it is a file-read and phishing surface.

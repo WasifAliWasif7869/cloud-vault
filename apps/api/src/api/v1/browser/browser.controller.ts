@@ -1,9 +1,48 @@
 import type { Request, Response } from "express";
-import type { ConnectBrowserParams } from "./browser.schema.js";
-import { connectBrowserSession } from "./use-cases/connect-browser-session.js";
+import type { ConnectTransportParams, ConsumeParams, ResumeConsumerParams, SessionParams } from "./browser.schema.js";
+import { connectBrowserTransport } from "./use-cases/connect-browser-transport.js";
+import { consumeBrowserMedia, resumeBrowserConsumer } from "./use-cases/consume-browser-media.js";
+import { createBrowserTransport } from "./use-cases/create-browser-transport.js";
+import { startBrowserSession } from "./use-cases/start-browser-session.js";
+import { stopBrowserSession } from "./use-cases/stop-browser-session.js";
 
-export const connectToBrowser = async (req: Request, res: Response) => {
-  const { sdp } = req.body as ConnectBrowserParams;
-  const answer = await connectBrowserSession(sdp);
-  return res.ok({ message: "Browser Session Connected Successfully!!", sdp: answer });
+export const startSession = async (req: Request, res: Response) => {
+  const userId = req.user._id;
+  const session = await startBrowserSession(userId);
+  return res.ok({ message: "Browser Session Ready!!", session });
+};
+
+export const stopSession = async (req: Request, res: Response) => {
+  const userId = req.user._id;
+  const { sessionId } = req.body as SessionParams;
+  await stopBrowserSession(userId, sessionId);
+  return res.ok({ message: "Browser Session Closed Successfully!!" });
+};
+
+export const createTransport = async (req: Request, res: Response) => {
+  const userId = req.user._id;
+  const { sessionId } = req.body as SessionParams;
+  const { transport, inputUrl } = await createBrowserTransport(userId, sessionId);
+  return res.ok({ message: "Browser Transport Created Successfully!!", transport, inputUrl });
+};
+
+export const connectTransport = async (req: Request, res: Response) => {
+  const userId = req.user._id;
+  const { sessionId, dtlsParameters } = req.body as ConnectTransportParams;
+  await connectBrowserTransport(userId, sessionId, dtlsParameters);
+  return res.ok({ message: "Browser Transport Connected Successfully!!" });
+};
+
+export const consumeMedia = async (req: Request, res: Response) => {
+  const userId = req.user._id;
+  const { sessionId, rtpCapabilities } = req.body as ConsumeParams;
+  const consumers = await consumeBrowserMedia(userId, sessionId, rtpCapabilities);
+  return res.ok({ message: "Browser Media Consumed Successfully!!", consumers });
+};
+
+export const resumeConsumer = async (req: Request, res: Response) => {
+  const userId = req.user._id;
+  const { sessionId, consumerId } = req.body as ResumeConsumerParams;
+  await resumeBrowserConsumer(userId, sessionId, consumerId);
+  return res.ok({ message: "Browser Consumer Resumed Successfully!!" });
 };

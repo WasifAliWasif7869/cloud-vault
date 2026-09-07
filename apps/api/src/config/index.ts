@@ -10,6 +10,10 @@ export const config = {
   bcryptRounds: Number(process.env.BCRYPT_ROUNDS ?? "10"),
   redisUrl: requireEnv("REDIS_URL"),
   frontendBaseUrl: requireEnv("FRONTEND_BASE_URL"),
+  allowedOrigins: (process.env.ALLOWED_ORIGINS ?? requireEnv("FRONTEND_BASE_URL"))
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean),
   baseUrl: requireEnv("BASE_URL"),
   google: {
     clientId: requireEnv("GOOGLE_CLIENT_ID"),
@@ -27,6 +31,12 @@ export const config = {
   resendApiKey: requireEnv("RESEND_API_KEY"),
   resendFromEmail: process.env.RESEND_FROM_EMAIL ?? "CloudVault <onboarding@resend.dev>",
   rbi: {
-    browserWsEndpoint: process.env.RBI_BROWSER_WS_ENDPOINT ?? "ws://127.0.0.1:5400/rbi",
+    // Where this process reaches the worker (compose network or published port).
+    workerUrl: process.env.RBI_WORKER_URL ?? "http://127.0.0.1:4200",
+    // Where the *browser* reaches the worker's input channel; it must be an
+    // address the client can resolve, which is not always the one above.
+    inputUrl: process.env.RBI_INPUT_URL ?? "ws://127.0.0.1:4200/input",
+    // Shared with the worker: without it the worker rejects every call.
+    workerSecret: requireEnv("RBI_WORKER_SECRET"),
   },
 } as const;
