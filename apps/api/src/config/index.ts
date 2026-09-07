@@ -31,12 +31,31 @@ export const config = {
   resendApiKey: requireEnv("RESEND_API_KEY"),
   resendFromEmail: process.env.RESEND_FROM_EMAIL ?? "CloudVault <onboarding@resend.dev>",
   rbi: {
-    // Where this process reaches the worker (compose network or published port).
-    workerUrl: process.env.RBI_WORKER_URL ?? "http://127.0.0.1:4200",
-    // Where the *browser* reaches the worker's input channel; it must be an
-    // address the client can resolve, which is not always the one above.
-    inputUrl: process.env.RBI_INPUT_URL ?? "ws://127.0.0.1:4200/input",
-    // Shared with the worker: without it the worker rejects every call.
+    // One worker container is launched per user on demand. These settings
+    // drive that lifecycle; there is no long-running shared worker any more.
+    //
+    // The image dockerode launches for each user's isolated browser.
+    workerImage: process.env.RBI_WORKER_IMAGE ?? "cloudvault/rbi-worker:latest",
+    // Shared with every worker: without it the worker rejects every call.
     workerSecret: requireEnv("RBI_WORKER_SECRET"),
+    // How this backend reaches a worker's published signalling port. 127.0.0.1
+    // when the backend runs on the host; host.docker.internal from a container.
+    workerReachHost: process.env.RBI_WORKER_REACH_HOST ?? "127.0.0.1",
+    // Host interface the per-user containers publish their ports on. 127.0.0.1
+    // keeps them host-local (dev); 0.0.0.0 is needed when the backend reaches
+    // them over host.docker.internal from inside compose.
+    publishHost: process.env.RBI_PUBLISH_HOST ?? "127.0.0.1",
+    // Address handed to the browser in ICE candidates and the input WS URL: it
+    // must be reachable from the user's browser, not from this backend.
+    announcedIp: process.env.MEDIASOUP_ANNOUNCED_IP ?? "127.0.0.1",
+    // Concurrency cap: new sessions past this get a 503. ~1.5 cores each at 1080p60.
+    maxContainers: Number(process.env.RBI_MAX_CONTAINERS ?? "4"),
+    // A container with no connected client for this long is torn down.
+    idleTimeoutMs: Number(process.env.RBI_IDLE_TIMEOUT_MS ?? String(5 * 60 * 1000)),
+    // Host port pools. Each container takes one slot: a single signalling port
+    // and a contiguous slice of media ports, both published on the host.
+    signalPortMin: Number(process.env.RBI_SIGNAL_PORT_MIN ?? "4200"),
+    mediaPortMin: Number(process.env.RBI_MEDIA_PORT_MIN ?? "40000"),
+    mediaPortsPerContainer: Number(process.env.RBI_MEDIA_PORTS_PER_CONTAINER ?? "10"),
   },
 } as const;

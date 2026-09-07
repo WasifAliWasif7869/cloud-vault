@@ -2,11 +2,6 @@ import { AppError } from "./app-error.ts";
 import { config } from "./config.ts";
 import { Session } from "./session.ts";
 
-/**
- * Owns the session lifecycle: one per user, capped, and reaped when nobody is
- * attached. Sessions are keyed by owner so a second request from the same user
- * reuses their browser instead of starting a new one.
- */
 class SessionManager {
   sessions: Map<string, Session>;
   byOwner: Map<string, string>;
@@ -71,7 +66,6 @@ class SessionManager {
     return this.sessions.get(sessionId) ?? null;
   }
 
-  /** Sessions are addressed by id, but only ever by the user who owns them. */
   getOwned(sessionId: string, ownerId: string) {
     const session = this.get(sessionId);
     if (!session || session.ownerId !== ownerId) return null;

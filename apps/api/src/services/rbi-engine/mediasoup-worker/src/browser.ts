@@ -11,11 +11,6 @@ export interface TabInfo {
 
 type MouseButton = "none" | "left" | "middle" | "right" | "back" | "forward";
 
-/**
- * What the client is allowed to ask for over the input socket. The payload
- * arrives as untrusted JSON and is asserted to this shape once, at the socket;
- * `handleInput` ignores any `type` it does not recognise.
- */
 export type InputMessage =
   | { type: "mousemove"; x: number; y: number }
   | { type: "mousedown" | "mouseup"; x: number; y: number; button?: MouseButton; clickCount?: number }
@@ -82,11 +77,6 @@ const printableText = (key: string) => {
 
 const finite = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
 
-/**
- * One Chromium per session, on its own X display, with its own profile directory
- * and audio sink. Nothing — cookies, storage, windows, sound — is shared between
- * sessions.
- */
 export class SessionBrowser {
   display: string;
   sink: string;
@@ -145,8 +135,6 @@ export class SessionBrowser {
       ],
     });
 
-    // viewport: null keeps Playwright from emulating a size on top of the real
-    // window, so CDP input coordinates match captured pixels one to one.
     this.context = await this.browser.newContext({ viewport: null });
     await this.openTab(config.session.startUrl);
 
@@ -168,8 +156,6 @@ export class SessionBrowser {
     const page = await context.newPage();
     const cdp = await context.newCDPSession(page);
 
-    // Fullscreen removes the toolbar, so the page fills the captured screen and
-    // pointer coordinates need no offset correction.
     const { windowId } = await cdp.send("Browser.getWindowForTarget");
     await cdp.send("Browser.setWindowBounds", { windowId, bounds: { windowState: "fullscreen" } });
 
@@ -200,7 +186,6 @@ export class SessionBrowser {
   async closeTab(id: string) {
     const tab = this.tabs.find((entry) => entry.id === id);
     if (!tab) return;
-    // Keeping at least one tab avoids a blank screen with nothing to capture.
     if (this.tabs.length === 1) await this.openTab(config.session.startUrl);
     await tab.page.close().catch(() => {});
   }
@@ -224,21 +209,11 @@ export class SessionBrowser {
     );
   }
 
-  /**
-   * The page's own cursor style, sampled where the pointer is. The client paints
-   * it locally, so the shape follows links and text without a round trip.
-   */
   async #pollCursor() {
     const tab = this.activeTab;
     if (!tab) return;
 
-    // The pointer comes from client input, so the coordinates are passed as
-    // arguments and never interpolated into the source string: they are data
-    // for the page, never code. handleInput has already rejected non-finite
-    // values, so this is defence in depth.
     const raw = await tab.page.evaluate(({ x, y }): string => {
-      // This callback is serialised and run in the page, where the DOM exists;
-      // the worker's tsconfig has no `dom` lib, so the globals are typed here.
       const win = globalThis as unknown as {
         document: { elementFromPoint(x: number, y: number): object | null };
         getComputedStyle(el: object): { cursor: string };
@@ -331,7 +306,6 @@ export class SessionBrowser {
     }
   }
 
-  /** Playwright rejects key names it does not know; fall back to raw CDP. */
   #rawKey(cdp: CDPSession, key: string, down: boolean) {
     const text = printableText(key);
     return cdp

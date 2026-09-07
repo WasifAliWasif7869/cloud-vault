@@ -7,17 +7,16 @@ interface WorkerRequestOptions {
   method?: "GET" | "POST" | "DELETE";
 }
 
-/**
- * The worker trusts this backend and nothing else: every call carries the shared
- * secret, and the owner id scopes the session so one user can never address
- * another user's browser.
- */
-export const workerRequest = async <T>(path: string, { ownerId, body, method }: WorkerRequestOptions): Promise<T> => {
+export const workerRequest = async <T>(
+  baseUrl: string,
+  path: string,
+  { ownerId, body, method }: WorkerRequestOptions,
+): Promise<T> => {
   const resolvedMethod = method ?? (body === undefined ? "GET" : "POST");
 
   let response: Response;
   try {
-    response = await fetch(`${config.rbi.workerUrl}${path}`, {
+    response = await fetch(`${baseUrl}${path}`, {
       method: resolvedMethod,
       headers: {
         Authorization: `Bearer ${config.rbi.workerSecret}`,

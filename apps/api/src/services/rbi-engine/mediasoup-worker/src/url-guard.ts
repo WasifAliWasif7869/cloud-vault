@@ -20,15 +20,6 @@ const isPrivateAddress = (address: string) => {
   return a >= 224;
 };
 
-/**
- * The isolated browser will fetch anything it is pointed at — `file:///etc/passwd`,
- * cloud metadata, or a compose service name like `http://mongo:27017` — and render
- * it into a stream the client can see. Only ordinary web URLs on public addresses
- * get through.
- *
- * The hostname is resolved once, which raises the bar without defeating DNS
- * rebinding; network isolation of the container is the durable control.
- */
 export const safeUrl = async (value: unknown): Promise<string | null> => {
   if (typeof value !== "string") return null;
 
@@ -48,10 +39,6 @@ export const safeUrl = async (value: unknown): Promise<string | null> => {
   if (LOOPBACK_NAMES.has(hostname)) return null;
 
   try {
-    // Resolve every address, not just the first: a name with both a public and
-    // a private record must be rejected on the private one. This still resolves
-    // once and does not close the DNS-rebinding window — container network
-    // isolation is the durable control.
     const addresses = await lookup(hostname, { all: true });
     if (addresses.length === 0) return null;
     if (addresses.some(({ address }) => isPrivateAddress(address))) return null;

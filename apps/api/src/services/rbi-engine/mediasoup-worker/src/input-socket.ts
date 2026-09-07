@@ -4,12 +4,6 @@ import type { InputMessage } from "./browser.ts";
 import { config } from "./config.ts";
 import { sessionManager } from "./session-manager.ts";
 
-/**
- * WebSockets are not subject to CORS, so any page the user visits could reach
- * this port. The upgrade is gated on an allowlisted Origin plus a token that
- * only the authenticated backend can obtain, and the token binds the socket to
- * exactly one session.
- */
 export const attachInputSocket = (httpServer: Server) => {
   const wss = new WebSocketServer({
     server: httpServer,
@@ -39,8 +33,6 @@ export const attachInputSocket = (httpServer: Server) => {
     socket.on("message", async (raw: RawData) => {
       let message: InputMessage;
       try {
-        // The only place client input is trusted to have a shape; `handleInput`
-        // ignores any type it does not recognise.
         message = JSON.parse(raw.toString()) as InputMessage;
       } catch {
         return;

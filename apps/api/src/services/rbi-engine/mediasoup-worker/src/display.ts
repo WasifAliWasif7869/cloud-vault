@@ -25,10 +25,6 @@ const waitFor = async (
   return false;
 };
 
-/**
- * One X display and one PulseAudio sink per session: this is what keeps two
- * users' screens and audio from ever touching each other.
- */
 export class Display {
   name: string;
   width: number;

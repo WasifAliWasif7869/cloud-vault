@@ -14,7 +14,6 @@ const asHandler =
     });
   };
 
-/** Every route but /health is called by the backend, never by a browser. */
 const requireSecret: RequestHandler = (req, res, next) => {
   if (req.get("authorization") !== `Bearer ${config.secret}`) {
     return res.status(401).json({ error: "Unauthorized" });
@@ -22,10 +21,6 @@ const requireSecret: RequestHandler = (req, res, next) => {
   next();
 };
 
-/**
- * The owner id comes from the backend, which has already authenticated the user.
- * The worker treats it as opaque and uses it only to scope sessions.
- */
 const requireOwner: RequestHandler = (req, res, next) => {
   const ownerId = req.get("x-rbi-owner");
   if (!ownerId) return res.status(400).json({ error: "Missing owner" });

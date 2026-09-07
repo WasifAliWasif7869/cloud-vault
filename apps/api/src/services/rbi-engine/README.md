@@ -251,16 +251,24 @@ Redis or the backend is the durable control and is not yet done.
 
 ---
 
-## 7. Capacity
+## 7. Lifecycle — one container per user
 
-Roughly **1.5 CPU cores per session** at 1080p60 on this hardware. `RBI_MAX_SESSIONS`
-(default 4) caps concurrency and the API returns **503** past it. To fit more users,
-lower `RBI_FRAMERATE` to 30 or `RBI_WIDTH`/`RBI_HEIGHT` to 1280x720 — the client follows
-whatever the worker reports.
+There is no long-running shared worker. When a user starts a session the backend
+launches a **dedicated worker container for that user** (`container-manager.ts`, via the
+Docker socket), waits for its `/health`, and routes only that user's traffic to it. A
+separate container per user means a separate filesystem, process tree and network
+namespace: one user's browsing — or malware they open — cannot see or touch another's,
+and the container is where a per-user persistent volume will later mount. It is torn
+down after `RBI_IDLE_TIMEOUT_MS` (default 5 min) with no client connected; a reconnect
+inside that window reuses the same container and lands back on the same tabs.
 
-Scaling past one machine means running several workers behind a scheduler that picks one
-per session; nothing in the worker assumes it is alone, but the backend currently talks
-to a single `RBI_WORKER_URL`.
+Each container takes one host **slot**: a signalling port and a small media-port slice,
+published so the browser can reach media and the input socket. `RBI_MAX_CONTAINERS`
+(default 4) caps concurrency and the API returns **503** past it. Roughly **1.5 CPU
+cores per container** at 1080p60; lower `RBI_FRAMERATE` or the resolution to fit more.
+
+> The backend controls the Docker daemon through the mounted socket, which is
+> root-equivalent on the host. All of that access lives in `container-manager.ts`.
 
 ---
 
@@ -277,5 +285,6 @@ to a single `RBI_WORKER_URL`.
 | `…/src/url-guard.ts`                                         | Navigation filter                                   |
 | `…/Dockerfile`, `…/entrypoint.sh`                            | Container image and entrypoint                      |
 | `src/api/v1/browser/`                                        | Authenticated signalling proxy                      |
+| `src/services/rbi-engine/container-manager.ts`               | Per-user container lifecycle (the only Docker caller) |
 | `src/services/rbi-engine/worker-client.ts`                   | Secret and owner headers                            |
 | `cloud-vault-frontend/features/shared/applications/browser/` | The client app                                      |

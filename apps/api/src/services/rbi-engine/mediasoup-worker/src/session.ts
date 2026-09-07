@@ -16,12 +16,6 @@ export interface ConsumerInfo {
   rtpParameters: types.RtpParameters;
 }
 
-/**
- * Everything one user owns: an X display, an audio sink, a Chromium, two FFmpeg
- * processes, two mediasoup producers, and the transports their browser consumes
- * through. Sessions share only the mediasoup router, which forwards packets and
- * holds no cross-session state.
- */
 export class Session {
   id: string;
   index: number;
@@ -104,11 +98,6 @@ export class Session {
     console.info("session started", { session: this.id, display: this.display.name, owner: this.ownerId });
   }
 
-  /**
-   * `comedia: true` lets mediasoup learn FFmpeg's source address from the first
-   * packet; `rtcpMux: false` keeps RTCP on its own port, which is what carries
-   * the sender reports that keep audio and video in sync.
-   */
   async #createIngest(kind: types.MediaKind): Promise<IngestPorts> {
     const transport = await getRouter().createPlainTransport({
       listenInfo: { protocol: "udp", ip: "127.0.0.1" },
@@ -152,9 +141,6 @@ export class Session {
 
     this.producers.set(kind, producer);
 
-    // rtcpMux is off, so mediasoup binds a second port and rtcpTuple is set at
-    // creation. Asserting it here turns a silent misconfiguration into an error
-    // instead of an FFmpeg command pointed at `rtcpport=undefined`.
     if (!transport.rtcpTuple) throw new Error(`no rtcp tuple for the ${kind} ingest transport`);
     return { rtpPort: transport.tuple.localPort, rtcpPort: transport.rtcpTuple.localPort };
   }
@@ -207,8 +193,6 @@ export class Session {
         continue;
       }
 
-      // Paused first, resumed once the client is ready: this is what makes the
-      // first frame a keyframe instead of mid-GOP garbage.
       const consumer = await this.clientTransport.consume({
         producerId: producer.id,
         rtpCapabilities,

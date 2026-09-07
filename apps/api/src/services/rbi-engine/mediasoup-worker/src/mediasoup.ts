@@ -47,10 +47,6 @@ export const getRouter = () => {
   return router;
 };
 
-/**
- * Client-facing ports are handed out explicitly so the compose file can publish
- * exactly one known range, however many sessions are running.
- */
 const takenPorts = new Set<number>();
 
 export const allocateClientPort = () => {

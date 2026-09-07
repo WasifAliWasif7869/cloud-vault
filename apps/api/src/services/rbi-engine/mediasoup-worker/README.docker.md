@@ -1,20 +1,28 @@
 # RBI worker container
 
 Runs the isolated-browser service: mediasoup, Playwright/Chromium, FFmpeg, Xvfb and
-PulseAudio. One container hosts several sessions; each session gets its own X display,
-Chromium, audio sink and capture processes.
+PulseAudio. The backend runs **one container per user** (`RBI_MAX_SESSIONS=1`), launched
+on demand and torn down when idle — see the lifecycle section of the walkthrough.
 
 Architecture and code walkthrough: [`src/services/rbi-engine/README.md`](../README.md).
 
-## Running
+## Building
+
+The image is not started by `docker compose up`; the backend launches it per user via
+the Docker socket. Build it once so that image exists:
 
 ```sh
-docker compose up -d rbi-worker      # signalling :4200, client media :40000-40049
-curl localhost:4200/health           # {"ok":true,"active":0,"max":4,"sessions":[]}
+docker compose build rbi-worker      # produces cloudvault/rbi-worker:latest
 ```
 
-`RBI_WORKER_SECRET` must be set in `.env` first — the worker exits rather than run
-unauthenticated.
+`RBI_WORKER_SECRET` must be set before a container runs — the worker exits rather than
+run unauthenticated. To smoke-test one container by hand:
+
+```sh
+docker run --rm --init --shm-size=1gb -e RBI_WORKER_SECRET=dev \
+  -p 127.0.0.1:4200:4200 cloudvault/rbi-worker:latest
+curl localhost:4200/health           # {"ok":true,"active":0,"max":4,"sessions":[]}
+```
 
 ## TypeScript with no build step
 

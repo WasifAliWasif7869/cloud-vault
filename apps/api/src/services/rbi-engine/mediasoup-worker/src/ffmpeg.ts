@@ -6,12 +6,6 @@ export interface IngestPorts {
   rtcpPort: number;
 }
 
-/**
- * Video and audio are captured by two separate processes on purpose. With both
- * inputs in one process FFmpeg reads them in timestamp order, and PulseAudio's
- * lagging capture timestamps stall the video pipeline: measured at 1397ms of
- * key-to-pixel latency with one process versus 65ms with two.
- */
 export class Capture {
   display: string;
   sink: string;
@@ -63,8 +57,6 @@ export class Capture {
       "64",
       "-f",
       "x11grab",
-      // The remote cursor is not drawn: the client renders its own, which has
-      // no round-trip lag and can take the shape the page asks for.
       "-draw_mouse",
       "0",
       "-framerate",
@@ -89,13 +81,10 @@ export class Capture {
       config.media.videoBitrate,
       "-bufsize",
       "1M",
-      // Long GOP: mediasoup requests a keyframe when a viewer needs one, so
-      // spending bitrate on one per second only adds spikes.
       "-g",
       "120",
       "-keyint_min",
       "120",
-      // SPS/PPS in-band with every IDR so a client joining mid-stream decodes.
       "-x264-params",
       "repeat-headers=1",
       "-muxdelay",
@@ -125,8 +114,6 @@ export class Capture {
       "64",
       "-f",
       "pulse",
-      // 20ms fragments, one Opus frame: capture granularity stops feeding
-      // jitter into the receiver's buffer.
       "-fragment_size",
       "3840",
       "-i",

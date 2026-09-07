@@ -7,6 +7,7 @@ import { config } from "./config/index.js";
 import { connectToDB } from "./db/connection.js";
 import { socketAuthMiddleware } from "./middleware/socket.middleware.js";
 import connectToRedis from "./redis/index.js";
+import { startContainerManager, stopAllContainers } from "./services/rbi-engine/container-manager.js";
 import type { ClientToServerEvents, ServerToClientEvents, SocketData } from "./types/socket.js";
 
 const app = createApp();
@@ -40,6 +41,18 @@ const res = await connectToRedis();
 
 io.adapter(createAdapter(res.pubClient, res.subClient));
 
+await startContainerManager();
+
 httpServer.listen(config.port, () => {
   console.log(`Server running on http://localhost:${config.port}`);
 });
+
+const shutdown = async (signal: string) => {
+  console.log(`Received ${signal}, shutting down`);
+  await stopAllContainers();
+  httpServer.close(() => process.exit(0));
+  setTimeout(() => process.exit(0), 5000).unref();
+};
+
+process.on("SIGTERM", () => void shutdown("SIGTERM"));
+process.on("SIGINT", () => void shutdown("SIGINT"));

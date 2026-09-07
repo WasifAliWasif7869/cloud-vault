@@ -41,34 +41,15 @@ services:
       retries: 10
       start_period: 5s
 
+  # Build-only: this service is never started (it sits behind a profile). It
+  # exists so `docker compose build rbi-worker` produces the image that the
+  # backend launches, one container per user, on demand via the Docker API.
   rbi-worker:
+    profiles: ["worker-image"]
+    image: cloudvault/rbi-worker:latest
     build:
       context: .
       dockerfile: src/services/rbi-engine/mediasoup-worker/Dockerfile
-    restart: unless-stopped
-    init: true
-    shm_size: "1gb"
-    environment:
-      RBI_WIDTH: ${RBI_WIDTH:-1920}
-      RBI_HEIGHT: ${RBI_HEIGHT:-1080}
-      RBI_FRAMERATE: ${RBI_FRAMERATE:-60}
-      RBI_VIDEO_BITRATE: ${RBI_VIDEO_BITRATE:-6M}
-      # The address handed to the client in ICE candidates: it must be reachable
-      # from the browser, so 127.0.0.1 while ports are published to the host.
-      MEDIASOUP_ANNOUNCED_IP: ${MEDIASOUP_ANNOUNCED_IP:-127.0.0.1}
-      RBI_AUDIO_ENABLED: ${RBI_AUDIO_ENABLED:-1}
-      RBI_MAX_SESSIONS: ${RBI_MAX_SESSIONS:-4}
-      # Same origin allowlist as the backend CORS config (shared, comma-separated).
-      RBI_ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-${FRONTEND_BASE_URL:-http://localhost:3000}}
-      RBI_WORKER_SECRET: ${RBI_WORKER_SECRET:?set RBI_WORKER_SECRET in .env}
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    ports:
-      # Signalling + input WebSocket
-      - "127.0.0.1:4200:4200"
-      # mediasoup ICE: one port per connected client, media flows over these
-      - "127.0.0.1:40000-40049:40000-40049/udp"
-      - "127.0.0.1:40000-40049:40000-40049/tcp"
 
   backend:
     build:
@@ -83,9 +64,23 @@ services:
       PORT: "4000"
       MONGODB_URI: mongodb://mongo:27017/CloudVault?replicaSet=rs0
       REDIS_URL: redis://redis:6379
-      RBI_WORKER_URL: http://rbi-worker:4200
-      # Browser-facing: the client resolves this, not the compose network.
-      RBI_INPUT_URL: ws://127.0.0.1:4200/input
+      # The backend launches per-user worker containers via the Docker socket.
+      # It reaches their published signalling port over the host gateway, so the
+      # containers must publish on all interfaces (0.0.0.0), not just loopback.
+      RBI_WORKER_REACH_HOST: host.docker.internal
+      RBI_PUBLISH_HOST: 0.0.0.0
+      # Address handed to the browser for media/input; the client resolves it.
+      MEDIASOUP_ANNOUNCED_IP: ${MEDIASOUP_ANNOUNCED_IP:-127.0.0.1}
+    volumes:
+      # Root-equivalent: lets the backend create and destroy sibling containers.
+      - /var/run/docker.sock:/var/run/docker.sock
+    # The backend runs as non-root (node, uid 1000) but the mounted socket is
+    # owned by root:root with mode 660. Joining gid 0 grants group access to it
+    # without running the whole process as root.
+    group_add:
+      - "0"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "4000:4000"
     depends_on:
@@ -93,8 +88,6 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-      rbi-worker:
-        condition: service_started
 
 volumes:
   mongo-data:
