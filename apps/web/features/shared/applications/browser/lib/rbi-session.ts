@@ -37,7 +37,6 @@ interface Live {
 let live: Live | null = null;
 let remoteScreen: RemoteScreen = REMOTE_VIEWPORT;
 
-/** The worker's real screen geometry, which pointer coordinates scale to. */
 export const getRemoteScreen = () => remoteScreen;
 
 const teardown = () => {
@@ -55,8 +54,6 @@ export const disconnectBrowser = (options?: { keepSession?: boolean }) => {
   const sessionId = live?.sessionId;
   teardown();
 
-  // Closing the window should free the worker's browser, not leave it running
-  // until the idle reaper notices.
   if (sessionId && !options?.keepSession)
     void stopBrowserSession(sessionId).catch(() => {});
 };
@@ -101,8 +98,6 @@ export const connectBrowser = async () => {
       const consumer = await transport.consume(options);
       stream.addTrack(consumer.track);
 
-      // Without this Chrome buffers ~200ms for smoothness, which is dead weight
-      // on an interactive stream.
       const receiver = consumer.rtpReceiver as
         | (RTCRtpReceiver & {
             jitterBufferTarget?: number | null;
