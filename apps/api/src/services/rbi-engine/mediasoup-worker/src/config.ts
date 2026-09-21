@@ -1,3 +1,6 @@
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
 const num = (value: string | undefined, fallback: number) => (value === undefined ? fallback : Number(value));
 
 export const config = {
@@ -12,7 +15,18 @@ export const config = {
   session: {
     max: num(process.env.RBI_MAX_SESSIONS, 4),
     idleMs: num(process.env.RBI_SESSION_IDLE_MS, 5 * 60 * 1000),
-    startUrl: process.env.RBI_START_URL ?? "https://www.google.com",
+    // Blank by default: a new tab is the client's own new-tab screen, and the
+    // first address the user types is what the worker actually navigates to.
+    startUrl: process.env.RBI_START_URL ?? "",
+  },
+
+  profile: {
+    root: process.env.RBI_PROFILE_ROOT ?? join(tmpdir(), "rbi-profiles"),
+    maxRestoredTabs: num(process.env.RBI_MAX_RESTORED_TABS, 8),
+  },
+
+  browser: {
+    channel: process.env.RBI_BROWSER_CHANNEL ?? "chrome",
   },
 
   screen: {

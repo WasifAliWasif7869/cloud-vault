@@ -15,17 +15,26 @@ COPY src/services/rbi-engine/mediasoup-worker/package.json \
      src/services/rbi-engine/mediasoup-worker/package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 
+# Branded Google Chrome: Google refuses sign-in on the bundled Chromium build.
+# Google ships no Linux arm64 build, so there the worker logs a warning and
+# falls back to bundled Chromium — see the channel handling in browser.ts.
+ARG TARGETARCH
+RUN if [ "$TARGETARCH" = "amd64" ]; then npx playwright install --with-deps chrome; fi \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY src/services/rbi-engine/mediasoup-worker/server.ts ./
 COPY src/services/rbi-engine/mediasoup-worker/src ./src
 COPY src/services/rbi-engine/mediasoup-worker/entrypoint.sh ./
 
 RUN chmod +x entrypoint.sh \
-    && mkdir -p /tmp/rbi-runtime /tmp/.X11-unix \
+    && mkdir -p /tmp/rbi-runtime /tmp/.X11-unix /profile \
     && chmod 1777 /tmp/.X11-unix \
-    && chown -R pwuser:pwuser /opt/rbi /tmp/rbi-runtime \
-    && chmod 700 /tmp/rbi-runtime
+    && chown -R pwuser:pwuser /opt/rbi /tmp/rbi-runtime /profile \
+    && chmod 700 /tmp/rbi-runtime /profile
 
 ENV XDG_RUNTIME_DIR=/tmp/rbi-runtime \
+    RBI_PROFILE_ROOT=/profile \
+    RBI_BROWSER_CHANNEL=chrome \
     PORT=4200 \
     RBI_WIDTH=1920 \
     RBI_HEIGHT=1080 \

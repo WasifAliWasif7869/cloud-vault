@@ -48,6 +48,11 @@ export const config = {
     // Address handed to the browser in ICE candidates and the input WS URL: it
     // must be reachable from the user's browser, not from this backend.
     announcedIp: process.env.MEDIASOUP_ANNOUNCED_IP ?? "127.0.0.1",
+    // Playwright channel the worker launches. Branded Chrome ("chrome") is what
+    // Google accepts sign-in from; set empty to fall back to bundled Chromium.
+    browserChannel: process.env.RBI_BROWSER_CHANNEL ?? "chrome",
+    // Tabs reopened from the user's previous session; 0 turns tab restore off.
+    maxRestoredTabs: Number(process.env.RBI_MAX_RESTORED_TABS ?? "8"),
     // Concurrency cap: new sessions past this get a 503. ~1.5 cores each at 1080p60.
     maxContainers: Number(process.env.RBI_MAX_CONTAINERS ?? "4"),
     // A container with no connected client for this long is torn down.

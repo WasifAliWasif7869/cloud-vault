@@ -1,5 +1,11 @@
 export type RtpCapabilities = Record<string, unknown>;
 
+export interface BrowserBookmark {
+  bookmarkId: string;
+  title: string;
+  url: string;
+}
+
 export interface RemoteScreen {
   width: number;
   height: number;

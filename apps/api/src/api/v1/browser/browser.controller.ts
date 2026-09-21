@@ -1,8 +1,18 @@
 import type { Request, Response } from "express";
-import type { ConnectTransportParams, ConsumeParams, ResumeConsumerParams, SessionParams } from "./browser.schema.js";
+import type {
+  BookmarkParams,
+  ConnectTransportParams,
+  ConsumeParams,
+  CreateBookmarkParams,
+  ResumeConsumerParams,
+  SessionParams,
+} from "./browser.schema.js";
 import { connectBrowserTransport } from "./use-cases/connect-browser-transport.js";
 import { consumeBrowserMedia, resumeBrowserConsumer } from "./use-cases/consume-browser-media.js";
+import { createBrowserBookmark } from "./use-cases/create-browser-bookmark.js";
 import { createBrowserTransport } from "./use-cases/create-browser-transport.js";
+import { deleteBrowserBookmark } from "./use-cases/delete-browser-bookmark.js";
+import { listBrowserBookmarks } from "./use-cases/list-browser-bookmarks.js";
 import { startBrowserSession } from "./use-cases/start-browser-session.js";
 import { stopBrowserSession } from "./use-cases/stop-browser-session.js";
 
@@ -45,4 +55,23 @@ export const resumeConsumer = async (req: Request, res: Response) => {
   const { sessionId, consumerId } = req.body as ResumeConsumerParams;
   await resumeBrowserConsumer(userId, sessionId, consumerId);
   return res.ok({ message: "Browser Consumer Resumed Successfully!!" });
+};
+
+export const listBookmarks = async (req: Request, res: Response) => {
+  const userId = req.user._id;
+  const bookmarks = await listBrowserBookmarks(userId);
+  return res.ok({ message: "Browser Shortcuts Fetched Successfully!!", bookmarks });
+};
+
+export const createBookmark = async (req: Request, res: Response) => {
+  const userId = req.user._id;
+  const bookmark = await createBrowserBookmark(userId, req.body as CreateBookmarkParams);
+  return res.ok({ message: "Browser Shortcut Saved Successfully!!", bookmark });
+};
+
+export const deleteBookmark = async (req: Request, res: Response) => {
+  const userId = req.user._id;
+  const { bookmarkId } = req.body as BookmarkParams;
+  await deleteBrowserBookmark(userId, bookmarkId);
+  return res.ok({ message: "Browser Shortcut Removed Successfully!!" });
 };

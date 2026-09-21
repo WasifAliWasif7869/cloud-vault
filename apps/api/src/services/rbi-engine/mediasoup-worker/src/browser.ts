@@ -1,6 +1,37 @@
-import { type Browser, type BrowserContext, type CDPSession, chromium, type Page } from "playwright";
+import { mkdir, readFile, readlink, rm, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { type BrowserContext, type CDPSession, chromium, type Page } from "playwright";
 import { config } from "./config.ts";
 import { safeUrl } from "./url-guard.ts";
+
+type PersistentContextOptions = NonNullable<Parameters<typeof chromium.launchPersistentContext>[1]>;
+
+const SINGLETON_FILES = ["SingletonLock", "SingletonSocket", "SingletonCookie"];
+
+// An unnavigated tab is reported to the client as having no URL at all, which
+// is what makes it render its own new-tab screen rather than a blank page.
+const BLANK_URL = "about:blank";
+const NEW_TAB_TITLE = "New tab";
+const MAX_PASTE_LENGTH = 100_000;
+
+// A container killed mid-flight leaves a SingletonLock symlink -> "<host>-<pid>" behind,
+// and Chromium then refuses the profile. Drop it only when nothing owns it any more.
+const clearStaleLocks = async (userDataDir: string) => {
+  const target = await readlink(join(userDataDir, "SingletonLock")).catch(() => null);
+  if (target === null) return;
+
+  const pid = Number(target.split("-").pop());
+  if (Number.isInteger(pid) && pid > 0) {
+    try {
+      process.kill(pid, 0);
+      return;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ESRCH") return;
+    }
+  }
+
+  await Promise.all(SINGLETON_FILES.map((name) => rm(join(userDataDir, name), { force: true })));
+};
 
 export interface TabInfo {
   id: string;
@@ -16,6 +47,7 @@ export type InputMessage =
   | { type: "mousedown" | "mouseup"; x: number; y: number; button?: MouseButton; clickCount?: number }
   | { type: "wheel"; x: number; y: number; deltaX: number; deltaY: number }
   | { type: "keydown" | "keyup"; key?: string }
+  | { type: "paste"; text?: string }
   | { type: "navigate"; url: string }
   | { type: "back" | "forward" | "reload" }
   | { type: "newTab"; url?: string }
@@ -81,48 +113,91 @@ export class SessionBrowser {
   display: string;
   sink: string;
   label: string;
+  profileDir: string;
   onTabsChanged: ((tabs: TabInfo[]) => void) | undefined;
   onCursorChanged: ((cursor: string) => void) | undefined;
 
-  browser: Browser | null;
   context: BrowserContext | null;
   tabs: Tab[];
   activeTabId: string | null;
   pointer: { x: number; y: number };
   cursor: string;
   cursorTimer: NodeJS.Timeout | null;
+  saveTimer: NodeJS.Timeout | null;
+  stopped: boolean;
 
   constructor({
     display,
     sink,
     label,
+    profileDir,
     onTabsChanged,
     onCursorChanged,
   }: {
     display: string;
     sink: string;
     label: string;
+    profileDir: string;
     onTabsChanged?: (tabs: TabInfo[]) => void;
     onCursorChanged?: (cursor: string) => void;
   }) {
     this.display = display;
     this.sink = sink;
     this.label = label;
+    this.profileDir = profileDir;
     this.onTabsChanged = onTabsChanged;
     this.onCursorChanged = onCursorChanged;
 
-    this.browser = null;
     this.context = null;
     this.tabs = [];
     this.activeTabId = null;
     this.pointer = { x: 0, y: 0 };
     this.cursor = "default";
     this.cursorTimer = null;
+    this.saveTimer = null;
+    this.stopped = false;
+  }
+
+  get userDataDir() {
+    return join(this.profileDir, "chromium");
+  }
+
+  get stateFile() {
+    return join(this.profileDir, "tabs.json");
   }
 
   async start() {
-    this.browser = await chromium.launch({
+    await mkdir(this.userDataDir, { recursive: true });
+    await clearStaleLocks(this.userDataDir);
+
+    this.context = await this.#launch();
+
+    const restored = await this.#readTabs();
+    const urls = restored.length > 0 ? restored : [config.session.startUrl];
+    const [initial] = this.context.pages();
+
+    for (const [index, url] of urls.entries()) {
+      await this.openTab(url, index === 0 ? initial : undefined);
+    }
+
+    this.cursorTimer = setInterval(() => {
+      this.#pollCursor().catch(() => {});
+    }, 150);
+
+    console.info("browser started", {
+      session: this.label,
+      display: this.display,
+      profile: this.profileDir,
+      restored: restored.length,
+    });
+  }
+
+  async #launch() {
+    const options: PersistentContextOptions = {
       headless: false,
+      viewport: null,
+      acceptDownloads: true,
+      ignoreDefaultArgs: ["--enable-automation"],
       env: { ...process.env, DISPLAY: this.display, PULSE_SINK: this.sink },
       args: [
         `--window-size=${config.screen.width},${config.screen.height}`,
@@ -132,34 +207,82 @@ export class SessionBrowser {
         "--disable-infobars",
         "--hide-scrollbars",
         "--autoplay-policy=no-user-gesture-required",
+        "--disable-blink-features=AutomationControlled",
+        "--disable-session-crashed-bubble",
+        "--hide-crash-restore-bubble",
       ],
+    };
+
+    if (!config.browser.channel) return chromium.launchPersistentContext(this.userDataDir, options);
+
+    try {
+      return await chromium.launchPersistentContext(this.userDataDir, {
+        ...options,
+        channel: config.browser.channel,
+      });
+    } catch (error) {
+      console.warn("channel unavailable, falling back to bundled chromium", {
+        session: this.label,
+        channel: config.browser.channel,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      return chromium.launchPersistentContext(this.userDataDir, options);
+    }
+  }
+
+  async #readTabs(): Promise<string[]> {
+    const raw = await readFile(this.stateFile, "utf8").catch(() => null);
+    if (!raw) return [];
+
+    let stored: unknown;
+    try {
+      stored = JSON.parse(raw);
+    } catch {
+      return [];
+    }
+
+    const urls = (stored as { urls?: unknown }).urls;
+    if (!Array.isArray(urls)) return [];
+
+    const checked = await Promise.all(urls.slice(0, config.profile.maxRestoredTabs).map((url) => safeUrl(url)));
+    return checked.filter((url): url is string => url !== null);
+  }
+
+  async #writeTabs() {
+    const urls = this.tabs
+      .map((tab) => tab.url)
+      .filter((url) => url.startsWith("http"))
+      .slice(0, config.profile.maxRestoredTabs);
+
+    await writeFile(this.stateFile, JSON.stringify({ urls })).catch((error: Error) => {
+      console.error("failed to persist tabs", { session: this.label, error: error.message });
     });
+  }
 
-    this.context = await this.browser.newContext({ viewport: null });
-    await this.openTab(config.session.startUrl);
-
-    this.cursorTimer = setInterval(() => {
-      this.#pollCursor().catch(() => {});
-    }, 150);
-
-    console.info("browser started", { session: this.label, display: this.display });
+  #scheduleTabSave() {
+    if (this.stopped || this.saveTimer) return;
+    this.saveTimer = setTimeout(() => {
+      this.saveTimer = null;
+      void this.#writeTabs();
+    }, 1000);
+    this.saveTimer.unref?.();
   }
 
   get activeTab(): Tab | null {
     return this.tabs.find((tab) => tab.id === this.activeTabId) ?? this.tabs[0] ?? null;
   }
 
-  async openTab(url: string | null | undefined) {
+  async openTab(url: string | null | undefined, existing?: Page) {
     const context = this.context;
     if (!context) throw new Error("browser is not started");
 
-    const page = await context.newPage();
+    const page = existing ?? (await context.newPage());
     const cdp = await context.newCDPSession(page);
 
     const { windowId } = await cdp.send("Browser.getWindowForTarget");
     await cdp.send("Browser.setWindowBounds", { windowId, bounds: { windowState: "fullscreen" } });
 
-    const tab: Tab = { id: `tab-${this.tabs.length + 1}-${Date.now()}`, page, cdp, title: "New tab", url: "" };
+    const tab: Tab = { id: `tab-${this.tabs.length + 1}-${Date.now()}`, page, cdp, title: NEW_TAB_TITLE, url: "" };
     this.tabs.push(tab);
     this.activeTabId = tab.id;
 
@@ -174,11 +297,12 @@ export class SessionBrowser {
       this.publishTabs();
     });
     page.on("load", async () => {
-      tab.title = await page.title().catch(() => tab.title);
+      const title = await page.title().catch(() => tab.title);
+      tab.title = title || NEW_TAB_TITLE;
       this.publishTabs();
     });
 
-    if (url) await page.goto(url).catch(() => {});
+    if (url) await page.goto(url, { waitUntil: "commit" }).catch(() => {});
     this.publishTabs();
     return tab;
   }
@@ -199,11 +323,12 @@ export class SessionBrowser {
   }
 
   publishTabs() {
+    this.#scheduleTabSave();
     this.onTabsChanged?.(
       this.tabs.map((tab) => ({
         id: tab.id,
         title: tab.title,
-        url: tab.url,
+        url: tab.url === BLANK_URL ? "" : tab.url,
         active: tab.id === this.activeTabId,
       })),
     );
@@ -277,6 +402,12 @@ export class SessionBrowser {
           : page.keyboard.up(key).catch(() => this.#rawKey(cdp, key, false));
       }
 
+      case "paste": {
+        const text = typeof message.text === "string" ? message.text.slice(0, MAX_PASTE_LENGTH) : "";
+        if (!text) return;
+        return page.keyboard.insertText(text).catch(() => {});
+      }
+
       case "navigate": {
         const url = await safeUrl(message.url);
         if (!url) return;
@@ -318,10 +449,14 @@ export class SessionBrowser {
   }
 
   async stop() {
+    this.stopped = true;
     if (this.cursorTimer) clearInterval(this.cursorTimer);
+    if (this.saveTimer) clearTimeout(this.saveTimer);
     this.cursorTimer = null;
-    await this.browser?.close().catch(() => {});
-    this.browser = null;
+    this.saveTimer = null;
+
+    await this.#writeTabs();
+    await this.context?.close().catch(() => {});
     this.context = null;
     this.tabs = [];
     console.info("browser stopped", { session: this.label });

@@ -78,6 +78,28 @@ ballooned; reconnecting settles it.
 | 40000-40049 | One per connected client; WebRTC media | yes |
 | 41000-41999 | FFmpeg → mediasoup ingest | no, container-internal |
 
+## The profile volume
+
+The container is disposable, the profile is not. The backend mounts a named volume per
+user at `/profile` (`RBI_PROFILE_ROOT`), and Chromium runs against
+`/profile/<ownerId>/chromium` as its user data dir — cookies, logins and local storage
+outlive the container. The image creates `/profile` owned by `pwuser` so a fresh volume
+inherits a writable owner; do not change that or Chromium will fail to launch.
+
+The image also installs **branded Google Chrome** (`RBI_BROWSER_CHANNEL=chrome`), because
+Google refuses sign-in on the bundled Chromium build. Setting the variable empty falls
+back to Chromium, as does a missing Chrome binary — with a warning in the worker log.
+
+Design notes, including tab restore and the teardown grace period, are in the
+[walkthrough](../README.md#the-profile-volume).
+
+```sh
+docker volume ls --filter label=cloudvault.rbi.profile      # one per user
+docker volume rm cloudvault-rbi-profile-<userId>            # wipe a user's browsing data
+```
+
+Nothing prunes these yet: they persist until removed by hand.
+
 ## Environment
 
 Everything is overridable from the backend `.env`; see `.env.example`. The ones that

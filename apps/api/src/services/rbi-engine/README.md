@@ -60,7 +60,7 @@ mediasoup ingest transports, then FFmpeg pointed at the ports mediasoup just all
 | ---------- | ---------------------------------- | ----------------------------------------------------------------- |
 | X display  | `:100`, `:101`, …                  | `display.ts` — one `Xvfb` process each                            |
 | Audio sink | `rbi_0`, `rbi_1`, …                | `pactl load-module module-null-sink`                              |
-| Chromium   | Own process, own profile           | `browser.ts`, launched with `DISPLAY` and `PULSE_SINK` in its env |
+| Chromium   | Own process, own persistent profile | `browser.ts`, launched with `DISPLAY` and `PULSE_SINK` in its env |
 | Capture    | Two FFmpeg processes               | `ffmpeg.ts`                                                       |
 | Media      | Two PlainTransports, two Producers | `session.ts`                                                      |
 
@@ -68,14 +68,16 @@ Sessions share only the mediasoup router, which forwards packets and keeps no
 cross-session state. Two users cannot see each other's screen, cookies, or sound.
 
 ```js
-this.browser = await chromium.launch({
+// launchPersistentContext, not launch + newContext: the user data dir is what makes
+// cookies, logins and local storage outlive the container.
+this.context = await chromium.launchPersistentContext(this.userDataDir, {
   headless: false,
+  channel: config.browser.channel, // branded Chrome; Google refuses sign-in on Chromium
+  viewport: null, // keeps Playwright from emulating a size on top of the real window,
   env: { ...process.env, DISPLAY: this.display, PULSE_SINK: this.sink },
   args: [`--window-size=${config.screen.width},${config.screen.height}`, "--no-sandbox", …],
 });
-// viewport: null keeps Playwright from emulating a size on top of the real window,
 // so CDP input coordinates match captured pixels one to one.
-this.context = await this.browser.newContext({ viewport: null });
 ```
 
 ### Lifecycle
@@ -257,10 +259,9 @@ There is no long-running shared worker. When a user starts a session the backend
 launches a **dedicated worker container for that user** (`container-manager.ts`, via the
 Docker socket), waits for its `/health`, and routes only that user's traffic to it. A
 separate container per user means a separate filesystem, process tree and network
-namespace: one user's browsing — or malware they open — cannot see or touch another's,
-and the container is where a per-user persistent volume will later mount. It is torn
-down after `RBI_IDLE_TIMEOUT_MS` (default 5 min) with no client connected; a reconnect
-inside that window reuses the same container and lands back on the same tabs.
+namespace: one user's browsing — or malware they open — cannot see or touch another's.
+It is torn down after `RBI_IDLE_TIMEOUT_MS` (default 5 min) with no client connected; a
+reconnect inside that window reuses the same container and lands back on the same tabs.
 
 Each container takes one host **slot**: a signalling port and a small media-port slice,
 published so the browser can reach media and the input socket. `RBI_MAX_CONTAINERS`
@@ -269,6 +270,44 @@ cores per container** at 1080p60; lower `RBI_FRAMERATE` or the resolution to fit
 
 > The backend controls the Docker daemon through the mounted socket, which is
 > root-equivalent on the host. All of that access lives in `container-manager.ts`.
+
+### The profile volume
+
+The container is disposable; the browsing profile is not. Each user gets a **named Docker
+volume** created before their first container starts and mounted at `/profile`:
+
+```js
+await docker.createVolume({ Name: `cloudvault-rbi-profile-${userId}`, Labels: { … } });
+HostConfig: { Binds: [`cloudvault-rbi-profile-${userId}:/profile`], AutoRemove: true, … }
+```
+
+`AutoRemove` deletes the container and its anonymous volumes on exit — **named volumes
+survive**, which is the whole point. The worker then hands Chromium
+`/profile/<ownerId>/chromium` as its user data dir, so cookies, `localStorage`,
+IndexedDB, site permissions and Google sign-in all live on that volume and come back on
+the next session, on a new container, days later.
+
+Three details make it actually work:
+
+| Problem                                                                                                     | Fix                                                                                                 |
+| ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Google rejects sign-in on unbranded Chromium ("this browser may not be secure")                             | Real Chrome (`RBI_BROWSER_CHANNEL=chrome`, installed in the image) plus`--disable-blink-features=AutomationControlled`; falls back to bundled Chromium with a warning if the channel is missing |
+| A container killed mid-flight leaves`SingletonLock` behind and the next launch refuses the profile          | `browser.ts` deletes the singleton files before launching — one container per user means no real contender |
+| A fresh volume mounted over a root-owned path is unwritable by`pwuser`                                      | The image creates`/profile` owned by `pwuser`, and Docker copies that ownership into the empty volume |
+
+Open tabs are persisted separately, in `/profile/<ownerId>/tabs.json` (debounced on every
+tab change, flushed on shutdown) and reopened at next start — Chromium's own session
+restore does not survive being relaunched under a fresh container. `RBI_MAX_RESTORED_TABS`
+(default 8) caps it, and every restored URL goes back through `url-guard.ts`.
+
+Teardown is what commits it all to disk: `docker stop` gets a **20 second** grace period,
+which SIGTERM carries to `server.ts` → `destroyAll()` → `context.close()`, a clean
+Chromium exit. Cookies encrypted for the keyring survive because Playwright already passes
+`--password-store=basic`, so the encryption key is not regenerated per container.
+
+**Not done yet:** nothing ever deletes a profile volume, so they accumulate one per user
+and grow with cache. A "clear browsing data" endpoint (`docker volume rm` on the
+`cloudvault.rbi.profile` label) and a size cap are the obvious next steps.
 
 ---
 

@@ -6,6 +6,8 @@ import { AppError } from "../../lib/app-error.js";
 const docker = new Docker();
 
 const MANAGED_LABEL = "cloudvault.rbi";
+const PROFILE_LABEL = "cloudvault.rbi.profile";
+const PROFILE_MOUNT = "/profile";
 
 interface ManagedContainer {
   userId: string;
@@ -47,6 +49,14 @@ const portsForSlot = (slot: number): SlotPorts => {
   };
 };
 
+const profileVolumeName = (userId: string) => `cloudvault-rbi-profile-${userId.replace(/[^a-zA-Z0-9_.-]/g, "-")}`;
+
+const ensureProfileVolume = async (userId: string): Promise<string> => {
+  const name = profileVolumeName(userId);
+  await docker.createVolume({ Name: name, Labels: { [PROFILE_LABEL]: userId } });
+  return name;
+};
+
 const healthy = async (workerUrl: string): Promise<boolean> => {
   try {
     const response = await fetch(`${workerUrl}/health`, { signal: AbortSignal.timeout(2000) });
@@ -66,6 +76,7 @@ const waitForHealth = async (workerUrl: string): Promise<void> => {
 
 const startContainer = async (userId: string, slot: number): Promise<ManagedContainer> => {
   const { signalPort, mediaMin, mediaMax } = portsForSlot(slot);
+  const profileVolume = await ensureProfileVolume(userId);
 
   const exposedPorts: Docker.ContainerCreateOptions["ExposedPorts"] = { "4200/tcp": {} };
   const portBindings: NonNullable<Docker.ContainerCreateOptions["HostConfig"]>["PortBindings"] = {
@@ -90,6 +101,9 @@ const startContainer = async (userId: string, slot: number): Promise<ManagedCont
       `MEDIASOUP_ANNOUNCED_IP=${config.rbi.announcedIp}`,
       `MEDIASOUP_CLIENT_MIN_PORT=${mediaMin}`,
       `MEDIASOUP_CLIENT_MAX_PORT=${mediaMax}`,
+      `RBI_PROFILE_ROOT=${PROFILE_MOUNT}`,
+      `RBI_BROWSER_CHANNEL=${config.rbi.browserChannel}`,
+      `RBI_MAX_RESTORED_TABS=${config.rbi.maxRestoredTabs}`,
     ],
     ExposedPorts: exposedPorts,
     HostConfig: {
@@ -97,6 +111,7 @@ const startContainer = async (userId: string, slot: number): Promise<ManagedCont
       ShmSize: 1024 * 1024 * 1024,
       AutoRemove: true,
       PortBindings: portBindings,
+      Binds: [`${profileVolume}:${PROFILE_MOUNT}`],
     },
   });
 
@@ -152,7 +167,7 @@ const stopContainer = async (managed: ManagedContainer): Promise<void> => {
   usedSlots.delete(managed.slot);
   await docker
     .getContainer(managed.containerId)
-    .stop()
+    .stop({ t: 20 })
     .catch((error: unknown) => {
       const message = error instanceof Error ? error.message : String(error);
       if (!/304|404|no such container/i.test(message)) {

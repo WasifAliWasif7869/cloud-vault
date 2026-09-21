@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { join } from "node:path";
 import type { types } from "mediasoup";
 import type { WebSocket } from "ws";
 import { type InputMessage, SessionBrowser, type TabInfo } from "./browser.ts";
@@ -8,6 +9,9 @@ import { Capture, type IngestPorts } from "./ffmpeg.ts";
 import { allocateClientPort, getRouter, releaseClientPort } from "./mediasoup.ts";
 
 type OutboundMessage = { type: "tabs"; tabs: TabInfo[] } | { type: "cursor"; cursor: string };
+
+const profileDirFor = (ownerId: string) =>
+  join(config.profile.root, ownerId.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 64) || "anonymous");
 
 export interface ConsumerInfo {
   id: string;
@@ -78,6 +82,7 @@ export class Session {
       display: this.display.name,
       sink: this.display.sink,
       label: this.id.slice(0, 8),
+      profileDir: profileDirFor(this.ownerId),
       onTabsChanged: (tabs) => this.broadcast({ type: "tabs", tabs }),
       onCursorChanged: (cursor) => this.broadcast({ type: "cursor", cursor }),
     });
