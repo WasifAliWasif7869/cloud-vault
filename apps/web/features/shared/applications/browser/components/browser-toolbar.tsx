@@ -5,64 +5,35 @@ import { useBrowserStore } from "@/stores/use-browser-store";
 import {
   ArrowLeft,
   ArrowRight,
-  Loader2,
   Lock,
-  PlugZap,
   RotateCw,
   Search,
-  Unplug,
+  Star,
 } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { displayUrl, normalizeUrl } from "../lib/browser";
-import {
-  connectBrowser,
-  disconnectBrowser,
-  sendBrowserInput,
-} from "../lib/rbi-session";
-
-const CONNECT_LABELS = {
-  idle: "Connect",
-  connecting: "Connecting",
-  connected: "Disconnect",
-} as const;
+import { displayUrl, isAnonymous, toNavigableUrl } from "../lib/browser";
+import { openUrl, sendBrowserInput } from "../lib/rbi-session";
+import AddShortcutDialog from "./new-tab/add-shortcut-dialog";
 
 export default function BrowserToolbar() {
   const activeTabId = useBrowserStore((state) => state.activeTabId);
   const tabs = useBrowserStore((state) => state.tabs);
-  const navigate = useBrowserStore((state) => state.navigate);
+  const mode = useBrowserStore((state) => state.mode);
   const connection = useBrowserStore((state) => state.connection);
   const connected = connection === "connected";
   const activeTab = tabs.find((tab) => tab.id === activeTabId);
 
   const [draft, setDraft] = useState("");
-  const [invalid, setInvalid] = useState(false);
+  const [bookmarking, setBookmarking] = useState(false);
 
   const value = draft || (activeTab ? displayUrl(activeTab.url) : "");
 
-  const goTo = (id: string, url: string) => {
-    navigate(id, url);
-    sendBrowserInput({ type: "navigate", url });
-  };
-
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
-    if (!activeTab) return;
-    const url = normalizeUrl(value);
-    if (!url) {
-      setInvalid(true);
-      return;
-    }
-    setInvalid(false);
+    const url = toNavigableUrl(value);
+    if (!url) return;
     setDraft("");
-    goTo(activeTab.id, url);
-  };
-
-  const handleConnection = () => {
-    if (connection === "idle") {
-      connectBrowser();
-      return;
-    }
-    disconnectBrowser();
+    void openUrl(url);
   };
 
   return (
@@ -96,10 +67,7 @@ export default function BrowserToolbar() {
       </Button>
 
       <form onSubmit={handleSubmit} className="min-w-0 flex-1">
-        <div
-          data-invalid={invalid || undefined}
-          className="flex h-8 items-center gap-2 rounded-full border border-white/10 bg-black/25 px-3 focus-within:border-ring data-invalid:border-destructive"
-        >
+        <div className="flex h-8 items-center gap-2 rounded-full border border-white/10 bg-black/25 px-3 focus-within:border-ring">
           {activeTab?.url ? (
             <Lock className="size-3.5 shrink-0 text-success" />
           ) : (
@@ -107,35 +75,36 @@ export default function BrowserToolbar() {
           )}
           <input
             value={value}
-            onChange={(event) => {
-              setDraft(event.target.value);
-              setInvalid(false);
-            }}
-            placeholder="Enter an address, e.g. example.com"
+            onChange={(event) => setDraft(event.target.value)}
+            placeholder="Search the web or enter an address"
             aria-label="Address"
-            aria-invalid={invalid || undefined}
             spellCheck={false}
             className="min-w-0 flex-1 bg-transparent text-xs outline-none placeholder:text-muted-foreground"
           />
         </div>
       </form>
 
-      <Button
-        size="sm"
-        variant={connection === "connected" ? "secondary" : "default"}
-        className="shrink-0"
-        disabled={connection === "connecting"}
-        onClick={handleConnection}
-      >
-        {connection === "connecting" ? (
-          <Loader2 className="animate-spin" />
-        ) : connection === "connected" ? (
-          <Unplug />
-        ) : (
-          <PlugZap />
-        )}
-        {CONNECT_LABELS[connection]}
-      </Button>
+      {isAnonymous(mode) ? null : (
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          aria-label="Save as shortcut"
+          disabled={!activeTab?.url}
+          onClick={() => setBookmarking(true)}
+        >
+          <Star />
+        </Button>
+      )}
+      {bookmarking && activeTab?.url ? (
+        <AddShortcutDialog
+          open={bookmarking}
+          setOpen={setBookmarking}
+          defaultValues={{
+            title: activeTab.title,
+            url: displayUrl(activeTab.url),
+          }}
+        />
+      ) : null}
     </div>
   );
 }

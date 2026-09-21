@@ -59,6 +59,50 @@ export const normalizeUrl = (input: string) => {
 export const displayUrl = (url: string) =>
   url.replace(/^https:\/\//, "").replace(/\/$/, "");
 
+const SEARCH_URL = "https://duckduckgo.com/?q=";
+
+/**
+ * What the address bar does with a submission: an address is opened as typed,
+ * anything else becomes a search. Null only when there was nothing to act on.
+ */
+export const toNavigableUrl = (input: string) => {
+  const address = normalizeUrl(input);
+  if (address) return address;
+  const query = input.trim();
+  return query ? `${SEARCH_URL}${encodeURIComponent(query)}` : null;
+};
+
+export const hostnameOf = (url: string) => {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+};
+
+const SHORTCUT_TONES = [
+  "bg-indigo-500/15 text-indigo-300",
+  "bg-violet-500/15 text-violet-300",
+  "bg-sky-500/15 text-sky-300",
+  "bg-teal-500/15 text-teal-300",
+  "bg-emerald-500/15 text-emerald-300",
+  "bg-amber-500/15 text-amber-300",
+  "bg-rose-500/15 text-rose-300",
+] as const;
+
+/** Stable per-site tint, so a shortcut keeps its colour across renders. */
+export const shortcutTone = (url: string) => {
+  const host = hostnameOf(url);
+  let hash = 0;
+  for (let index = 0; index < host.length; index++) {
+    hash = (hash * 31 + host.charCodeAt(index)) % SHORTCUT_TONES.length;
+  }
+  return SHORTCUT_TONES[hash];
+};
+
+export const shortcutInitial = (title: string, url: string) =>
+  (title.trim()[0] ?? hostnameOf(url)[0] ?? "?").toUpperCase();
+
 export interface RemoteScreen {
   width: number;
   height: number;

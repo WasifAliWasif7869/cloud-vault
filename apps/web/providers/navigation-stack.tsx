@@ -1,4 +1,5 @@
 "use client";
+import { useBrowserStore } from "@/stores/use-browser-store";
 import { useDocumentSelection } from "@/stores/use-document-selection";
 import { useNavigationStack } from "@/stores/use-navigation-stack";
 import { useHotkey } from "@tanstack/react-hotkeys";
@@ -14,6 +15,7 @@ export default function NavigationStack() {
     (state) => state,
   );
   const activeIndex = useDocumentSelection((state) => state.activeIndex);
+  const keyboardCaptured = useBrowserStore((state) => state.keyboardCaptured);
   const url = (
     searchParams ? `${pathname}?${searchParams}` : pathname
   ) as Route;
@@ -26,7 +28,10 @@ export default function NavigationStack() {
       setCurrentIndex(currentIndex - 1);
       router.push(previousPath);
     },
-    { enabled: activeIndex === null, conflictBehavior: "allow" },
+    {
+      enabled: activeIndex === null && !keyboardCaptured,
+      conflictBehavior: "allow",
+    },
   );
 
   useEffect(() => {

@@ -1,36 +1,12 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import { useBrowserStore } from "@/stores/use-browser-store";
-import { Globe, Loader2, PlugZap, VenetianMask } from "lucide-react";
-import { displayUrl, isAnonymous } from "../lib/browser";
+import { Loader2, PlugZap, RotateCw } from "lucide-react";
+import { displayUrl } from "../lib/browser";
+import { openUrl } from "../lib/rbi-session";
 import BrowserScreen from "./browser-screen";
-
-function NewTabState() {
-  const mode = useBrowserStore((state) => state.mode);
-  const anonymous = isAnonymous(mode);
-  const Icon = anonymous ? VenetianMask : Globe;
-
-  return (
-    <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
-      <div
-        data-anonymous={anonymous || undefined}
-        className="grid size-16 place-items-center rounded-2xl bg-white/5 text-muted-foreground data-anonymous:bg-warning-muted data-anonymous:text-warning"
-      >
-        <Icon className="size-8" />
-      </div>
-      <div className="space-y-1">
-        <p className="text-sm font-semibold text-foreground-strong">
-          {anonymous ? "You're browsing anonymously" : "New tab"}
-        </p>
-        <p className="max-w-sm text-xs text-muted-foreground">
-          {anonymous
-            ? "This session keeps nothing. Tabs, history and site data are dropped the moment you close this window."
-            : "Your tabs and site data are kept, so this session picks up where you left off."}
-        </p>
-      </div>
-    </div>
-  );
-}
+import NewTabPage from "./new-tab/new-tab-page";
 
 function DisconnectedState({ url }: { url: string }) {
   return (
@@ -40,15 +16,17 @@ function DisconnectedState({ url }: { url: string }) {
       </div>
       <div className="space-y-1">
         <p className="text-sm font-semibold text-foreground-strong">
-          No proxy session available
+          Couldn&apos;t reach the isolated browser
         </p>
         <p className="max-w-sm text-xs text-muted-foreground">
-          The isolated browser backend isn&apos;t connected yet, so{" "}
-          <span className="text-foreground">{displayUrl(url)}</span> can&apos;t
-          be loaded. Hit <span className="text-foreground">Connect</span> to
-          provision a session — the page will render right here.
+          <span className="text-foreground">{displayUrl(url)}</span> didn&apos;t
+          load because no session could be provisioned.
         </p>
       </div>
+      <Button size="sm" variant="secondary" onClick={() => void openUrl(url)}>
+        <RotateCw />
+        Try again
+      </Button>
     </div>
   );
 }
@@ -79,9 +57,11 @@ function SessionState() {
   const activeTab = tabs.find((tab) => tab.id === activeTabId);
 
   if (connection === "connecting") return <ConnectingState />;
+  // A tab with no address is a new tab, live session or not: the user picks
+  // where to go from here rather than landing on someone's home page.
+  if (!activeTab?.url) return <NewTabPage />;
   if (stream) return <BrowserScreen stream={stream} />;
-  if (activeTab?.url) return <DisconnectedState url={activeTab.url} />;
-  return <NewTabState />;
+  return <DisconnectedState url={activeTab.url} />;
 }
 
 export default function BrowserViewport() {

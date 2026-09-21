@@ -23,6 +23,7 @@ export type BrowserInputEvent =
     }
   | { type: "wheel"; x: number; y: number; deltaX: number; deltaY: number }
   | { type: "keydown" | "keyup"; key: string }
+  | { type: "paste"; text: string }
   | { type: "navigate"; url: string }
   | { type: "back" | "forward" | "reload" }
   | { type: "newTab"; url?: string }
@@ -35,6 +36,7 @@ interface Live {
 }
 
 let live: Live | null = null;
+let connecting: Promise<void> | null = null;
 let remoteScreen: RemoteScreen = REMOTE_VIEWPORT;
 
 export const getRemoteScreen = () => remoteScreen;
@@ -58,9 +60,7 @@ export const disconnectBrowser = (options?: { keepSession?: boolean }) => {
     void stopBrowserSession(sessionId).catch(() => {});
 };
 
-export const connectBrowser = async () => {
-  if (live) return;
-
+const establish = async () => {
   const store = useBrowserStore.getState();
   store.setConnection("connecting");
 
@@ -155,6 +155,26 @@ export const connectBrowser = async () => {
         : "Could not reach the isolated browser. Please try again.";
     toast.error(message);
   }
+};
+
+/**
+ * A session is provisioned lazily — the first address the user opens pays for
+ * it, so opening the app or a new tab costs nothing on the backend.
+ */
+export const connectBrowser = async () => {
+  if (live) return;
+  connecting ??= establish().finally(() => {
+    connecting = null;
+  });
+  return connecting;
+};
+
+export const openUrl = async (url: string) => {
+  const store = useBrowserStore.getState();
+  if (store.activeTabId) store.navigate(store.activeTabId, url);
+
+  await connectBrowser();
+  sendBrowserInput({ type: "navigate", url });
 };
 
 export const sendBrowserInput = (event: BrowserInputEvent) => {

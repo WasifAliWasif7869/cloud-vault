@@ -20,9 +20,13 @@ interface BrowserStore {
   stream: MediaStream | null;
   /** CSS cursor the remote page asks for, painted locally over the video. */
   cursor: string;
+  /** True while the remote screen holds focus, so every key belongs to it and
+   * the desktop's global hotkeys must stand down. */
+  keyboardCaptured: boolean;
   setConnection: (connection: BrowserConnection) => void;
   setStream: (stream: MediaStream | null) => void;
   setCursor: (cursor: string) => void;
+  setKeyboardCaptured: (keyboardCaptured: boolean) => void;
   /** The worker owns tabs while a session is live; mirror its list here. */
   syncRemoteTabs: (tabs: BrowserTab[], activeTabId: string | null) => void;
   startSession: (mode: BrowserMode) => void;
@@ -57,12 +61,15 @@ export const useBrowserStore = create<BrowserStore>((set, get) => {
     connection: "idle",
     stream: null,
     cursor: "default",
+    keyboardCaptured: false,
 
     setConnection: (connection) => set({ connection }),
 
     setStream: (stream) => set({ stream }),
 
     setCursor: (cursor) => set({ cursor }),
+
+    setKeyboardCaptured: (keyboardCaptured) => set({ keyboardCaptured }),
 
     syncRemoteTabs: (tabs, activeTabId) =>
       set({ tabs, activeTabId: activeTabId ?? tabs[0]?.id ?? null }),
@@ -87,6 +94,7 @@ export const useBrowserStore = create<BrowserStore>((set, get) => {
         connection: "idle",
         stream: null,
         cursor: "default",
+        keyboardCaptured: false,
       });
     },
 

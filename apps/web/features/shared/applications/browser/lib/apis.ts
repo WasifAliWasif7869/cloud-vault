@@ -1,4 +1,4 @@
-import { del, post } from "@/lib/axios";
+import { del, get, post } from "@/lib/axios";
 import type {
   ConsumerOptions,
   DtlsParameters,
@@ -23,6 +23,25 @@ interface CreateTransportResponse extends BaseApiResponse {
 
 interface ConsumeResponse extends BaseApiResponse {
   consumers: ConsumerOptions[];
+}
+
+export interface BrowserBookmark {
+  bookmarkId: string;
+  title: string;
+  url: string;
+}
+
+export interface BookmarkPayload {
+  title: string;
+  url: string;
+}
+
+interface BookmarksResponse extends BaseApiResponse {
+  bookmarks: BrowserBookmark[];
+}
+
+interface BookmarkResponse extends BaseApiResponse {
+  bookmark: BrowserBookmark;
 }
 
 export const startBrowserSession = async () =>
@@ -55,3 +74,13 @@ export const resumeBrowserConsumer = async (
   sessionId: string,
   consumerId: string,
 ) => post("/browser/consume/resume", { sessionId, consumerId });
+
+export const listBrowserBookmarks = async () =>
+  (await get<BookmarksResponse>("/browser/bookmarks")).data.bookmarks;
+
+export const createBrowserBookmark = async (payload: BookmarkPayload) =>
+  (await post<BookmarkResponse, BookmarkPayload>("/browser/bookmarks", payload))
+    .data.bookmark;
+
+export const deleteBrowserBookmark = async (bookmarkId: string) =>
+  del("/browser/bookmarks", { data: { bookmarkId } });

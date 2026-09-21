@@ -18,6 +18,7 @@ import { useGetColumnCount } from "../hooks/use-add-navigation-events";
 import { useDocumentFilters } from "../hooks/use-documents-filters";
 import { useDocumentsSection } from "../hooks/use-documents-section";
 import RestoreDocumentItem from "./restore-document-item";
+import { useBrowserStore } from "@/stores/use-browser-store";
 import { useDocumentSelection } from "@/stores/use-document-selection";
 import { useWindowsStore } from "@/stores/use-windows-store";
 import PNG from "@/components/icons/files-cons/png";
@@ -36,6 +37,7 @@ export default function FilesList({ files }: { files: DocumentItem[] }) {
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const openWindow = useWindowsStore((state) => state.openWindow);
+  const keyboardCaptured = useBrowserStore((state) => state.keyboardCaptured);
   const { isTrashed } = useDocumentsSection();
   const { setParentId } = useDocumentFilters();
   const { ref, getCount } = useGetColumnCount();
@@ -129,7 +131,10 @@ export default function FilesList({ files }: { files: DocumentItem[] }) {
     ],
     // Disable navigation/open shortcuts while renaming so keystrokes go to the
     // editable name instead of moving the selection.
-    { enabled: editingIndex === null && deletingId === null },
+    {
+      enabled:
+        editingIndex === null && deletingId === null && !keyboardCaptured,
+    },
   );
 
   return (
