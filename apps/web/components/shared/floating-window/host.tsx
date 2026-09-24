@@ -5,11 +5,21 @@ import {
 } from "@/lib/floating-window-constants";
 import { useWindowsStore } from "@/stores/use-windows-store";
 import { AnimatePresence } from "motion/react";
+import type { ComponentType, ReactNode } from "react";
 import FloatingWindow from "./floating-window";
 import { FloatingWindowContent } from "./content";
 import { FloatingWindowHeader } from "./header";
 
-export const FloatingWindowsHost = () => {
+export interface WindowKind {
+  Icon: ComponentType<{ className?: string }>;
+  render: (data: unknown) => ReactNode;
+}
+
+export const FloatingWindowsHost = ({
+  registry,
+}: {
+  registry: Record<string, WindowKind>;
+}) => {
   const mounted = useWindowsStore((state) => state.mounted);
   const byId = useWindowsStore((state) => state.byId);
   const order = useWindowsStore((state) => state.order);
@@ -23,7 +33,8 @@ export const FloatingWindowsHost = () => {
     <AnimatePresence initial={false}>
       {mounted.map((id) => {
         const w = byId[id];
-        if (!w) return null;
+        const kind = registry[id];
+        if (!w || !kind) return null;
         return (
           <FloatingWindow
             key={w.id}
@@ -35,7 +46,9 @@ export const FloatingWindowsHost = () => {
             minimized={w.minimized}
             maximized={w.maximized}
             focused={focusedId === w.id}
-            accent={w.meta.color ? resolveWindowAccent(w.meta.color) : undefined}
+            accent={
+              w.meta.color ? resolveWindowAccent(w.meta.color) : undefined
+            }
             data={w.data}
             closeWindow={() => close(w.id)}
             updateData={(data) => update(w.id, data)}
@@ -43,10 +56,10 @@ export const FloatingWindowsHost = () => {
             toggleMaximize={() => maximize(w.id)}
           >
             <FloatingWindowHeader>
-              {w.meta.icon}
+              <kind.Icon className="size-5" />
               <span>{w.meta.title}</span>
             </FloatingWindowHeader>
-            <FloatingWindowContent>{w.render}</FloatingWindowContent>
+            <FloatingWindowContent>{kind.render(w.data)}</FloatingWindowContent>
           </FloatingWindow>
         );
       })}

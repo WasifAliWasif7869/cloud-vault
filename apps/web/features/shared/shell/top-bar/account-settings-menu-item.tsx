@@ -3,12 +3,6 @@
 import SettingsAppIcon from "@/components/icons/settings-app-icon";
 import { Button } from "@/components/ui/button";
 import { useWindowsStore } from "@/stores/use-windows-store";
-import dynamic from "next/dynamic";
-
-const AccountSettingsApp = dynamic(
-  () => import("../../applications/account-settings"),
-  { ssr: false },
-);
 
 export default function AccountSettingsMenuItem() {
   const openWindow = useWindowsStore((state) => state.openWindow);
@@ -27,12 +21,7 @@ export default function AccountSettingsMenuItem() {
         if (isOpen) return activateWindow("account-settings");
         openWindow({
           id: "account-settings",
-          meta: {
-            icon: <SettingsAppIcon className="size-5" />,
-            title: "Account Settings",
-            color: "blue",
-          },
-          render: <AccountSettingsApp />,
+          meta: { title: "Account Settings", color: "blue" },
         });
       }}
     >

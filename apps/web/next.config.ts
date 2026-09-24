@@ -9,7 +9,7 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       {
         hostname:
-          "data-nest.6bbd5fbd35dc2699d3e65ea22cb48ead.r2.cloudflarestorage.com",
+          "cloud-vault.6bbd5fbd35dc2699d3e65ea22cb48ead.r2.cloudflarestorage.com",
       },
       {
         protocol: "https",

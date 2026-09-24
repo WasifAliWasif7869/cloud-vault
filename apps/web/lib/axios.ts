@@ -1,5 +1,6 @@
 import axios, { AxiosRequestConfig } from "axios";
 import { getBrowserTimezone } from "./date";
+import { clearDesktopSession } from "./desktop-session";
 import { AUTH_PATH_PREFIX, ROUTES } from "./routes";
 
 const axiosApi = axios.create({
@@ -23,7 +24,9 @@ axiosApi.interceptors.response.use(
       typeof window !== "undefined" &&
       !window.location.pathname.startsWith(AUTH_PATH_PREFIX)
     ) {
-      window.location.assign(ROUTES.AUTH_SIGN_IN);
+      void clearDesktopSession().finally(() =>
+        window.location.assign(ROUTES.AUTH_SIGN_IN),
+      );
     }
 
     return Promise.reject(error);

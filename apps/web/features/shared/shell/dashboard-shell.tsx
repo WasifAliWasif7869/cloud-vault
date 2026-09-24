@@ -1,21 +1,18 @@
 "use client";
 
 import BackgroundImage from "@/components/shared/background-image";
+import { FloatingWindowsHost } from "@/components/shared/floating-window";
 import ActivitiesOverlay from "@/features/shared/shell/activities";
 import Desktop from "@/features/shared/shell/desktop";
 import Dock from "@/features/shared/shell/dock";
 import FilesOutlet from "@/features/shared/shell/files-window/files-outlet";
+import { WINDOW_REGISTRY } from "@/features/shared/shell/lib/window-registry";
 import TopBar from "@/features/shared/shell/top-bar";
+import { useWindowsHydrated } from "@/hooks/use-windows-hydrated";
+import { useBrowserStore } from "@/stores/use-browser-store";
+import { useWindowsStore } from "@/stores/use-windows-store";
 import dynamic from "next/dynamic";
-import React from "react";
-
-const FloatingWindowsHost = dynamic(
-  () =>
-    import("@/components/shared/floating-window").then(
-      (m) => m.FloatingWindowsHost,
-    ),
-  { ssr: false },
-);
+import React, { useEffect } from "react";
 
 const UploadManager = dynamic(
   () => import("@/features/shared/applications/upload-manager"),
@@ -27,18 +24,28 @@ export default function DashboardShell({
 }: {
   children: React.ReactNode;
 }) {
+  const hydrated = useWindowsHydrated();
+
+  useEffect(() => {
+    useWindowsStore.persist.rehydrate();
+    useBrowserStore.persist.rehydrate();
+  }, []);
+
   return (
     <div className="isolate relative flex h-screen flex-col overflow-hidden">
       <BackgroundImage />
       <TopBar />
-      <div className="relative flex min-h-0 grow">
+      <div
+        data-hydrated={hydrated || undefined}
+        className="relative flex min-h-0 grow opacity-0 transition-opacity duration-(--duration-fast) ease-out-quad data-hydrated:opacity-100"
+      >
         <Dock />
         <main
           data-slot="workarea"
           className="relative min-w-0 grow overflow-hidden"
         >
           <Desktop />
-          <FloatingWindowsHost />
+          {hydrated && <FloatingWindowsHost registry={WINDOW_REGISTRY} />}
           <UploadManager />
         </main>
       </div>

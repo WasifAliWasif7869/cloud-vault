@@ -4,7 +4,12 @@ import {
   getRandomWindowColor,
   type WindowColor,
 } from "@/lib/floating-window-constants";
+import {
+  createDesktopStorage,
+  WINDOWS_STORAGE_KEY,
+} from "@/lib/desktop-session";
 import { create } from "zustand";
+import { persist } from "zustand/middleware";
 
 export interface WindowRect {
   x: number;
@@ -16,7 +21,6 @@ export interface WindowRect {
 export interface WindowState {
   id: string;
   meta: {
-    icon: React.ReactElement;
     title: string;
     /** Groups multiple windows under one dock entry. Defaults to `id`. */
     appId?: string;
@@ -24,7 +28,6 @@ export interface WindowState {
     color?: WindowColor;
   };
   data?: unknown;
-  render: React.ReactNode;
   minimized?: boolean;
   maximized?: boolean;
   rect: WindowRect;
@@ -58,156 +61,181 @@ interface WindowsStore {
   getData: (id: string) => unknown;
 }
 
-export const useWindowsStore = create<WindowsStore>((set, get) => {
-  const openWindow = (input: OpenWindowInput) => {
-    set((state) => {
-      const existing = state.byId[input.id];
-      if (existing) {
-        return {
-          byId: {
-            ...state.byId,
-            [input.id]: { ...existing, minimized: false },
-          },
-          order: [...state.order.filter((id) => id !== input.id), input.id],
-          focusedId: input.id,
-        };
-      }
+export const useWindowsStore = create<WindowsStore>()(
+  persist(
+    (set, get) => {
+      const openWindow = (input: OpenWindowInput) => {
+        set((state) => {
+          const existing = state.byId[input.id];
+          if (existing) {
+            return {
+              byId: {
+                ...state.byId,
+                [input.id]: {
+                  ...existing,
+                  meta: { ...existing.meta, ...input.meta },
+                  data: input.data ?? existing.data,
+                  minimized: false,
+                },
+              },
+              order: [...state.order.filter((id) => id !== input.id), input.id],
+              focusedId: input.id,
+            };
+          }
 
-      const cascadeIndex = state.mounted.length % CASCADE_LIMIT;
-      const rect: WindowRect = {
-        x: CASCADE_ORIGIN.x + cascadeIndex * CASCADE_STEP,
-        y: CASCADE_ORIGIN.y + cascadeIndex * CASCADE_STEP,
-        width: FLOATING_WINDOW_DEFAULT_WIDTH,
-        height: FLOATING_WINDOW_DEFAULT_HEIGHT,
-        ...input.rect,
+          const cascadeIndex = state.mounted.length % CASCADE_LIMIT;
+          const rect: WindowRect = {
+            x: CASCADE_ORIGIN.x + cascadeIndex * CASCADE_STEP,
+            y: CASCADE_ORIGIN.y + cascadeIndex * CASCADE_STEP,
+            width: FLOATING_WINDOW_DEFAULT_WIDTH,
+            height: FLOATING_WINDOW_DEFAULT_HEIGHT,
+            ...input.rect,
+          };
+          const window: WindowState = {
+            ...input,
+            meta: {
+              ...input.meta,
+              appId: input.meta.appId ?? input.id,
+              color: input.meta.color ?? getRandomWindowColor(),
+            },
+            rect,
+          };
+
+          return {
+            byId: { ...state.byId, [window.id]: window },
+            mounted: [...state.mounted, window.id],
+            order: [...state.order, window.id],
+            focusedId: window.id,
+          };
+        });
       };
-      const window: WindowState = {
-        ...input,
-        meta: {
-          ...input.meta,
-          appId: input.meta.appId ?? input.id,
-          color: input.meta.color ?? getRandomWindowColor(),
-        },
-        rect,
+
+      const closeWindow = (id: string) => {
+        set((state) => {
+          const { [id]: _removed, ...byId } = state.byId;
+          const mounted = state.mounted.filter((wId) => wId !== id);
+          const order = state.order.filter((wId) => wId !== id);
+          return {
+            byId,
+            mounted,
+            order,
+            focusedId:
+              state.focusedId === id ? (order.at(-1) ?? null) : state.focusedId,
+          };
+        });
       };
+
+      const focusWindow = (id: string) => {
+        set((state) => {
+          if (!state.byId[id]) return state;
+          return {
+            order: [...state.order.filter((wId) => wId !== id), id],
+            focusedId: id,
+          };
+        });
+      };
+
+      const activateWindow = (id: string) => {
+        set((state) => {
+          const window = state.byId[id];
+          if (!window) return state;
+          if (state.focusedId === id && !window.minimized) {
+            return {
+              byId: { ...state.byId, [id]: { ...window, minimized: true } },
+            };
+          }
+          return {
+            byId: { ...state.byId, [id]: { ...window, minimized: false } },
+            order: [...state.order.filter((wId) => wId !== id), id],
+            focusedId: id,
+          };
+        });
+      };
+
+      const toggleMinimize = (id: string) => {
+        set((state) => {
+          const window = state.byId[id];
+          if (!window) return state;
+          const minimized = !window.minimized;
+          return {
+            byId: { ...state.byId, [id]: { ...window, minimized } },
+            order: minimized
+              ? state.order
+              : [...state.order.filter((wId) => wId !== id), id],
+            focusedId: minimized
+              ? state.focusedId === id
+                ? null
+                : state.focusedId
+              : id,
+          };
+        });
+      };
+
+      const toggleMaximize = (id: string) => {
+        set((state) => {
+          const window = state.byId[id];
+          if (!window) return state;
+          const maximized = !window.maximized;
+          return {
+            byId: {
+              ...state.byId,
+              [id]: {
+                ...window,
+                maximized,
+                rect: maximized
+                  ? window.rect
+                  : (window.restoreRect ?? window.rect),
+                restoreRect: maximized ? window.rect : undefined,
+              },
+            },
+          };
+        });
+      };
+
+      const setRect = (id: string, rect: WindowRect) => {
+        set((state) => {
+          const window = state.byId[id];
+          if (!window) return state;
+          return { byId: { ...state.byId, [id]: { ...window, rect } } };
+        });
+      };
+
+      const updateData = (id: string, data: unknown) => {
+        set((state) => {
+          const window = state.byId[id];
+          if (!window) return state;
+          return { byId: { ...state.byId, [id]: { ...window, data } } };
+        });
+      };
+
+      const getData = (id: string) => get().byId[id]?.data;
 
       return {
-        byId: { ...state.byId, [window.id]: window },
-        mounted: [...state.mounted, window.id],
-        order: [...state.order, window.id],
-        focusedId: window.id,
+        byId: {},
+        mounted: [],
+        order: [],
+        focusedId: null,
+        openWindow,
+        closeWindow,
+        focusWindow,
+        activateWindow,
+        toggleMinimize,
+        toggleMaximize,
+        setRect,
+        updateData,
+        getData,
       };
-    });
-  };
-
-  const closeWindow = (id: string) => {
-    set((state) => {
-      const { [id]: _removed, ...byId } = state.byId;
-      const mounted = state.mounted.filter((wId) => wId !== id);
-      const order = state.order.filter((wId) => wId !== id);
-      return {
+    },
+    {
+      name: WINDOWS_STORAGE_KEY,
+      storage: createDesktopStorage(),
+      skipHydration: true,
+      partialize: ({ byId, mounted, order, focusedId }) => ({
         byId,
         mounted,
         order,
-        focusedId: state.focusedId === id ? (order.at(-1) ?? null) : state.focusedId,
-      };
-    });
-  };
-
-  const focusWindow = (id: string) => {
-    set((state) => {
-      if (!state.byId[id]) return state;
-      return {
-        order: [...state.order.filter((wId) => wId !== id), id],
-        focusedId: id,
-      };
-    });
-  };
-
-  const activateWindow = (id: string) => {
-    set((state) => {
-      const window = state.byId[id];
-      if (!window) return state;
-      if (state.focusedId === id && !window.minimized) {
-        return { byId: { ...state.byId, [id]: { ...window, minimized: true } } };
-      }
-      return {
-        byId: { ...state.byId, [id]: { ...window, minimized: false } },
-        order: [...state.order.filter((wId) => wId !== id), id],
-        focusedId: id,
-      };
-    });
-  };
-
-  const toggleMinimize = (id: string) => {
-    set((state) => {
-      const window = state.byId[id];
-      if (!window) return state;
-      const minimized = !window.minimized;
-      return {
-        byId: { ...state.byId, [id]: { ...window, minimized } },
-        order: minimized
-          ? state.order
-          : [...state.order.filter((wId) => wId !== id), id],
-        focusedId: minimized
-          ? state.focusedId === id
-            ? null
-            : state.focusedId
-          : id,
-      };
-    });
-  };
-
-  const toggleMaximize = (id: string) => {
-    set((state) => {
-      const window = state.byId[id];
-      if (!window) return state;
-      const maximized = !window.maximized;
-      return {
-        byId: {
-          ...state.byId,
-          [id]: {
-            ...window,
-            maximized,
-            rect: maximized ? window.rect : (window.restoreRect ?? window.rect),
-            restoreRect: maximized ? window.rect : undefined,
-          },
-        },
-      };
-    });
-  };
-
-  const setRect = (id: string, rect: WindowRect) => {
-    set((state) => {
-      const window = state.byId[id];
-      if (!window) return state;
-      return { byId: { ...state.byId, [id]: { ...window, rect } } };
-    });
-  };
-
-  const updateData = (id: string, data: unknown) => {
-    set((state) => {
-      const window = state.byId[id];
-      if (!window) return state;
-      return { byId: { ...state.byId, [id]: { ...window, data } } };
-    });
-  };
-
-  const getData = (id: string) => get().byId[id]?.data;
-
-  return {
-    byId: {},
-    mounted: [],
-    order: [],
-    focusedId: null,
-    openWindow,
-    closeWindow,
-    focusWindow,
-    activateWindow,
-    toggleMinimize,
-    toggleMaximize,
-    setRect,
-    updateData,
-    getData,
-  };
-});
+        focusedId,
+      }),
+    },
+  ),
+);

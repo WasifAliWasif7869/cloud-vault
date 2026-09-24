@@ -1,4 +1,9 @@
+import {
+  BROWSER_STORAGE_KEY,
+  createDesktopStorage,
+} from "@/lib/desktop-session";
 import { create } from "zustand";
+import { persist } from "zustand/middleware";
 
 export type BrowserMode = "persistent" | "anonymous";
 
@@ -52,79 +57,91 @@ const createTab = (): BrowserTab => ({
   url: "",
 });
 
-export const useBrowserStore = create<BrowserStore>((set, get) => {
-  return {
-    mode: null,
-    tabs: [],
-    activeTabId: null,
-    persistedTabs: [],
-    connection: "idle",
-    stream: null,
-    cursor: "default",
-    keyboardCaptured: false,
-
-    setConnection: (connection) => set({ connection }),
-
-    setStream: (stream) => set({ stream }),
-
-    setCursor: (cursor) => set({ cursor }),
-
-    setKeyboardCaptured: (keyboardCaptured) => set({ keyboardCaptured }),
-
-    syncRemoteTabs: (tabs, activeTabId) =>
-      set({ tabs, activeTabId: activeTabId ?? tabs[0]?.id ?? null }),
-
-    startSession: (mode) => {
-      const { persistedTabs } = get();
-      const restored =
-        mode === "persistent" && persistedTabs.length
-          ? persistedTabs
-          : [createTab()];
-      set({ mode, tabs: restored, activeTabId: restored[0].id });
-    },
-
-    endSession: () => {
-      const { mode, tabs } = get();
-      if (!mode) return;
-      set({
+export const useBrowserStore = create<BrowserStore>()(
+  persist(
+    (set, get) => {
+      return {
         mode: null,
         tabs: [],
         activeTabId: null,
-        persistedTabs: mode === "persistent" ? tabs : [],
+        persistedTabs: [],
         connection: "idle",
         stream: null,
         cursor: "default",
         keyboardCaptured: false,
-      });
-    },
 
-    openTab: () => {
-      const tab = createTab();
-      set((state) => ({ tabs: [...state.tabs, tab], activeTabId: tab.id }));
-    },
+        setConnection: (connection) => set({ connection }),
 
-    closeTab: (id) =>
-      set((state) => {
-        const index = state.tabs.findIndex((tab) => tab.id === id);
-        const tabs = state.tabs.filter((tab) => tab.id !== id);
-        if (!tabs.length) {
+        setStream: (stream) => set({ stream }),
+
+        setCursor: (cursor) => set({ cursor }),
+
+        setKeyboardCaptured: (keyboardCaptured) => set({ keyboardCaptured }),
+
+        syncRemoteTabs: (tabs, activeTabId) =>
+          set({ tabs, activeTabId: activeTabId ?? tabs[0]?.id ?? null }),
+
+        startSession: (mode) => {
+          const { persistedTabs } = get();
+          const restored =
+            mode === "persistent" && persistedTabs.length
+              ? persistedTabs
+              : [createTab()];
+          set({ mode, tabs: restored, activeTabId: restored[0].id });
+        },
+
+        endSession: () => {
+          const { mode, tabs } = get();
+          if (!mode) return;
+          set({
+            mode: null,
+            tabs: [],
+            activeTabId: null,
+            persistedTabs: mode === "persistent" ? tabs : [],
+            connection: "idle",
+            stream: null,
+            cursor: "default",
+            keyboardCaptured: false,
+          });
+        },
+
+        openTab: () => {
           const tab = createTab();
-          return { tabs: [tab], activeTabId: tab.id };
-        }
-        const activeTabId =
-          state.activeTabId === id
-            ? (tabs[Math.min(index, tabs.length - 1)] as BrowserTab).id
-            : state.activeTabId;
-        return { tabs, activeTabId };
+          set((state) => ({ tabs: [...state.tabs, tab], activeTabId: tab.id }));
+        },
+
+        closeTab: (id) =>
+          set((state) => {
+            const index = state.tabs.findIndex((tab) => tab.id === id);
+            const tabs = state.tabs.filter((tab) => tab.id !== id);
+            if (!tabs.length) {
+              const tab = createTab();
+              return { tabs: [tab], activeTabId: tab.id };
+            }
+            const activeTabId =
+              state.activeTabId === id
+                ? (tabs[Math.min(index, tabs.length - 1)] as BrowserTab).id
+                : state.activeTabId;
+            return { tabs, activeTabId };
+          }),
+
+        setActiveTab: (id) => set({ activeTabId: id }),
+
+        navigate: (id, url) =>
+          set((state) => ({
+            tabs: state.tabs.map((tab) =>
+              tab.id === id ? { ...tab, url, title: tabTitleFor(url) } : tab,
+            ),
+          })),
+      };
+    },
+    {
+      name: BROWSER_STORAGE_KEY,
+      storage: createDesktopStorage(),
+      skipHydration: true,
+      partialize: ({ mode, tabs, persistedTabs }) => ({
+        persistedTabs: mode === "persistent" ? tabs : persistedTabs,
       }),
-
-    setActiveTab: (id) => set({ activeTabId: id }),
-
-    navigate: (id, url) =>
-      set((state) => ({
-        tabs: state.tabs.map((tab) =>
-          tab.id === id ? { ...tab, url, title: tabTitleFor(url) } : tab,
-        ),
-      })),
-  };
-});
+    },
+  ),
+);

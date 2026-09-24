@@ -1,6 +1,7 @@
 "use client";
 
 import { useWindowsStore } from "@/stores/use-windows-store";
+import { WINDOW_REGISTRY } from "../lib/window-registry";
 import DockItem from "./dock-item";
 
 export default function RunningDockItem({ id }: { id: string }) {
@@ -8,12 +9,14 @@ export default function RunningDockItem({ id }: { id: string }) {
   const activateWindow = useWindowsStore((state) => state.activateWindow);
   const focused = useWindowsStore((state) => state.focusedId === id);
 
-  if (!window) return null;
+  const kind = WINDOW_REGISTRY[id];
+
+  if (!window || !kind) return null;
 
   return (
     <DockItem
       label={window.meta.title}
-      icon={window.meta.icon}
+      icon={<kind.Icon />}
       running
       focused={focused}
       onClick={() => activateWindow(id)}

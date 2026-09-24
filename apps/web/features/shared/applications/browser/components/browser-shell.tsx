@@ -4,7 +4,6 @@ import { useBrowserStore } from "@/stores/use-browser-store";
 import BookmarksBar from "./bookmarks-bar";
 import BrowserToolbar from "./browser-toolbar";
 import BrowserViewport from "./browser-viewport";
-import SessionBar from "./session-bar";
 import TabStrip from "./tab-strip";
 
 export default function BrowserShell() {
@@ -20,7 +19,6 @@ export default function BrowserShell() {
       onFocus={() => setKeyboardCaptured(true)}
       onBlur={() => setKeyboardCaptured(false)}
     >
-      <SessionBar />
       <TabStrip />
       <BrowserToolbar />
       <BookmarksBar />

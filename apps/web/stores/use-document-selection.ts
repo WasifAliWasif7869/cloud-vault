@@ -15,50 +15,48 @@ interface DocumentSelectionStore {
   setCursor: (id: string | null) => void;
 }
 
-export const useDocumentSelection = create<DocumentSelectionStore>(
-  (set) => ({
-    ids: new Set(),
-    cursorId: null,
-    anchorId: null,
+export const useDocumentSelection = create<DocumentSelectionStore>((set) => ({
+  ids: new Set(),
+  cursorId: null,
+  anchorId: null,
 
-    selectOnly: (id) => set({ ids: new Set([id]), cursorId: id, anchorId: id }),
+  selectOnly: (id) => set({ ids: new Set([id]), cursorId: id, anchorId: id }),
 
-    toggle: (id) =>
-      set((state) => {
-        const ids = new Set(state.ids);
-        if (ids.has(id)) ids.delete(id);
-        else ids.add(id);
-        return { ids, cursorId: id, anchorId: id };
-      }),
+  toggle: (id) =>
+    set((state) => {
+      const ids = new Set(state.ids);
+      if (ids.has(id)) ids.delete(id);
+      else ids.add(id);
+      return { ids, cursorId: id, anchorId: id };
+    }),
 
-    selectRange: (id, orderedIds) =>
-      set((state) => {
-        const anchor = state.anchorId ?? id;
-        const anchorIndex = orderedIds.indexOf(anchor);
-        const targetIndex = orderedIds.indexOf(id);
-        if (anchorIndex === -1 || targetIndex === -1) {
-          return { ids: new Set([id]), cursorId: id, anchorId: id };
-        }
-        const [start, end] =
-          anchorIndex < targetIndex
-            ? [anchorIndex, targetIndex]
-            : [targetIndex, anchorIndex];
-        return {
-          ids: new Set(orderedIds.slice(start, end + 1)),
-          cursorId: id,
-          anchorId: anchor,
-        };
-      }),
+  selectRange: (id, orderedIds) =>
+    set((state) => {
+      const anchor = state.anchorId ?? id;
+      const anchorIndex = orderedIds.indexOf(anchor);
+      const targetIndex = orderedIds.indexOf(id);
+      if (anchorIndex === -1 || targetIndex === -1) {
+        return { ids: new Set([id]), cursorId: id, anchorId: id };
+      }
+      const [start, end] =
+        anchorIndex < targetIndex
+          ? [anchorIndex, targetIndex]
+          : [targetIndex, anchorIndex];
+      return {
+        ids: new Set(orderedIds.slice(start, end + 1)),
+        cursorId: id,
+        anchorId: anchor,
+      };
+    }),
 
-    selectAll: (orderedIds) =>
-      set((state) => ({
-        ids: new Set(orderedIds),
-        cursorId: state.cursorId ?? orderedIds.at(-1) ?? null,
-        anchorId: state.anchorId ?? orderedIds[0] ?? null,
-      })),
+  selectAll: (orderedIds) =>
+    set((state) => ({
+      ids: new Set(orderedIds),
+      cursorId: state.cursorId ?? orderedIds.at(-1) ?? null,
+      anchorId: state.anchorId ?? orderedIds[0] ?? null,
+    })),
 
-    clear: () => set({ ids: new Set(), anchorId: null }),
+  clear: () => set({ ids: new Set(), anchorId: null }),
 
-    setCursor: (id) => set({ cursorId: id }),
-  }),
-);
+  setCursor: (id) => set({ cursorId: id }),
+}));
