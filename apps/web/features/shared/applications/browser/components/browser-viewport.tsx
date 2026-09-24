@@ -65,7 +65,7 @@ function SessionState() {
 
 export default function BrowserViewport() {
   return (
-    <div className="min-h-0 flex-1 overflow-hidden bg-surface-0">
+    <div className="min-h-0 flex-1 overflow-hidden border-t border-border bg-surface-0">
       <SessionState />
     </div>
   );

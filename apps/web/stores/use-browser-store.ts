@@ -28,6 +28,8 @@ interface BrowserStore {
   /** True while the remote screen holds focus, so every key belongs to it and
    * the desktop's global hotkeys must stand down. */
   keyboardCaptured: boolean;
+  showBookmarksBar: boolean;
+  toggleBookmarksBar: () => void;
   setConnection: (connection: BrowserConnection) => void;
   setStream: (stream: MediaStream | null) => void;
   setCursor: (cursor: string) => void;
@@ -69,6 +71,10 @@ export const useBrowserStore = create<BrowserStore>()(
         stream: null,
         cursor: "default",
         keyboardCaptured: false,
+        showBookmarksBar: true,
+
+        toggleBookmarksBar: () =>
+          set((state) => ({ showBookmarksBar: !state.showBookmarksBar })),
 
         setConnection: (connection) => set({ connection }),
 
@@ -139,8 +145,9 @@ export const useBrowserStore = create<BrowserStore>()(
       name: BROWSER_STORAGE_KEY,
       storage: createDesktopStorage(),
       skipHydration: true,
-      partialize: ({ mode, tabs, persistedTabs }) => ({
+      partialize: ({ mode, tabs, persistedTabs, showBookmarksBar }) => ({
         persistedTabs: mode === "persistent" ? tabs : persistedTabs,
+        showBookmarksBar,
       }),
     },
   ),

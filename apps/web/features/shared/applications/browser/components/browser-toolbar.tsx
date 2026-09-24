@@ -13,7 +13,9 @@ import {
 import { useState, type FormEvent } from "react";
 import { displayUrl, isAnonymous, toNavigableUrl } from "../lib/browser";
 import { openUrl, sendBrowserInput } from "../lib/rbi-session";
+import { useBookmarks } from "../hooks/use-bookmarks";
 import AddShortcutDialog from "./new-tab/add-shortcut-dialog";
+import ToggleBookmarksButton from "./toggle-bookmarks-button";
 
 export default function BrowserToolbar() {
   const activeTabId = useBrowserStore((state) => state.activeTabId);
@@ -22,6 +24,13 @@ export default function BrowserToolbar() {
   const connection = useBrowserStore((state) => state.connection);
   const connected = connection === "connected";
   const activeTab = tabs.find((tab) => tab.id === activeTabId);
+  const { data: bookmarks } = useBookmarks();
+  const bookmarked = Boolean(
+    activeTab?.url &&
+    bookmarks?.some(
+      (bookmark) => displayUrl(bookmark.url) === displayUrl(activeTab.url),
+    ),
+  );
 
   const [draft, setDraft] = useState("");
   const [bookmarking, setBookmarking] = useState(false);
@@ -37,7 +46,7 @@ export default function BrowserToolbar() {
   };
 
   return (
-    <div className="flex shrink-0 items-center gap-1 border-b border-border px-2 py-1.5">
+    <div className="flex h-11 shrink-0 items-center gap-1 bg-surface-3 px-2">
       <Button
         size="icon-sm"
         variant="ghost"
@@ -67,7 +76,7 @@ export default function BrowserToolbar() {
       </Button>
 
       <form onSubmit={handleSubmit} className="min-w-0 flex-1">
-        <div className="flex h-8 items-center gap-2 rounded-full border border-input bg-input px-3 focus-within:border-ring">
+        <div className="flex h-8 items-center gap-2 rounded-full border border-transparent bg-input px-3.5 transition-colors duration-(--duration-fast) ease-out-quad hover:bg-accent focus-within:border-ring focus-within:bg-input">
           {activeTab?.url ? (
             <Lock className="size-3.5 shrink-0 text-success-text" />
           ) : (
@@ -79,7 +88,8 @@ export default function BrowserToolbar() {
             placeholder="Search the web or enter an address"
             aria-label="Address"
             spellCheck={false}
-            className="min-w-0 flex-1 bg-transparent text-xs outline-none placeholder:text-muted-foreground"
+            onFocus={(event) => event.currentTarget.select()}
+            className="min-w-0 flex-1 bg-transparent text-sm text-foreground-strong outline-none placeholder:text-muted-foreground"
           />
         </div>
       </form>
@@ -88,13 +98,17 @@ export default function BrowserToolbar() {
         <Button
           size="icon-sm"
           variant="ghost"
-          aria-label="Save as shortcut"
-          disabled={!activeTab?.url}
+          aria-label={bookmarked ? "Bookmarked" : "Bookmark this page"}
+          title={bookmarked ? "Bookmarked" : "Bookmark this page"}
+          disabled={!activeTab?.url || bookmarked}
+          data-active={bookmarked || undefined}
+          className="data-active:text-primary-text disabled:data-active:opacity-100"
           onClick={() => setBookmarking(true)}
         >
-          <Star />
+          <Star className="in-data-active:fill-current" />
         </Button>
       )}
+      <ToggleBookmarksButton />
       {bookmarking && activeTab?.url ? (
         <AddShortcutDialog
           open={bookmarking}

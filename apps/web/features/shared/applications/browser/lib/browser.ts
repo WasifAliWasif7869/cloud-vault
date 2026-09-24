@@ -122,7 +122,10 @@ export const getRemoteCoords = (
   screen: RemoteScreen = REMOTE_VIEWPORT,
 ) => {
   const rect = video.getBoundingClientRect();
-  const videoRatio = screen.width / screen.height;
+  const videoRatio =
+    video.videoWidth && video.videoHeight
+      ? video.videoWidth / video.videoHeight
+      : screen.width / screen.height;
   const elementRatio = rect.width / rect.height;
 
   let renderWidth = rect.width;
@@ -151,3 +154,11 @@ export const getRemoteCoords = (
     inside: x >= 0 && x <= screen.width && y >= 0 && y <= screen.height,
   };
 };
+
+export const TOGGLE_BOOKMARKS_HOTKEY = "Mod+Shift+B";
+
+export const isToggleBookmarksCombo = (event: KeyboardEvent) =>
+  (event.metaKey || event.ctrlKey) &&
+  event.shiftKey &&
+  !event.altKey &&
+  event.key.toLowerCase() === "b";
