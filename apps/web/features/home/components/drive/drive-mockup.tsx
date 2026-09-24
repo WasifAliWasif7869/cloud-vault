@@ -5,11 +5,11 @@ import DriveRow from "./drive-row";
 
 export default function DriveMockup() {
   return (
-    <SurfaceCard tone="glass" padding="none" className="reveal overflow-hidden">
+    <SurfaceCard tone="elevated" padding="none" className="reveal overflow-hidden">
       <div className="flex items-center gap-2 border-b-2 px-4 py-3">
         <Search className="size-3.5 text-muted-foreground" />
         <span className="text-xs text-muted-foreground">All sources</span>
-        <span className="ms-auto flex items-center gap-1.5 text-[10px] text-success">
+        <span className="ms-auto flex items-center gap-1.5 text-[10px] text-success-text">
           <span className="size-1.5 rounded-full bg-success" />
           Drive connected
         </span>

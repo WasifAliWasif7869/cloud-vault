@@ -10,14 +10,14 @@ export default function WorkspaceMockup() {
       <WindowTitleBar />
 
       <div className="relative min-h-0 grow">
-        <div className="glass absolute top-6 left-4 hidden w-56 -rotate-[1.5deg] overflow-hidden rounded-lg border sm:block">
+        <div className="bg-surface-3 shadow-window absolute top-6 left-4 hidden w-56 -rotate-[1.5deg] overflow-hidden rounded-xl border sm:block">
           <div className="flex h-6 items-center border-b px-2 text-[10px] text-foreground-strong">
             cover.png
           </div>
           <div className="h-28 bg-linear-to-br from-file-image/40 via-folder-purple/25 to-primary/30" />
         </div>
 
-        <div className="glass absolute right-4 bottom-4 w-64 overflow-hidden rounded-lg border sm:right-16 sm:bottom-6">
+        <div className="bg-surface-3 shadow-window absolute right-4 bottom-4 w-64 overflow-hidden rounded-xl border sm:right-16 sm:bottom-6">
           <div className="flex h-6 items-center border-b px-2 text-[10px] text-foreground-strong">
             teaser.mkv
           </div>

@@ -1,6 +1,6 @@
 export default function UploadTray() {
   return (
-    <div className="glass absolute end-3 bottom-12 hidden w-52 rounded-lg border p-2.5 sm:block">
+    <div className="bg-surface-4 shadow-popover absolute end-3 bottom-12 hidden w-52 rounded-xl border p-2.5 sm:block">
       <div className="flex items-center justify-between text-[10px]">
         <span className="text-foreground-strong">Uploading 3 files</span>
         <span className="text-muted-foreground tabular-nums">68%</span>

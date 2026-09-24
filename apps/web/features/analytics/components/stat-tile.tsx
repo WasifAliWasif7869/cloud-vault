@@ -31,7 +31,7 @@ export default function StatTile({
       {hint && (
         <p
           data-trend={trend}
-          className="mt-1 text-xs text-muted-foreground data-[trend=up]:text-success data-[trend=down]:text-destructive"
+          className="mt-1 text-xs text-muted-foreground data-[trend=up]:text-success-text data-[trend=down]:text-destructive-text"
         >
           {hint}
         </p>

@@ -14,7 +14,7 @@ export default function NavigationStack() {
   const { pushPath, setCurrentIndex, stack, currentIndex } = useNavigationStack(
     (state) => state,
   );
-  const activeIndex = useDocumentSelection((state) => state.activeIndex);
+  const hasSelection = useDocumentSelection((state) => state.ids.size > 0);
   const keyboardCaptured = useBrowserStore((state) => state.keyboardCaptured);
   const url = (
     searchParams ? `${pathname}?${searchParams}` : pathname
@@ -29,7 +29,7 @@ export default function NavigationStack() {
       router.push(previousPath);
     },
     {
-      enabled: activeIndex === null && !keyboardCaptured,
+      enabled: !hasSelection && !keyboardCaptured,
       conflictBehavior: "allow",
     },
   );

@@ -1,12 +1,17 @@
-import Empty from "@/components/icons/files-cons/empty";
 import FolderIcon from "@/components/icons/folder-icon";
 import { Image } from "@/components/shared/image";
 import { useRenameDocument } from "@/features/shared/hooks/use-rename-document";
+import { cn } from "@/lib/utils";
 import mime from "mime-types";
 import { KeyboardEvent, PropsWithChildren } from "react";
 import { DocumentItem } from "../../types/documents";
 import { customExtensions } from "./file-type-icon/custom-extensions";
-import { iconMap } from "./file-type-icon/iconsMap";
+import {
+  fallbackIcon,
+  fallbackTone,
+  fileToneMap,
+  iconMap,
+} from "./file-type-icon/iconsMap";
 
 // A "normal" character is a letter, number, punctuation or space — i.e. valid
 // to type into a name. Control keys (Backspace, arrows, etc.) report a multi-
@@ -79,7 +84,7 @@ export const DocumentName = ({
       data-editing={isEditing || undefined}
       contentEditable={isEditing}
       suppressContentEditableWarning
-      className="text-xs line-clamp-2 text-center select-none"
+      className="text-xs line-clamp-2 text-center not-data-editing:select-none data-editing:line-clamp-none data-editing:cursor-text data-editing:rounded-sm data-editing:bg-surface-1 data-editing:px-1 data-editing:ring-2 data-editing:ring-ring data-editing:outline-none"
       onKeyDown={handleKeyDown}
       onBlur={(e) => {
         if (isEditing) commit(e.currentTarget);
@@ -97,26 +102,43 @@ export const DocumentCount = ({ children }: PropsWithChildren) => {
   );
 };
 
-export const DocumentIcon = ({ document }: { document: DocumentItem }) => {
+export const DocumentIcon = ({
+  document,
+  className = "size-15",
+}: {
+  document: DocumentItem;
+  className?: string;
+}) => {
   if (document.type === "folder") {
-    return <FolderIcon className="size-15" />;
+    return <FolderIcon className={className} />;
   }
 
   const mapKey =
-    customExtensions[document.mimeType] ?? mime.extension(document.mimeType);
-  const IconFile = iconMap[mapKey] || Empty;
+    customExtensions[document.mimeType] || mime.extension(document.mimeType);
+  const key = typeof mapKey === "string" ? mapKey : "";
+  const IconFile = iconMap[key] ?? fallbackIcon;
+  const tone = fileToneMap[key] ?? fallbackTone;
+  const icon = <IconFile className={cn(className, tone)} />;
 
-  if (!document.thumbnail) {
-    return <IconFile className="size-15" />;
-  }
+  if (!document.thumbnail) return icon;
+
   return (
-    <Image
-      src={document.thumbnail || ""}
-      alt={document.name}
-      width={60}
-      height={60}
-      unoptimized={document.source === "GoogleDrive"}
-      className="size-15 object-cover rounded-md"
-    />
+    <div
+      className={cn(
+        "grid place-items-center overflow-hidden rounded-md bg-muted",
+        className,
+      )}
+    >
+      <Image
+        src={document.thumbnail}
+        alt={document.name}
+        width={60}
+        height={60}
+        unoptimized={document.source === "GoogleDrive"}
+        className={cn("rounded-md object-contain", className)}
+      >
+        {icon}
+      </Image>
+    </div>
   );
 };

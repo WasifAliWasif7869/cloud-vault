@@ -8,7 +8,7 @@ export default function CtaSection() {
   return (
     <Section>
       <SurfaceCard
-        tone="glass"
+        tone="elevated"
         padding="none"
         className="reveal items-center gap-6 overflow-hidden bg-hero-gradient px-6 py-16 text-center sm:px-12 sm:py-20"
       >

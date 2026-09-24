@@ -1,5 +1,6 @@
 "use client";
 
+import EmptyState from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
 import { useBrowserStore } from "@/stores/use-browser-store";
 import { Loader2, PlugZap, RotateCw } from "lucide-react";
@@ -10,41 +11,39 @@ import NewTabPage from "./new-tab/new-tab-page";
 
 function DisconnectedState({ url }: { url: string }) {
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
-      <div className="grid size-16 place-items-center rounded-2xl bg-white/5">
-        <PlugZap className="size-8 text-muted-foreground" />
-      </div>
-      <div className="space-y-1">
-        <p className="text-sm font-semibold text-foreground-strong">
-          Couldn&apos;t reach the isolated browser
-        </p>
-        <p className="max-w-sm text-xs text-muted-foreground">
-          <span className="text-foreground">{displayUrl(url)}</span> didn&apos;t
-          load because no session could be provisioned.
-        </p>
-      </div>
-      <Button size="sm" variant="secondary" onClick={() => void openUrl(url)}>
-        <RotateCw />
-        Try again
-      </Button>
+    <div className="flex h-full flex-col items-center justify-center px-6">
+      <EmptyState
+        icon={<PlugZap />}
+        title="Couldn't reach the isolated browser"
+        description={
+          <>
+            <span className="text-foreground">{displayUrl(url)}</span>{" "}
+            didn&apos;t load because no session could be provisioned.
+          </>
+        }
+      >
+        <Button
+          size="sm"
+          variant="secondary"
+          className="mt-2"
+          onClick={() => void openUrl(url)}
+        >
+          <RotateCw />
+          Try again
+        </Button>
+      </EmptyState>
     </div>
   );
 }
 
 function ConnectingState() {
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
-      <div className="grid size-16 place-items-center rounded-2xl bg-white/5">
-        <Loader2 className="size-8 animate-spin text-muted-foreground" />
-      </div>
-      <div className="space-y-1">
-        <p className="text-sm font-semibold text-foreground-strong">
-          Provisioning your session
-        </p>
-        <p className="max-w-sm text-xs text-muted-foreground">
-          Negotiating a secure stream with the isolated browser.
-        </p>
-      </div>
+    <div className="flex h-full flex-col items-center justify-center px-6">
+      <EmptyState
+        icon={<Loader2 className="animate-spin" />}
+        title="Provisioning your session"
+        description="Negotiating a secure stream with the isolated browser."
+      />
     </div>
   );
 }
@@ -66,7 +65,7 @@ function SessionState() {
 
 export default function BrowserViewport() {
   return (
-    <div className="min-h-0 flex-1 overflow-hidden bg-black/15">
+    <div className="min-h-0 flex-1 overflow-hidden bg-surface-0">
       <SessionState />
     </div>
   );

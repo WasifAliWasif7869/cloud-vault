@@ -1,33 +1,43 @@
+"use client";
+
 import { useUploadStore } from "@/stores/use-upload-store";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { CompletedFiles } from "./components/groups/completed-files";
 import { ErroredFiles } from "./components/groups/errored-files";
 import { PausedFiles } from "./components/groups/paused-files";
 import { UploadingFiles } from "./components/groups/uploading-files";
 import { VerifyingFiles } from "./components/groups/verifying-files";
-import { UploadEmptyState } from "./components/common";
 import { UploadManagerHeader } from "./components/upload-manager-header";
 import { restoreUploads } from "./lib/upload-manager";
 
 export default function UploadManager() {
   const hasFiles = useUploadStore((s) => s.files.length > 0);
+  const [collapsed, setCollapsed] = useState(false);
 
   useEffect(() => {
     restoreUploads();
   }, []);
 
-  if (!hasFiles) return <UploadEmptyState />;
+  if (!hasFiles) return null;
 
   return (
-    <div className="flex h-full flex-col">
-      <UploadManagerHeader />
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <VerifyingFiles />
-        <UploadingFiles />
-        <PausedFiles />
-        <CompletedFiles />
-        <ErroredFiles />
-      </div>
-    </div>
+    <section
+      aria-label="Uploads"
+      className="bg-window shadow-window absolute right-4 bottom-4 z-30 flex max-h-[min(28rem,70%)] w-96 flex-col overflow-hidden rounded-window border border-window-border"
+    >
+      <UploadManagerHeader
+        collapsed={collapsed}
+        onToggleCollapsed={() => setCollapsed((value) => !value)}
+      />
+      {!collapsed && (
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <VerifyingFiles />
+          <UploadingFiles />
+          <PausedFiles />
+          <CompletedFiles />
+          <ErroredFiles />
+        </div>
+      )}
+    </section>
   );
 }

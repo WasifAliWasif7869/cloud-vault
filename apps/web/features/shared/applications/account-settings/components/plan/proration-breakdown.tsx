@@ -45,7 +45,7 @@ export default function ProrationBreakdown({
             <dt className="text-pretty text-muted-foreground">
               Unused time on {preview.currentPlan.name}
             </dt>
-            <dd className="shrink-0 text-success tabular-nums">
+            <dd className="shrink-0 text-success-text tabular-nums">
               −{formatMinorAmount(prorationCredit, currency)}
             </dd>
           </div>
@@ -56,7 +56,7 @@ export default function ProrationBreakdown({
             <dt className="text-pretty text-muted-foreground">
               Credit already on your account
             </dt>
-            <dd className="shrink-0 text-success tabular-nums">
+            <dd className="shrink-0 text-success-text tabular-nums">
               −{formatMinorAmount(creditBalanceApplied, currency)}
             </dd>
           </div>
@@ -71,7 +71,7 @@ export default function ProrationBreakdown({
       </dl>
 
       {remainingCreditBalance > 0 ? (
-        <p className="text-xs text-pretty text-success">
+        <p className="text-xs text-pretty text-success-text">
           {formatMinorAmount(remainingCreditBalance, currency)} is left over and
           stays as credit on your account. We put it toward your{" "}
           {preview.plan.name} bills, one after another, until it runs out — it

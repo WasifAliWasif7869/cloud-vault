@@ -1,0 +1,15 @@
+import { Separator } from "@/components/ui/separator";
+import DriveBadge from "./drive-badge";
+import NetworkIndicator from "./network-indicator";
+import SystemMenu from "./system-menu";
+
+export default function StatusArea() {
+  return (
+    <div className="flex items-center gap-2.5 px-3">
+      <DriveBadge />
+      <NetworkIndicator />
+      <Separator orientation="vertical" className="h-3.5" />
+      <SystemMenu />
+    </div>
+  );
+}

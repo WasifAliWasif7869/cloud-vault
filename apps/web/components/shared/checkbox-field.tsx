@@ -72,7 +72,7 @@ export default function CheckboxField({
       </div>
 
       {errorMessage && (
-        <p id={errorId} role="alert" className="text-xs text-destructive">
+        <p id={errorId} role="alert" className="text-xs text-destructive-text">
           {errorMessage}
         </p>
       )}

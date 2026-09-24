@@ -4,7 +4,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 cursor-pointer",
+  "group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all duration-(--duration-fast) ease-out-quad outline-none select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 cursor-pointer",
   {
     variants: {
       variant: {
@@ -17,7 +17,7 @@ const buttonVariants = cva(
           "disabled:pointer-events-none disabled:text-muted-foreground border-border bg-transparent text-foreground hover:bg-accent hover:text-foreground-strong cursor-pointer",
         ghost:
           "disabled:pointer-events-none disabled:text-muted-foreground text-foreground hover:text-foreground-strong hover:bg-accent cursor-pointer",
-        link: "disabled:pointer-events-none disabled:text-muted-foreground text-primary underline-offset-4 hover:underline cursor-pointer",
+        link: "disabled:pointer-events-none disabled:text-muted-foreground text-primary-text underline-offset-4 hover:underline cursor-pointer",
         destructive:
           "disabled:pointer-events-none disabled:opacity-50 bg-destructive text-destructive-foreground hover:bg-destructive/90 cursor-pointer",
         "hover-destructive":
@@ -25,7 +25,7 @@ const buttonVariants = cva(
         "active-primary":
           "border-border bg-muted text-foreground not-data-active:hover:bg-accent not-data-active:hover:text-foreground-strong data-active:border-transparent data-active:bg-primary data-active:text-primary-foreground data-active:font-medium",
         sidebar:
-          "not-data-active:hover:bg-accent not-data-active:hover:text-foreground-strong [&>svg]:size-4 flex gap-2 justify-start data-active:border-primary/20 data-active:bg-primary/20 data-active:text-primary data-active:[&>svg]:text-primary",
+          "not-data-active:hover:bg-accent not-data-active:hover:text-foreground-strong [&>svg]:size-4 flex gap-2 justify-start data-active:border-primary/30 data-active:bg-primary/20 data-active:text-primary-text data-active:[&>svg]:text-primary-text",
       },
       size: {
         default:

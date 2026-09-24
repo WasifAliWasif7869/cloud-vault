@@ -10,7 +10,7 @@ export default function ProrationNotice() {
   if (!isSubscriptionActive(subscription)) return null;
 
   return (
-    <p className="flex items-start gap-2.5 rounded-lg border border-info/30 bg-info-muted p-3 text-sm text-info">
+    <p className="flex items-start gap-2.5 rounded-lg border border-info/30 bg-info-muted p-3 text-sm text-info-text">
       <Info className="mt-0.5 size-4 shrink-0" />
       <span className="text-pretty">
         Change plans any time. Whatever your current plan still has left is

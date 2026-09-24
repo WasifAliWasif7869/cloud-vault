@@ -75,7 +75,7 @@ export function ActionMenuItem(props: ActionMenuItemProps) {
           variant="none"
           className={cn(
             ITEM_INNER_CLASS,
-            "rounded-md px-2 py-1.5 transition-colors hover:bg-muted hover:text-foreground hover:no-underline dark:hover:bg-muted/50",
+            "rounded-md px-2 py-1.5 transition-colors duration-(--duration-fast) ease-out-quad hover:bg-muted hover:text-foreground hover:no-underline dark:hover:bg-muted/50",
             className,
           )}
           {...linkProps}

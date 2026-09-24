@@ -20,7 +20,7 @@ export default function DriveRow({ row }: { row: MockupDriveRow }) {
       </span>
       <span
         data-drive={isDrive || undefined}
-        className="shrink-0 rounded-4xl bg-muted px-2 py-0.5 text-[10px] text-muted-foreground data-drive:bg-info-muted data-drive:text-info"
+        className="shrink-0 rounded-4xl bg-muted px-2 py-0.5 text-[10px] text-muted-foreground data-drive:bg-info-muted data-drive:text-info-text"
       >
         {isDrive ? "Drive" : "CloudVault"}
       </span>

@@ -13,12 +13,12 @@ const iconChipVariants = cva(
   {
     variants: {
       tone: {
-        brand: "bg-primary/15 text-primary",
-        amber: "bg-folder-amber/15 text-folder-amber",
-        success: "bg-success-muted text-success",
-        warning: "bg-warning-muted text-warning",
-        info: "bg-info-muted text-info",
-        destructive: "bg-destructive/15 text-destructive",
+        brand: "bg-primary/20 text-primary-text",
+        amber: "bg-folder-amber/20 text-folder-amber",
+        success: "bg-success-muted text-success-text",
+        warning: "bg-warning-muted text-warning-text",
+        info: "bg-info-muted text-info-text",
+        destructive: "bg-destructive-muted text-destructive-text",
         neutral: "bg-muted text-muted-foreground",
       },
       size: {

@@ -42,12 +42,12 @@ function PasswordRequirementItem({ label, met }: PasswordRequirementItemProps) {
   return (
     <li
       data-met={met || undefined}
-      className="flex items-center gap-2 text-xs text-muted-foreground transition-colors data-met:text-success"
+      className="flex items-center gap-2 text-xs text-muted-foreground transition-colors data-met:text-success-text"
     >
       <span
         data-met={met || undefined}
         aria-hidden="true"
-        className="flex size-4 shrink-0 items-center justify-center rounded-full bg-destructive/10 text-destructive transition-colors data-met:bg-success-muted data-met:text-success"
+        className="flex size-4 shrink-0 items-center justify-center rounded-full bg-destructive/10 text-destructive-text transition-colors data-met:bg-success-muted data-met:text-success-text"
       >
         {met ? <Check className="size-3" /> : <X className="size-3" />}
       </span>

@@ -18,7 +18,7 @@ export default function SubscriptionNotice() {
     return (
       <p
         role="status"
-        className="flex items-start gap-2.5 rounded-lg border border-warning/30 bg-warning-muted p-3 text-sm text-warning"
+        className="flex items-start gap-2.5 rounded-lg border border-warning/30 bg-warning-muted p-3 text-sm text-warning-text"
       >
         <TriangleAlert className="mt-0.5 size-4 shrink-0" />
         <span className="text-pretty">
@@ -34,7 +34,7 @@ export default function SubscriptionNotice() {
     return (
       <p
         role="status"
-        className="flex items-start gap-2.5 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive"
+        className="flex items-start gap-2.5 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive-text"
       >
         <TriangleAlert className="mt-0.5 size-4 shrink-0" />
         <span className="text-pretty">

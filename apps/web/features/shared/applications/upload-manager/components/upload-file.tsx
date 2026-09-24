@@ -34,9 +34,9 @@ export function UploadFile({
   const loaded = Math.round((progress / 100) * file.size);
 
   return (
-    <div className="border-b border-white/4 px-3 py-2.5 last:border-b-0">
+    <div className="border-b border-border px-3 py-2.5 last:border-b-0">
       <div className="flex items-center gap-3">
-        <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-white/5">
+        <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted">
           <UploadStatusIcon status={file.status} />
         </div>
         <div className="min-w-0 flex-1">
@@ -70,7 +70,7 @@ export function UploadFile({
       <div className="mt-1 flex items-center justify-between text-xs">
         <span
           data-status={file.status}
-          className="font-medium data-[status=hashing]:text-info data-[status=uploading]:text-primary data-[status=paused]:text-muted-foreground data-[status=completed]:text-success data-[status=cancelled]:text-muted-foreground data-[status=failed]:text-destructive data-[status=error]:text-destructive"
+          className="font-medium data-[status=hashing]:text-info-text data-[status=uploading]:text-primary-text data-[status=paused]:text-muted-foreground data-[status=completed]:text-success-text data-[status=cancelled]:text-muted-foreground data-[status=failed]:text-destructive-text data-[status=error]:text-destructive-text"
         >
           {file.status === "hashing" || file.status === "uploading"
             ? `${Math.round(progress)}%`

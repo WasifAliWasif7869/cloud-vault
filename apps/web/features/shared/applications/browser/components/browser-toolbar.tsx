@@ -37,7 +37,7 @@ export default function BrowserToolbar() {
   };
 
   return (
-    <div className="flex shrink-0 items-center gap-1 border-b border-white/10 px-2 py-1.5">
+    <div className="flex shrink-0 items-center gap-1 border-b border-border px-2 py-1.5">
       <Button
         size="icon-sm"
         variant="ghost"
@@ -67,9 +67,9 @@ export default function BrowserToolbar() {
       </Button>
 
       <form onSubmit={handleSubmit} className="min-w-0 flex-1">
-        <div className="flex h-8 items-center gap-2 rounded-full border border-white/10 bg-black/25 px-3 focus-within:border-ring">
+        <div className="flex h-8 items-center gap-2 rounded-full border border-input bg-input px-3 focus-within:border-ring">
           {activeTab?.url ? (
-            <Lock className="size-3.5 shrink-0 text-success" />
+            <Lock className="size-3.5 shrink-0 text-success-text" />
           ) : (
             <Search className="size-3.5 shrink-0 text-muted-foreground" />
           )}

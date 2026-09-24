@@ -12,7 +12,7 @@ export default function TabStrip() {
   const connection = useBrowserStore((state) => state.connection);
 
   return (
-    <div className="flex shrink-0 items-end gap-0.5 overflow-x-auto border-b border-white/10 px-1.5 pt-1.5">
+    <div className="flex shrink-0 items-end gap-0.5 overflow-x-auto border-b border-border px-1.5 pt-1.5">
       {tabs.map((tab) => (
         <BrowserTabButton key={tab.id} tab={tab} />
       ))}

@@ -18,7 +18,7 @@ export default function NewTabSearch() {
 
   return (
     <form onSubmit={handleSubmit} className="w-full">
-      <div className="flex h-12 items-center gap-3 rounded-full border border-white/10 bg-black/25 px-4 transition focus-within:border-ring focus-within:bg-black/35">
+      <div className="flex h-12 items-center gap-3 rounded-full border border-input bg-input px-4 transition focus-within:border-ring">
         <Search className="size-4 shrink-0 text-muted-foreground" />
         <input
           autoFocus
@@ -33,7 +33,7 @@ export default function NewTabSearch() {
           type="submit"
           aria-label="Go"
           disabled={!value.trim()}
-          className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-full bg-white/10 text-foreground-strong transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-40"
+          className="grid size-7 shrink-0 cursor-pointer place-items-center rounded-full bg-secondary text-foreground-strong transition hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40"
         >
           <ArrowRight className="size-3.5" />
         </button>

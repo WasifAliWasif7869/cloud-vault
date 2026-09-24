@@ -1,39 +1,61 @@
 import { Button } from "@/components/ui/button";
 import { useUploadStore } from "@/stores/use-upload-store";
-import { CloudUpload, Trash2 } from "lucide-react";
+import { ChevronDown, CloudUpload, Trash2 } from "lucide-react";
+import { DismissUploadsButton } from "./dismiss-uploads-button";
 
-export function UploadManagerHeader() {
+export function UploadManagerHeader({
+  collapsed,
+  onToggleCollapsed,
+}: {
+  collapsed: boolean;
+  onToggleCollapsed: () => void;
+}) {
   const files = useUploadStore((s) => s.files);
   const removeFile = useUploadStore((s) => s.removeFile);
   const verifying = files.filter((f) => f.status === "hashing").length;
   const uploading = files.filter((f) => f.status === "uploading").length;
   const paused = files.filter((f) => f.status === "paused").length;
   const completed = files.filter((f) => f.status === "completed");
+  const active = verifying + uploading;
 
   return (
-    <div className="flex items-center gap-3 border-b border-white/10 px-3 py-3">
-      <div className="grid size-11 shrink-0 place-items-center rounded-xl bg-white/5 text-primary">
-        <CloudUpload className="size-6" />
-      </div>
+    <div className="headerbar flex items-center gap-3 px-3 py-2">
+      <CloudUpload className="size-5 shrink-0 text-primary-text" />
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold text-foreground-strong">
-          Upload Manager
+          {active > 0
+            ? `Uploading ${active} item${active === 1 ? "" : "s"}`
+            : `${completed.length} upload${completed.length === 1 ? "" : "s"} complete`}
         </p>
         <p className="text-xs text-muted-foreground">
           {verifying} verifying, {uploading} uploading, {paused} paused
         </p>
       </div>
       <div className="flex items-center gap-1">
-        {completed.length > 0 ? (
+        {completed.length > 0 && !collapsed ? (
           <Button
             variant="ghost"
-            size="sm"
+            size="icon-sm"
+            aria-label="Clear completed"
+            title="Clear completed"
             onClick={() => completed.forEach((f) => removeFile(f.id))}
           >
             <Trash2 />
-            Clear completed
           </Button>
         ) : null}
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={collapsed ? "Expand uploads" : "Collapse uploads"}
+          aria-expanded={!collapsed}
+          onClick={onToggleCollapsed}
+        >
+          <ChevronDown
+            data-collapsed={collapsed || undefined}
+            className="transition-transform duration-(--duration-fast) ease-out-quad data-collapsed:rotate-180"
+          />
+        </Button>
+        <DismissUploadsButton />
       </div>
     </div>
   );

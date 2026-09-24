@@ -3,7 +3,7 @@ import { MOCKUP_SIDEBAR } from "../../lib/mockup";
 
 export default function WindowSidebar() {
   return (
-    <div className="glass hidden w-36 shrink-0 flex-col gap-3 border-e-2 p-2 sm:flex">
+    <div className="bg-surface-3 hidden w-36 shrink-0 flex-col gap-3 border-e p-2 sm:flex">
       <div className="flex flex-col gap-0.5">
         <span className="px-2 py-1 text-[9px] tracking-wider text-muted-foreground uppercase">
           Quick access
@@ -12,7 +12,7 @@ export default function WindowSidebar() {
           <div
             key={item.label}
             data-active={item.active || undefined}
-            className="flex items-center gap-2 rounded-md px-2 py-1 text-[11px] text-foreground data-active:bg-primary/20 data-active:text-primary"
+            className="flex items-center gap-2 rounded-md px-2 py-1 text-[11px] text-foreground data-active:bg-primary/20 data-active:text-primary-text"
           >
             <item.icon className="size-3.5" />
             {item.label}

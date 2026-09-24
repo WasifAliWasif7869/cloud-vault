@@ -23,7 +23,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
         <main className="flex grow items-center justify-center px-6 pb-16 sm:px-10">
           <div className="flex w-full max-w-md flex-col gap-8 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 motion-safe:duration-500 motion-safe:fill-mode-both">
             <AuthBrandMark className="lg:hidden" />
-            <div className="flex flex-col gap-6 sm:glass sm:rounded-2xl sm:border sm:p-8">
+            <div className="flex flex-col gap-6 sm:bg-surface-2 sm:rounded-xl sm:border sm:shadow-window sm:p-8">
               {children}
             </div>
           </div>

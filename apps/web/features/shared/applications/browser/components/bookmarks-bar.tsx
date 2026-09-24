@@ -13,7 +13,7 @@ export default function BookmarksBar() {
   if (isAnonymous(mode) || !bookmarks?.length) return null;
 
   return (
-    <div className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-white/10 px-2 py-1">
+    <div className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-border px-2 py-1">
       <Star className="size-3 shrink-0 text-muted-foreground" />
       {bookmarks.map((bookmark) => (
         <button
@@ -21,7 +21,7 @@ export default function BookmarksBar() {
           type="button"
           title={bookmark.url}
           onClick={() => void openUrl(bookmark.url)}
-          className="max-w-40 shrink-0 cursor-pointer truncate rounded px-2 py-0.5 text-xs text-muted-foreground transition hover:bg-white/8 hover:text-foreground-strong"
+          className="max-w-40 shrink-0 cursor-pointer truncate rounded px-2 py-0.5 text-xs text-muted-foreground transition hover:bg-accent hover:text-foreground-strong"
         >
           {bookmark.title}
         </button>

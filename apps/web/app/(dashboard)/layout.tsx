@@ -1,39 +1,16 @@
-"use client";
+import type { ReactNode } from "react";
+import DashboardShell from "@/features/shared/shell/dashboard-shell";
 
-import BackgroundImage from "@/components/shared/background-image";
-import MainFooter from "@/features/shared/main-footer";
-import NavHeader from "@/features/shared/nav-header";
-import Navbar from "@/features/shared/navbar";
-import AppSidebar from "@/features/shared/sidebar";
-import dynamic from "next/dynamic";
-import React from "react";
-
-const FloatingWindowsHost = dynamic(
-  () =>
-    import("@/components/shared/floating-window").then(
-      (m) => m.FloatingWindowsHost,
-    ),
-  { ssr: false },
-);
+/* Every dashboard route is user-specific and sits behind a client shell that
+   reads URL query state via nuqs, so there is nothing to gain from prerendering
+   one — and attempting it fails the build on the useSearchParams CSR bailout.
+   This must live in a server component, hence the shell/layout split. */
+export const dynamic = "force-dynamic";
 
 export default function DashboardLayout({
   children,
 }: {
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
-  return (
-    <div className="overflow-hidden h-screen flex flex-col relative isolate">
-      <BackgroundImage />
-      <div className="flex grow overflow-hidden relative">
-        <AppSidebar />
-        <main className="grow overflow-hidden flex flex-col max-h-screen">
-          <Navbar />
-          <NavHeader />
-          {children}
-        </main>
-        <FloatingWindowsHost />
-      </div>
-      <MainFooter />
-    </div>
-  );
+  return <DashboardShell>{children}</DashboardShell>;
 }

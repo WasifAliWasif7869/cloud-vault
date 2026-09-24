@@ -95,7 +95,7 @@ export default function InputWithIcon({
         <Label htmlFor={inputId}>
           {label}
           {required && (
-            <span aria-hidden="true" className="text-destructive">
+            <span aria-hidden="true" className="text-destructive-text">
               *
             </span>
           )}
@@ -145,7 +145,7 @@ export default function InputWithIcon({
       )}
 
       {errorMessage && (
-        <p id={errorId} role="alert" className="text-xs text-destructive">
+        <p id={errorId} role="alert" className="text-xs text-destructive-text">
           {errorMessage}
         </p>
       )}

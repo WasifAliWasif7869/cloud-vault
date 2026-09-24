@@ -19,7 +19,7 @@ export default function ShortcutTile({
         type="button"
         onClick={() => void openUrl(bookmark.url)}
         title={bookmark.url}
-        className="flex w-full cursor-pointer flex-col items-center gap-2 rounded-xl p-3 transition hover:bg-white/5"
+        className="flex w-full cursor-pointer flex-col items-center gap-2 rounded-xl p-3 transition hover:bg-accent"
       >
         <span
           className={`grid size-12 place-items-center rounded-xl text-lg font-semibold ${shortcutTone(bookmark.url)}`}
@@ -38,7 +38,7 @@ export default function ShortcutTile({
         aria-label={`Remove ${bookmark.title}`}
         disabled={isPending}
         onClick={() => remove(bookmark.bookmarkId)}
-        className="absolute right-1 top-1 grid size-5 cursor-pointer place-items-center rounded-full bg-black/60 text-muted-foreground opacity-0 transition hover:text-foreground-strong group-hover/tile:opacity-100 disabled:opacity-40"
+        className="absolute right-1 top-1 grid size-5 cursor-pointer place-items-center rounded-full bg-overlay text-muted-foreground opacity-0 transition hover:text-foreground-strong group-hover/tile:opacity-100 disabled:opacity-40"
       >
         <X className="size-3" />
       </button>

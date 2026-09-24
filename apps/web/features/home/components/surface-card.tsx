@@ -6,7 +6,7 @@ const surfaceCardVariants = cva("relative flex flex-col rounded-xl", {
   variants: {
     tone: {
       plain: "border border-border bg-muted/40",
-      glass: "glass border-2",
+      elevated: "border border-border bg-surface-3 shadow-popover",
       quiet: "border border-border/60 bg-transparent",
     },
     padding: {

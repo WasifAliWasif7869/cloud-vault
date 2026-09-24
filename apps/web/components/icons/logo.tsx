@@ -11,8 +11,8 @@ const Logo = (props: SVGProps<SVGSVGElement>) => (
 
     <path
       d="M 112 124 L 112 94 L 80 94 L 128 46 L 176 94 L 144 94 L 144 124 Z"
-      fill="white"
-      stroke="white"
+      fill="var(--brand-logo-foreground)"
+      stroke="var(--brand-logo-foreground)"
       strokeWidth="6"
       strokeLinejoin="round"
     />
@@ -24,12 +24,12 @@ const Logo = (props: SVGProps<SVGSVGElement>) => (
       height="52"
       rx="20"
       fill="none"
-      stroke="white"
+      stroke="var(--brand-logo-foreground)"
       strokeWidth="14"
     />
 
-    <circle cx="88" cy="170" r="7" fill="white" />
-    <circle cx="114" cy="170" r="7" fill="white" />
+    <circle cx="88" cy="170" r="7" fill="var(--brand-logo-foreground)" />
+    <circle cx="114" cy="170" r="7" fill="var(--brand-logo-foreground)" />
   </svg>
 );
 export default Logo;

@@ -123,7 +123,7 @@ export default function ProfileAvatar() {
       {isPreviewOpen && (
         <div
           onClick={closePreview}
-          className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-black/80 p-6"
+          className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-overlay p-6"
         >
           <Button
             variant="ghost"
@@ -137,7 +137,7 @@ export default function ProfileAvatar() {
 
           <div onClick={(event) => event.stopPropagation()}>
             <ViewTransition name="profile-photo" default="none" share="auto">
-              <div className="relative size-64 overflow-hidden rounded-full ring-1 ring-white/15">
+              <div className="relative size-64 overflow-hidden rounded-full ring-1 ring-border">
                 {previewedImage ? (
                   <Image
                     src={previewedImage}

@@ -81,13 +81,13 @@ export const hostnameOf = (url: string) => {
 };
 
 const SHORTCUT_TONES = [
-  "bg-indigo-500/15 text-indigo-300",
-  "bg-violet-500/15 text-violet-300",
-  "bg-sky-500/15 text-sky-300",
-  "bg-teal-500/15 text-teal-300",
-  "bg-emerald-500/15 text-emerald-300",
-  "bg-amber-500/15 text-amber-300",
-  "bg-rose-500/15 text-rose-300",
+  "bg-chart-1/15 text-chart-1",
+  "bg-chart-2/15 text-chart-2",
+  "bg-chart-3/15 text-chart-3",
+  "bg-chart-4/15 text-chart-4",
+  "bg-chart-5/15 text-chart-5",
+  "bg-chart-6/15 text-chart-6",
+  "bg-file-pdf/15 text-file-pdf",
 ] as const;
 
 /** Stable per-site tint, so a shortcut keeps its colour across renders. */

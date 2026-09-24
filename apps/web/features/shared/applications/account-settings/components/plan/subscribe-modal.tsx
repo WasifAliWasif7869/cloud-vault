@@ -11,7 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { stripeAppearance, stripePromise } from "@/lib/stripe";
+import { buildStripeAppearance, stripeFonts, stripePromise } from "@/lib/stripe";
 import { Elements } from "@stripe/react-stripe-js";
 import { CreditCard } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -37,7 +37,8 @@ export default function SubscribeModal({
   const options = useMemo(
     () => ({
       clientSecret: checkout.clientSecret ?? undefined,
-      appearance: stripeAppearance,
+      appearance: buildStripeAppearance(),
+      fonts: stripeFonts,
       loader: "never" as const,
     }),
     [checkout.clientSecret],
@@ -81,7 +82,7 @@ export default function SubscribeModal({
                 </Elements>
               </ErrorBoundary>
             ) : (
-              <p className="text-sm text-destructive">
+              <p className="text-sm text-destructive-text">
                 {stripePromise
                   ? "This subscription did not return a payment secret, so it cannot be paid here."
                   : "Payments are unavailable — NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY is not set."}

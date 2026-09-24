@@ -9,7 +9,7 @@ import {
 
 export default function WindowTitleBar() {
   return (
-    <div className="glass flex h-9 shrink-0 items-center gap-2 border-b-2 px-2.5">
+    <div className="headerbar flex h-9 shrink-0 items-center gap-2 px-2.5">
       <ChevronLeft className="size-3.5 text-muted-foreground" />
       <ChevronRight className="size-3.5 text-muted-foreground" />
       <div className="flex items-center gap-1 text-[11px] text-foreground-strong">

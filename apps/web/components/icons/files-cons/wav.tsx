@@ -9,7 +9,7 @@ export default function WAV(props: SVGProps) {
       {...props}
     >
       <path
-        fill="#DD2590"
+        fill="currentColor"
         d="M4 4a4 4 0 0 1 4-4h16l12 12v24a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"
       />
       <path fill="#fff" d="m24 0 12 12h-8a4 4 0 0 1-4-4z" opacity=".3" />

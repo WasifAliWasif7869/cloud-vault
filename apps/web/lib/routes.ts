@@ -9,7 +9,6 @@ export const ROUTES = {
   SHARED: "/shared",
   TRASHED: "/trashed",
   GOOGLE_DRIVE: "/google-drive",
-  ANALYTICS: "/analytics",
 } as const satisfies Record<string, Route>;
 
 export const AUTH_PATH_PREFIX = "/auth";

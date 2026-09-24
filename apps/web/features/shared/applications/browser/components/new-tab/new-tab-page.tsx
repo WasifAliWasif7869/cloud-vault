@@ -22,7 +22,7 @@ export default function NewTabPage() {
         <header className="flex flex-col items-center gap-3 text-center">
           <span
             data-anonymous={anonymous || undefined}
-            className="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3 py-1 text-[11px] text-muted-foreground data-anonymous:bg-warning-muted data-anonymous:text-warning"
+            className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-[11px] text-muted-foreground data-anonymous:bg-warning-muted data-anonymous:text-warning-text"
           >
             {anonymous ? (
               <VenetianMask className="size-3.5" />
@@ -50,7 +50,7 @@ export default function NewTabPage() {
                 key={point}
                 className="flex items-start gap-2 text-xs text-muted-foreground"
               >
-                <VenetianMask className="mt-0.5 size-3.5 shrink-0 text-warning" />
+                <VenetianMask className="mt-0.5 size-3.5 shrink-0 text-warning-text" />
                 {point}
               </li>
             ))}

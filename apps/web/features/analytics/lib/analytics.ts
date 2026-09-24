@@ -28,9 +28,9 @@ export const CATEGORY_LABEL: Record<FileCategory, string> = {
 };
 
 export const CATEGORY_COLOR: Record<FileCategory, string> = {
-  image: "var(--chart-1)",
-  video: "var(--chart-2)",
-  audio: "var(--chart-3)",
+  image: "var(--file-image)",
+  video: "var(--file-video)",
+  audio: "var(--file-audio)",
   document: "var(--chart-4)",
   archive: "var(--chart-5)",
   other: "var(--chart-6)",

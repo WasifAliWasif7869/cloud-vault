@@ -20,7 +20,7 @@ export default function PlanFeatureItem({
       {value === false ? (
         <X className="mt-0.5 size-4 shrink-0 text-muted-foreground/50" />
       ) : (
-        <Check className="mt-0.5 size-4 shrink-0 text-primary" />
+        <Check className="mt-0.5 size-4 shrink-0 text-primary-text" />
       )}
       <span className="text-pretty">
         {value === false ? feature.label : value}

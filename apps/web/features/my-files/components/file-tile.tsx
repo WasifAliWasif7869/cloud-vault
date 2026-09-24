@@ -1,0 +1,81 @@
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuTrigger,
+} from "@/components/ui/context-menu";
+import {
+  DocumentCount,
+  DocumentIcon,
+  DocumentName,
+} from "@/features/shared/common/documents/components";
+import { DocumentItem } from "@/features/shared/types/documents";
+import { formatBytes } from "@/lib/format";
+import { useDocumentSelectionHandlers } from "../hooks/use-document-selection-handlers";
+import { useDocumentsSection } from "../hooks/use-documents-section";
+import { useOpenDocument } from "../hooks/use-open-document";
+import RestoreDocumentItem from "./restore-document-item";
+
+export default function FileTile({
+  document,
+  orderedIds,
+  isEditing,
+  onStopEditing,
+  onStartEditing,
+  onDelete,
+}: {
+  document: DocumentItem;
+  orderedIds: string[];
+  isEditing: boolean;
+  onStopEditing: () => void;
+  onStartEditing: () => void;
+  onDelete: () => void;
+}) {
+  const { isTrashed } = useDocumentsSection();
+  const openDocument = useOpenDocument();
+  const { isSelected, handleClick, handleContextMenu } =
+    useDocumentSelectionHandlers(document.documentId, orderedIds);
+
+  return (
+    <ContextMenu>
+      <ContextMenuTrigger onContextMenu={handleContextMenu} className="relative">
+        <div
+          className="max-h-32 p-2 items-center h-fit overflow-hidden flex flex-col gap-1 rounded-md cursor-pointer transition-[background-color,transform] duration-(--duration-fast) ease-out-quad hover:bg-primary/15 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-active:bg-primary/25! data-active:ring-1 data-active:ring-primary/40"
+          data-active={isSelected || undefined}
+          tabIndex={isSelected ? 0 : undefined}
+          data-document
+          onClick={handleClick}
+          onDoubleClick={() => openDocument(document)}
+        >
+          <DocumentIcon document={document} />
+          <DocumentName
+            documentId={document.documentId}
+            name={document.name}
+            isEditing={isEditing}
+            onStopEditing={onStopEditing}
+          />
+          <DocumentCount>
+            {document.type === "folder"
+              ? (document.childCount ?? 0)
+              : formatBytes(document.size)}
+          </DocumentCount>
+        </div>
+      </ContextMenuTrigger>
+      <ContextMenuContent>
+        <ContextMenuItem
+          disabled={isTrashed && document.type === "folder"}
+          onClick={() => {
+            if (document.type === "folder") openDocument(document);
+          }}
+        >
+          Open
+        </ContextMenuItem>
+        <RestoreDocumentItem documentId={document.documentId} />
+        <ContextMenuItem onClick={onStartEditing}>Rename</ContextMenuItem>
+        <ContextMenuItem variant="destructive" onClick={onDelete}>
+          {isTrashed ? "Delete permanently" : "Delete"}
+        </ContextMenuItem>
+      </ContextMenuContent>
+    </ContextMenu>
+  );
+}

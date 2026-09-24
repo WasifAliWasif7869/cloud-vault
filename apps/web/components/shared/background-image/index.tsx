@@ -1,4 +1,4 @@
-import { Image } from "@/components/shared/image";
+import Wallpaper from "@/components/shared/wallpaper";
 
 export default function BackgroundImage() {
   return (
@@ -6,14 +6,7 @@ export default function BackgroundImage() {
       aria-hidden
       className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
     >
-      <Image
-        src="/win11.webp"
-        preload
-        unoptimized
-        sizes="100vw"
-        className="object-cover"
-        alt="Dashboard Background Image"
-      />
+      <Wallpaper />
     </div>
   );
 }

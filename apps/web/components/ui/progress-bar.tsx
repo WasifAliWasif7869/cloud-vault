@@ -5,7 +5,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "@/lib/utils";
 
-const progressBarVariants = cva("h-full rounded-full transition-[width]", {
+const progressBarVariants = cva("h-full rounded-full transition-[width] duration-(--duration-normal) ease-out-quad", {
   variants: {
     variant: {
       primary: "bg-primary",
@@ -32,7 +32,7 @@ function ProgressBar({
     >
       <Progress.Track
         data-slot="progress-bar-track"
-        className="h-full w-full overflow-hidden rounded-full bg-white/10"
+        className="h-full w-full overflow-hidden rounded-full bg-muted"
       >
         <Progress.Indicator
           data-slot="progress-bar-indicator"

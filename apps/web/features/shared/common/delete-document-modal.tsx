@@ -21,7 +21,7 @@ export default function DeleteDocumentModal({
   open,
   setOpen,
 }: {
-  documentId: string;
+  documentId: string | string[];
   open: boolean;
   setOpen: (value: boolean) => void;
 }) {
@@ -31,9 +31,10 @@ export default function DeleteDocumentModal({
   const { mutateAsync, isPending } = isTrashed
     ? hardDeleteDocument
     : trashDocument;
+  const documentIds = Array.isArray(documentId) ? documentId : [documentId];
 
   async function onConfirm() {
-    await mutateAsync(documentId);
+    await Promise.all(documentIds.map((id) => mutateAsync(id)));
     setOpen(false);
   }
 

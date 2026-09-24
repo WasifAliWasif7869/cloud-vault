@@ -1,4 +1,4 @@
-import localFont from "next/font/local";
+import { Ubuntu_Sans, Ubuntu_Sans_Mono } from "next/font/google";
 import type { Metadata } from "next";
 import "./globals.css";
 import NuqsProvider from "../providers/nuqs-provider";
@@ -7,6 +7,7 @@ import ToasterProvider from "@/providers/toaster-provider";
 import NavigationStack from "@/providers/navigation-stack";
 import SocketProvider from "@/providers/socket-provider";
 import GlobalSocketEvents from "@/providers/global-socket-events";
+import MotionProvider from "@/providers/motion-provider";
 import { Suspense } from "react";
 
 export const metadata: Metadata = {
@@ -31,30 +32,18 @@ export const metadata: Metadata = {
   },
 };
 
-const segoeUI = localFont({
-  src: [
-    {
-      path: "./fonts/segoe-ui.ttf",
-      weight: "400",
-      style: "normal",
-    },
-    {
-      path: "./fonts/segoe-ui-italic.ttf",
-      weight: "400",
-      style: "italic",
-    },
-    {
-      path: "./fonts/segoe-ui-bold.ttf",
-      weight: "700",
-      style: "normal",
-    },
-    {
-      path: "./fonts/segoe-ui-bold-italic.ttf",
-      weight: "700",
-      style: "italic",
-    },
-  ],
+/* Variable fonts — deliberately no `weight` key, which loads the full axis, so
+   font-medium/font-semibold render real weights instead of snapping to 400/700. */
+const ubuntuSans = Ubuntu_Sans({
+  subsets: ["latin"],
   variable: "--font-sans",
+  display: "swap",
+});
+
+const ubuntuSansMono = Ubuntu_Sans_Mono({
+  subsets: ["latin"],
+  variable: "--font-mono",
+  display: "swap",
 });
 
 export default function RootLayout({
@@ -66,21 +55,23 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${segoeUI.variable} h-full antialiased font-sans dark overflow-hidden`}
+      className={`${ubuntuSans.variable} ${ubuntuSansMono.variable} h-full antialiased font-sans dark overflow-hidden`}
     >
       <body className="min-h-full flex flex-col bg-background">
-        <NuqsProvider>
-          <ToasterProvider />
-          <Suspense fallback={null}>
-            <NavigationStack />
-          </Suspense>
-          <ReactQueryProvider>
-            <SocketProvider>
-              <GlobalSocketEvents />
-              {children}
-            </SocketProvider>
-          </ReactQueryProvider>
-        </NuqsProvider>
+        <MotionProvider>
+          <NuqsProvider>
+            <ToasterProvider />
+            <Suspense fallback={null}>
+              <NavigationStack />
+            </Suspense>
+            <ReactQueryProvider>
+              <SocketProvider>
+                <GlobalSocketEvents />
+                {children}
+              </SocketProvider>
+            </ReactQueryProvider>
+          </NuqsProvider>
+        </MotionProvider>
       </body>
     </html>
   );
