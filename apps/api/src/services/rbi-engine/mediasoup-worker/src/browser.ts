@@ -121,6 +121,7 @@ export class SessionBrowser {
   tabs: Tab[];
   activeTabId: string | null;
   pointer: { x: number; y: number };
+  viewport: { top: number; scale: number };
   cursor: string;
   cursorTimer: NodeJS.Timeout | null;
   saveTimer: NodeJS.Timeout | null;
@@ -152,6 +153,7 @@ export class SessionBrowser {
     this.tabs = [];
     this.activeTabId = null;
     this.pointer = { x: 0, y: 0 };
+    this.viewport = { top: 0, scale: 1 };
     this.cursor = "default";
     this.cursorTimer = null;
     this.saveTimer = null;
@@ -203,6 +205,7 @@ export class SessionBrowser {
         `--window-size=${config.screen.width},${config.screen.height}`,
         "--window-position=0,0",
         "--no-sandbox",
+        "--test-type",
         "--disable-dev-shm-usage",
         "--disable-infobars",
         "--hide-scrollbars",
@@ -338,21 +341,39 @@ export class SessionBrowser {
     const tab = this.activeTab;
     if (!tab) return;
 
-    const raw = await tab.page.evaluate(({ x, y }): string => {
+    const raw = await tab.page.evaluate(({ x, y }) => {
       const win = globalThis as unknown as {
         document: { elementFromPoint(x: number, y: number): object | null };
         getComputedStyle(el: object): { cursor: string };
+        innerHeight: number;
+        devicePixelRatio: number;
       };
       const el = win.document.elementFromPoint(x, y);
-      return el ? win.getComputedStyle(el).cursor : "default";
+      return {
+        cursor: el ? win.getComputedStyle(el).cursor : "default",
+        innerHeight: win.innerHeight,
+        devicePixelRatio: win.devicePixelRatio,
+      };
     }, this.pointer);
 
-    const value = typeof raw === "string" ? (raw.split(",").pop()?.trim() ?? "default") : "default";
+    // Anything Chrome draws above the page inside the fullscreen window (an
+    // infobar, a download shelf) is in the captured frame but not in the page's
+    // coordinate space, so measure where the viewport really starts.
+    const scale = finite(raw.devicePixelRatio) && raw.devicePixelRatio > 0 ? raw.devicePixelRatio : 1;
+    const top = finite(raw.innerHeight) ? Math.max(0, config.screen.height - raw.innerHeight * scale) : 0;
+    this.viewport = { top, scale };
+
+    const value = typeof raw.cursor === "string" ? (raw.cursor.split(",").pop()?.trim() ?? "default") : "default";
     const cursor = CURSORS.has(value) ? value : "default";
     if (cursor === this.cursor) return;
 
     this.cursor = cursor;
     this.onCursorChanged?.(cursor);
+  }
+
+  #toPage(x: number, y: number) {
+    const { top, scale } = this.viewport;
+    return { x: x / scale, y: (y - top) / scale };
   }
 
   async handleInput(message: InputMessage) {
@@ -363,12 +384,11 @@ export class SessionBrowser {
     switch (message.type) {
       case "mousemove":
         if (!finite(message.x) || !finite(message.y)) return;
-        this.pointer = { x: message.x, y: message.y };
+        this.pointer = this.#toPage(message.x, message.y);
         return cdp.send("Input.dispatchMouseEvent", {
           type: "mouseMoved",
           button: "none",
-          x: message.x,
-          y: message.y,
+          ...this.pointer,
         });
 
       case "mousedown":
@@ -378,8 +398,7 @@ export class SessionBrowser {
           type: message.type === "mousedown" ? "mousePressed" : "mouseReleased",
           button: message.button ?? "left",
           clickCount: message.clickCount ?? 1,
-          x: message.x,
-          y: message.y,
+          ...this.#toPage(message.x, message.y),
         });
 
       case "wheel":
@@ -387,8 +406,7 @@ export class SessionBrowser {
         return cdp.send("Input.dispatchMouseEvent", {
           type: "mouseWheel",
           button: "none",
-          x: message.x,
-          y: message.y,
+          ...this.#toPage(message.x, message.y),
           deltaX: message.deltaX,
           deltaY: message.deltaY,
         });
