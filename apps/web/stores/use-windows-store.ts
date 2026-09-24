@@ -42,6 +42,13 @@ const CASCADE_STEP = 32;
 const CASCADE_LIMIT = 8;
 const CASCADE_ORIGIN = { x: 96, y: 56 };
 
+const topVisibleWindow = (
+  byId: Record<string, WindowState>,
+  order: string[],
+  excludeId: string,
+) =>
+  order.findLast((wId) => wId !== excludeId && !byId[wId]?.minimized) ?? null;
+
 interface WindowsStore {
   byId: Record<string, WindowState>;
   /** Render order — append-only. Map over this in JSX, never `order`. */
@@ -120,7 +127,9 @@ export const useWindowsStore = create<WindowsStore>()(
             mounted,
             order,
             focusedId:
-              state.focusedId === id ? (order.at(-1) ?? null) : state.focusedId,
+              state.focusedId === id
+                ? topVisibleWindow(byId, order, id)
+                : state.focusedId,
           };
         });
       };
@@ -140,9 +149,11 @@ export const useWindowsStore = create<WindowsStore>()(
           const window = state.byId[id];
           if (!window) return state;
           if (state.focusedId === id && !window.minimized) {
-            return {
-              byId: { ...state.byId, [id]: { ...window, minimized: true } },
+            const byId = {
+              ...state.byId,
+              [id]: { ...window, minimized: true },
             };
+            return { byId, focusedId: topVisibleWindow(byId, state.order, id) };
           }
           return {
             byId: { ...state.byId, [id]: { ...window, minimized: false } },
@@ -157,16 +168,20 @@ export const useWindowsStore = create<WindowsStore>()(
           const window = state.byId[id];
           if (!window) return state;
           const minimized = !window.minimized;
+          const byId = { ...state.byId, [id]: { ...window, minimized } };
+          if (!minimized) {
+            return {
+              byId,
+              order: [...state.order.filter((wId) => wId !== id), id],
+              focusedId: id,
+            };
+          }
           return {
-            byId: { ...state.byId, [id]: { ...window, minimized } },
-            order: minimized
-              ? state.order
-              : [...state.order.filter((wId) => wId !== id), id],
-            focusedId: minimized
-              ? state.focusedId === id
-                ? null
-                : state.focusedId
-              : id,
+            byId,
+            focusedId:
+              state.focusedId === id
+                ? topVisibleWindow(byId, state.order, id)
+                : state.focusedId,
           };
         });
       };

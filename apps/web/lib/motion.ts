@@ -53,7 +53,12 @@ export const FADE_RISE: Variants = {
 /** Open / close / minimize choreography for floating windows. */
 export const WINDOW_VARIANTS: Variants = {
   initial: { opacity: 0, scale: 0.92 },
-  animate: { opacity: 1, scale: 1, transition: SPRING.window },
+  animate: {
+    opacity: 1,
+    scale: 1,
+    visibility: "visible",
+    transition: SPRING.window,
+  },
   exit: { opacity: 0, scale: 0.94, transition: TWEEN.exit },
   minimized: {
     opacity: 0,
@@ -71,7 +76,10 @@ export const WINDOW_VARIANTS: Variants = {
  * Skipped under reduced motion, where the CSS tokens are deliberately zeroed.
  */
 export function assertMotionTokensInSync() {
-  if (process.env.NODE_ENV === "production" || typeof document === "undefined") {
+  if (
+    process.env.NODE_ENV === "production" ||
+    typeof document === "undefined"
+  ) {
     return;
   }
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;

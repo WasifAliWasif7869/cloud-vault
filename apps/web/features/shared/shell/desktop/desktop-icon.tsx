@@ -4,14 +4,14 @@ import type { ShellApp } from "../lib/apps";
 import { useAppLauncher } from "../hooks/use-app-launcher";
 
 export default function DesktopIcon({ app }: { app: ShellApp }) {
-  const { activate } = useAppLauncher(app);
+  const { open } = useAppLauncher(app);
 
   return (
     <button
       type="button"
-      onDoubleClick={activate}
+      onDoubleClick={open}
       onKeyDown={(e) => {
-        if (e.key === "Enter") activate();
+        if (e.key === "Enter") open();
       }}
       className="flex w-22 flex-col items-center gap-1.5 rounded-lg p-2 text-center transition-colors duration-(--duration-fast) ease-out-quad hover:bg-accent focus-visible:bg-selection focus-visible:outline-2 focus-visible:outline-ring"
     >
