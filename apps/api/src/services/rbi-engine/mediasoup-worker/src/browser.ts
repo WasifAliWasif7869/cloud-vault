@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { type BrowserContext, type CDPSession, chromium, type Page } from "playwright";
 import { config } from "./config.ts";
 import { safeUrl } from "./url-guard.ts";
+import { XInput } from "./xinput.ts";
 
 type PersistentContextOptions = NonNullable<Parameters<typeof chromium.launchPersistentContext>[1]>;
 
@@ -13,6 +14,22 @@ const SINGLETON_FILES = ["SingletonLock", "SingletonSocket", "SingletonCookie"];
 const BLANK_URL = "about:blank";
 const NEW_TAB_TITLE = "New tab";
 const MAX_PASTE_LENGTH = 100_000;
+
+const DISABLE_PASSKEYS = `(() => {
+  const credentials = navigator.credentials;
+  if (credentials) {
+    const unavailable = () =>
+      Promise.reject(new DOMException("Passkeys are not available in this browser", "NotAllowedError"));
+    const get = credentials.get.bind(credentials);
+    const create = credentials.create.bind(credentials);
+    credentials.get = (options) => (options && options.publicKey ? unavailable() : get(options));
+    credentials.create = (options) => (options && options.publicKey ? unavailable() : create(options));
+  }
+  if (window.PublicKeyCredential) {
+    PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable = () => Promise.resolve(false);
+    PublicKeyCredential.isConditionalMediationAvailable = () => Promise.resolve(false);
+  }
+})();`;
 
 // A container killed mid-flight leaves a SingletonLock symlink -> "<host>-<pid>" behind,
 // and Chromium then refuses the profile. Drop it only when nothing owns it any more.
@@ -118,6 +135,7 @@ export class SessionBrowser {
   onCursorChanged: ((cursor: string) => void) | undefined;
 
   context: BrowserContext | null;
+  xinput: XInput;
   tabs: Tab[];
   activeTabId: string | null;
   pointer: { x: number; y: number };
@@ -150,6 +168,7 @@ export class SessionBrowser {
     this.onCursorChanged = onCursorChanged;
 
     this.context = null;
+    this.xinput = new XInput({ display, label });
     this.tabs = [];
     this.activeTabId = null;
     this.pointer = { x: 0, y: 0 };
@@ -173,6 +192,8 @@ export class SessionBrowser {
     await clearStaleLocks(this.userDataDir);
 
     this.context = await this.#launch();
+    await this.context.addInitScript({ content: DISABLE_PASSKEYS });
+    this.xinput.start();
 
     const restored = await this.#readTabs();
     const urls = restored.length > 0 ? restored : [config.session.startUrl];
@@ -356,9 +377,6 @@ export class SessionBrowser {
       };
     }, this.pointer);
 
-    // Anything Chrome draws above the page inside the fullscreen window (an
-    // infobar, a download shelf) is in the captured frame but not in the page's
-    // coordinate space, so measure where the viewport really starts.
     const scale = finite(raw.devicePixelRatio) && raw.devicePixelRatio > 0 ? raw.devicePixelRatio : 1;
     const top = finite(raw.innerHeight) ? Math.max(0, config.screen.height - raw.innerHeight * scale) : 0;
     this.viewport = { top, scale };
@@ -385,6 +403,7 @@ export class SessionBrowser {
       case "mousemove":
         if (!finite(message.x) || !finite(message.y)) return;
         this.pointer = this.#toPage(message.x, message.y);
+        if (this.xinput.send({ type: "move", x: message.x, y: message.y })) return;
         return cdp.send("Input.dispatchMouseEvent", {
           type: "mouseMoved",
           button: "none",
@@ -392,14 +411,20 @@ export class SessionBrowser {
         });
 
       case "mousedown":
-      case "mouseup":
+      case "mouseup": {
         if (!finite(message.x) || !finite(message.y)) return;
+        const button = message.button ?? "left";
+        if (button !== "none" && this.xinput.send({ type: "move", x: message.x, y: message.y })) {
+          this.xinput.send({ type: message.type === "mousedown" ? "down" : "up", button });
+          return;
+        }
         return cdp.send("Input.dispatchMouseEvent", {
           type: message.type === "mousedown" ? "mousePressed" : "mouseReleased",
           button: message.button ?? "left",
           clickCount: message.clickCount ?? 1,
           ...this.#toPage(message.x, message.y),
         });
+      }
 
       case "wheel":
         if (!finite(message.x) || !finite(message.y) || !finite(message.deltaX) || !finite(message.deltaY)) return;
@@ -468,6 +493,7 @@ export class SessionBrowser {
 
   async stop() {
     this.stopped = true;
+    this.xinput.stop();
     if (this.cursorTimer) clearInterval(this.cursorTimer);
     if (this.saveTimer) clearTimeout(this.saveTimer);
     this.cursorTimer = null;
