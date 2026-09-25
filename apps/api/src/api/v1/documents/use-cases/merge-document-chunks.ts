@@ -7,7 +7,7 @@ import { tryFn } from "../../../../lib/global-functions.js";
 import * as storage from "../../../../lib/storage.js";
 import { createDriveDocumentFromUpload } from "../../integrations/use-cases/create-drive-document-from-upload.js";
 import type { StitchDocumentPayload } from "../documents.schema.js";
-import { syncFileCounts } from "../files.shared.js";
+import { initialFileStatus, syncFileCounts } from "../files.shared.js";
 import { generateThumbnailQueue } from "../queues/generate-thumbnail.js";
 
 export const mergeDocumentChunks = async ({
@@ -51,6 +51,7 @@ export const mergeDocumentChunks = async ({
     size: file.size,
     mimeType,
     bucketKey: file.bucketKey!,
+    status: initialFileStatus(mimeType),
     refCount: 0,
     userCount: 0,
   });

@@ -9,22 +9,20 @@ export type MediaProcessingJob =
       type: "video";
       sourceKey: string;
       thumbnailKey: string;
-      spriteKeyPrefix: string;
+      outputPrefix: string;
       target: MediaTarget;
       deleteSource?: boolean;
     };
 
-export interface StoryboardMeta {
-  spriteUris: string[];
-  columns: number;
-  rows: number;
+export interface VideoMeta {
+  hlsPrefix: string;
+  renditions: string[];
+  duration: number;
   width: number;
   height: number;
-  totalFrames: number;
-  interval: number;
-  duration: number;
+  storyboard: { interval: number; columns: number; rows: number; width: number; height: number };
 }
 
 export type MediaProcessedJob = MediaProcessingJob & {
-  result: { ok: true; meta: StoryboardMeta | null } | { ok: false; error: string };
+  result: { ok: true; meta: VideoMeta | null } | { ok: false; error: string };
 };

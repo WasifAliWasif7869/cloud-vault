@@ -29,15 +29,24 @@ export const serializeDocumentForClient = async (doc: DocumentWithFile) => {
   const file = await resolveFile(doc);
   const thumbnailKey = file?.thumbnail || doc.thumbnail || "";
   if (thumbnailKey.startsWith("thumbnails/") || doc.source === "uploaded") {
+    const status = file?.status ?? "ready";
     const thumbnail = await storage.generateSignedUrl(thumbnailKey);
-    const fileUri = streamUri ?? (await storage.generateSignedUrl(file?.bucketKey));
     const meta: Record<string, unknown> = { ...doc.meta, ...file?.meta };
+    const documentUrl = `${config.baseUrl}/api/v1/documents/${doc.documentId}`;
+    const isHls = typeof meta.hlsPrefix === "string";
     const spriteUris = meta.spriteUris;
-    const hasStoryboard = Array.isArray(spriteUris) && spriteUris.length > 0;
+    const hasStoryboard = isHls || (Array.isArray(spriteUris) && spriteUris.length > 0);
     delete meta.spriteUris;
     delete meta.storyboardVtt;
-    const storyboard = hasStoryboard ? `${config.baseUrl}/api/v1/documents/${doc.documentId}/storyboard.vtt` : null;
-    return { ...rest, thumbnail, fileUri, meta: { ...meta, storyboard } };
+    delete meta.hlsPrefix;
+    const storyboard = hasStoryboard ? `${documentUrl}/storyboard.vtt` : null;
+    const fileUri =
+      status !== "ready" && mimeType.startsWith("video/")
+        ? null
+        : isHls
+          ? `${documentUrl}/hls/master.m3u8`
+          : (streamUri ?? (await storage.generateSignedUrl(file?.bucketKey)));
+    return { ...rest, status, thumbnail, fileUri, meta: { ...meta, storyboard } };
   }
 
   return streamUri ? { ...rest, fileUri: streamUri } : rest;

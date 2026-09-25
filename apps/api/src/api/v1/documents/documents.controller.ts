@@ -9,6 +9,7 @@ import type {
 } from "./documents.schema.js";
 import { createNewFolder } from "./use-cases/create-folder.js";
 import { createUploadUrls } from "./use-cases/create-upload-urls.js";
+import { getHlsPlaylist } from "./use-cases/get-hls-playlist.js";
 import { getStoryboardVtt } from "./use-cases/get-storyboard-vtt.js";
 import { hardDeleteTrashedDocument } from "./use-cases/hard-delete-document.js";
 import { initiateFileUpload } from "./use-cases/initiate-upload.js";
@@ -16,6 +17,7 @@ import { listDocuments } from "./use-cases/list-documents.js";
 import { mergeDocumentChunks } from "./use-cases/merge-document-chunks.js";
 import { renameExistingDocument } from "./use-cases/rename-document.js";
 import { restoreExistingDocument } from "./use-cases/restore-document.js";
+import { retryDocumentProcessing } from "./use-cases/retry-processing.js";
 import { streamDocument } from "./use-cases/stream-document.js";
 import { terminateFileUpload } from "./use-cases/terminate-upload.js";
 import { trashExistingDocument } from "./use-cases/trash-document.js";
@@ -74,6 +76,13 @@ export const restoreDocument = async (req: Request, res: Response) => {
   return res.ok({ message: "Document restored successfully" });
 };
 
+export const retryProcessing = async (req: Request, res: Response) => {
+  const userId = req.user._id;
+  const documentId = req.params.documentId as string;
+  await retryDocumentProcessing({ userId, documentId });
+  return res.ok({ message: "Processing restarted" });
+};
+
 export const uploadDocument = async (req: Request, res: Response) => {
   const payload = req.body as UploadDocumentPayload;
   const userId = req.user._id;
@@ -114,6 +123,15 @@ export const getStoryboard = async (req: Request, res: Response) => {
   const vtt = await getStoryboardVtt({ userId, documentId });
   res.setHeader("Content-Type", "text/vtt");
   return res.send(vtt);
+};
+
+export const getHlsPlaylistFile = async (req: Request, res: Response) => {
+  const userId = req.user._id;
+  const documentId = req.params.documentId as string;
+  const playlist = await getHlsPlaylist({ userId, documentId, playlist: req.params.playlist as string });
+  res.setHeader("Content-Type", "application/vnd.apple.mpegurl");
+  res.setHeader("Cache-Control", "private, no-store");
+  return res.send(playlist);
 };
 
 export const streamMedia = async (req: Request, res: Response) => {

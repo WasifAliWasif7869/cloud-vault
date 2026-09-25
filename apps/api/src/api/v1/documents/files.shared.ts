@@ -24,10 +24,20 @@ export const fileBucketKeys = (file: FilesModelType) => {
   return keys;
 };
 
+export const initialFileStatus = (mimeType?: string | null) =>
+  mimeType?.startsWith("video/") ? ("processing" as const) : ("ready" as const);
+
+export const fileHlsPrefix = (file: FilesModelType) => {
+  const meta = (file.meta ?? {}) as unknown as Record<string, unknown>;
+  return typeof meta.hlsPrefix === "string" ? meta.hlsPrefix : null;
+};
+
 export const purgeFileFromBucket = async (file: FilesModelType) => {
   for (const key of fileBucketKeys(file)) {
     await bucketFileCleaner.add("bucketFileCleaner", { key });
   }
+  const prefix = fileHlsPrefix(file);
+  if (prefix) await bucketFileCleaner.add("bucketFileCleaner", { prefix });
 };
 
 export const findOwnDocumentByHash = async (userId: string, hash: string) => {

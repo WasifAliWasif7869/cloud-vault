@@ -23,7 +23,10 @@ const mergeGroup = async (survivor: StoredFile, duplicates: StoredFile[]) => {
   // has. Adopt those derived artifacts instead of deleting them.
   const donor = survivor.thumbnail ? null : duplicates.find((duplicate) => duplicate.thumbnail);
   if (donor) {
-    await FileModel.updateOne({ _id: survivor._id }, { $set: { thumbnail: donor.thumbnail, meta: donor.meta } });
+    await FileModel.updateOne(
+      { _id: survivor._id },
+      { $set: { thumbnail: donor.thumbnail, meta: donor.meta, status: donor.status } },
+    );
   }
 
   await DocumentsModel.updateMany({ fileId: { $in: duplicateIds } }, { $set: { fileId: survivor._id } });

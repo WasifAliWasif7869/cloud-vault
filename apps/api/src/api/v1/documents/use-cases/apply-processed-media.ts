@@ -1,45 +1,31 @@
-import { config } from "../../../../config/index.js";
 import DocumentsModel from "../../../../db/models/documents.model.js";
 import FileModel from "../../../../db/models/file.model.js";
-import { generateSignedUrl } from "../../../../lib/storage.js";
 import { bucketFileCleaner } from "../../../../queues/bucket-file-cleaner.js";
-import { emitThumbnailGenerated } from "../../../../types/socket.js";
-import type { MediaProcessedJob, StoryboardMeta } from "../queues/media-processing.js";
+import { emitDocumentsUpdated } from "../../../../types/socket.js";
+import { serializeDocumentForClient } from "../documents.serializer.js";
+import type { MediaProcessedJob } from "../queues/media-processing.js";
 
-const broadcastThumbnail = async (fileId: string, thumbnailKey: string, meta: StoryboardMeta | null) => {
-  const documents = await DocumentsModel.find({ fileId }).select("documentId userId").lean();
-  if (!documents.length) return;
-
-  const thumbnail = await generateSignedUrl(thumbnailKey);
+export const broadcastFileUpdate = async (fileId: string) => {
+  const documents = await DocumentsModel.find({ fileId }).lean();
+  const byUser = new Map<string, typeof documents>();
   for (const document of documents) {
-    if (!document.documentId) continue;
-    const { spriteUris: _sprites, ...publicMeta } = meta ?? ({} as Partial<StoryboardMeta>);
-    emitThumbnailGenerated(document.userId.toString(), {
-      documentId: document.documentId,
-      thumbnail,
-      ...(meta
-        ? {
-            meta: {
-              ...publicMeta,
-              storyboard: `${config.baseUrl}/api/v1/documents/${document.documentId}/storyboard.vtt`,
-            },
-          }
-        : {}),
-    });
+    const userId = document.userId.toString();
+    byUser.set(userId, [...(byUser.get(userId) ?? []), document]);
+  }
+  for (const [userId, userDocuments] of byUser) {
+    const serialized = await Promise.all(userDocuments.map((doc) => serializeDocumentForClient(doc)));
+    emitDocumentsUpdated(userId, serialized);
   }
 };
 
 export const applyProcessedMedia = async (job: MediaProcessedJob) => {
   if (job.deleteSource) await bucketFileCleaner.add("bucketFileCleaner", { key: job.sourceKey });
 
-  if (!job.result.ok) {
-    console.error(`Media processing failed for ${job.sourceKey}: ${job.result.error}`);
-    return;
-  }
+  const { target, thumbnailKey, result } = job;
+  if (!result.ok) console.error(`Media processing failed for ${job.sourceKey}: ${result.error}`);
 
-  const { meta } = job.result;
-  const { target, thumbnailKey } = job;
   if (target.kind === "document") {
+    if (!result.ok) return;
     await DocumentsModel.updateOne(
       { userId: target.userId, documentId: target.documentId },
       { $set: { thumbnail: thumbnailKey } },
@@ -47,6 +33,17 @@ export const applyProcessedMedia = async (job: MediaProcessedJob) => {
     return;
   }
 
-  await FileModel.updateOne({ _id: target.fileId }, { $set: { thumbnail: thumbnailKey, ...(meta ? { meta } : {}) } });
-  await broadcastThumbnail(target.fileId, thumbnailKey, meta);
+  if (!result.ok) {
+    if (job.type === "video") {
+      await FileModel.updateOne({ _id: target.fileId }, { $set: { status: "failed" } });
+      await broadcastFileUpdate(target.fileId);
+    }
+    return;
+  }
+
+  const update = result.meta
+    ? { thumbnail: thumbnailKey, meta: result.meta, status: "ready" }
+    : { thumbnail: thumbnailKey, status: "ready" };
+  await FileModel.updateOne({ _id: target.fileId }, { $set: update });
+  await broadcastFileUpdate(target.fileId);
 };

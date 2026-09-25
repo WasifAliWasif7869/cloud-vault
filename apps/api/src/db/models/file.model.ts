@@ -6,6 +6,7 @@ const filesConfig = {
   mimeType: { type: String, required: false, default: null },
   bucketKey: { type: String, required: true },
   thumbnail: { type: String, required: false, default: null },
+  status: { type: String, enum: ["processing", "ready", "failed"], required: false, default: "ready" },
   meta: { type: Map, of: mongoose.Schema.Types.Mixed, required: false, default: {} },
   refCount: { type: Number, required: false, default: 0 },
   userCount: { type: Number, required: false, default: 0 },

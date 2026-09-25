@@ -29,12 +29,14 @@ documentsRouter.patch(
 documentsRouter.delete("/trash/:documentId", documentsController.trashDocument);
 documentsRouter.delete("/hard-delete/:documentId", documentsController.hardDeleteDocument);
 documentsRouter.patch("/restore/:documentId", documentsController.restoreDocument);
+documentsRouter.post("/retry-processing/:documentId", documentsController.retryProcessing);
 documentsRouter.post(
   "/upload",
   validateSchema(documentsSchema.uploadDocumentSchema),
   documentsController.uploadDocument,
 );
 documentsRouter.get("/:documentId/storyboard.vtt", documentsController.getStoryboard);
+documentsRouter.get("/:documentId/hls/:playlist", documentsController.getHlsPlaylistFile);
 documentsRouter.get("/:documentId/stream", documentsController.streamMedia);
 documentsRouter.get(
   "{/:parentId}",

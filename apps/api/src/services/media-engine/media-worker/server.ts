@@ -1,14 +1,15 @@
 import { type Job, Queue, UnrecoverableError, Worker } from "bullmq";
 import { config } from "./src/config.ts";
+import { detectVideoEncoder } from "./src/encoder.ts";
 import { generateImageThumbnail } from "./src/image.ts";
 import {
   MEDIA_PROCESSED_QUEUE,
   MEDIA_PROCESSING_QUEUE,
   type MediaProcessedJob,
   type MediaProcessingJob,
-  type StoryboardMeta,
+  type VideoMeta,
 } from "./src/jobs.ts";
-import { generateVideoStoryboard } from "./src/video.ts";
+import { processVideo } from "./src/video.ts";
 
 const connection = { url: config.redisUrl };
 
@@ -22,17 +23,21 @@ const mediaProcessedQueue = new Queue<MediaProcessedJob>(MEDIA_PROCESSED_QUEUE, 
   },
 });
 
-const processMedia = async (job: MediaProcessingJob): Promise<StoryboardMeta | null> => {
+const processMedia = async (job: MediaProcessingJob): Promise<VideoMeta | null> => {
   if (job.type === "image") {
     await generateImageThumbnail(job.sourceKey, job.thumbnailKey);
     return null;
   }
-  if (job.type === "video") return await generateVideoStoryboard(job);
+  if (job.type === "video") return await processVideo(job);
   throw new UnrecoverableError(`Unsupported media job type ${(job as { type: unknown }).type}`);
 };
 
 const publishResult = (job: Job<MediaProcessingJob>, result: MediaProcessedJob["result"]) =>
-  mediaProcessedQueue.add("mediaProcessed", { ...job.data, result }, { jobId: `mediaProcessed-${job.id}` });
+  mediaProcessedQueue.add(
+    "mediaProcessed",
+    { ...job.data, result },
+    { jobId: `mediaProcessed-${job.id}-${job.timestamp}` },
+  );
 
 const mediaWorker = new Worker<MediaProcessingJob>(
   MEDIA_PROCESSING_QUEUE,
@@ -43,8 +48,9 @@ const mediaWorker = new Worker<MediaProcessingJob>(
   { connection, concurrency: config.concurrency },
 );
 
-mediaWorker.on("ready", () => {
-  console.info("media worker listening", { queue: MEDIA_PROCESSING_QUEUE, concurrency: config.concurrency });
+mediaWorker.on("ready", async () => {
+  const encoder = await detectVideoEncoder();
+  console.info("media worker listening", { queue: MEDIA_PROCESSING_QUEUE, concurrency: config.concurrency, encoder });
 });
 
 mediaWorker.on("completed", (job) => {

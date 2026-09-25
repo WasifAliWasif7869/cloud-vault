@@ -9,6 +9,7 @@ const requireEnv = (key: string): string => {
 export const config = {
   redisUrl: requireEnv("REDIS_URL"),
   concurrency: num(process.env.MEDIA_WORKER_CONCURRENCY, 2),
+  videoEncoder: process.env.MEDIA_VIDEO_ENCODER ?? "auto",
   r2AccessKeyId: requireEnv("CLOUDFLARE_R2_ACCESS_KEY_ID"),
   r2SecretAccessKey: requireEnv("CLOUDFLARE_R2_SECRET_ACCESS_KEY"),
   r2Endpoint: requireEnv("CLOUDFLARE_R2_ENDPOINT"),

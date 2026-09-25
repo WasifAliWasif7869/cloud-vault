@@ -2,7 +2,7 @@ import { Worker } from "bullmq";
 import { config } from "../../../../config/index.js";
 import FileModel from "../../../../db/models/file.model.js";
 import { detectMimeTypeFromKey } from "../../../../lib/storage.js";
-import { mediaProcessingQueue } from "../queues/media-processing.js";
+import { enqueueVideoProcessing, mediaProcessingQueue } from "../queues/media-processing.js";
 
 const generateThumbnailWorker = new Worker<{ fileId: string }>(
   "generateThumbnail",
@@ -20,18 +20,12 @@ const generateThumbnailWorker = new Worker<{ fileId: string }>(
       if (mimeType) await FileModel.updateOne({ _id: file._id }, { $set: { mimeType } });
     }
 
-    const thumbnailKey = `thumbnails/files/${file._id}.webp`;
     const target = { kind: "file", fileId } as const;
     if (mimeType.startsWith("image/")) {
+      const thumbnailKey = `thumbnails/files/${file._id}.webp`;
       await mediaProcessingQueue.add("image", { type: "image", sourceKey: file.bucketKey, thumbnailKey, target });
     } else if (mimeType.startsWith("video/")) {
-      await mediaProcessingQueue.add("video", {
-        type: "video",
-        sourceKey: file.bucketKey,
-        thumbnailKey,
-        spriteKeyPrefix: `storyboards/files/${file._id}`,
-        target,
-      });
+      await enqueueVideoProcessing(fileId, file.bucketKey);
     } else {
       console.info(`File ${file._id} is of type ${mimeType}. Thumbnail generation not supported for this type.`);
     }

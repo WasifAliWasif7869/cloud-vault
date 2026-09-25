@@ -1,0 +1,14 @@
+# NVIDIA GPU encoding for the media worker. Requires the NVIDIA driver and the
+# NVIDIA Container Toolkit (Docker Desktop on Windows ships GPU support via WSL2).
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up -d
+services:
+  media-worker:
+    environment:
+      NVIDIA_DRIVER_CAPABILITIES: compute,video,utility
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu, video]

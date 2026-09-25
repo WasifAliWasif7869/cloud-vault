@@ -36,8 +36,11 @@ export const streamDocument = async ({
   }
 
   if (!doc.fileId) throw AppError.notFound("File not found");
-  const file = await FileModel.findById(doc.fileId).select("bucketKey").lean();
+  const file = await FileModel.findById(doc.fileId).select("bucketKey status").lean();
   if (!file?.bucketKey) throw AppError.notFound("File not found");
+  if (file.status && file.status !== "ready" && mimeType.startsWith("video/")) {
+    throw new AppError(409, "This video is still being processed");
+  }
 
   const object = await getFileStream(file.bucketKey, effectiveRange);
   const headers: Record<string, string> = {

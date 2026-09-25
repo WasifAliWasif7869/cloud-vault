@@ -1,9 +1,5 @@
 import { drive } from "@googleapis/drive";
-import type {
-  Credentials,
-  OAuth2Client,
-  OAuth2ClientOptions,
-} from "google-auth-library";
+import type { Credentials, OAuth2Client, OAuth2ClientOptions } from "google-auth-library";
 import { google } from "googleapis";
 import { config } from "../config/index.js";
 
@@ -32,12 +28,7 @@ export const getRedirectUrl = (): string => {
 
 export const getGoogleDriveAuthUrl = () => {
   return googleClient.generateAuthUrl({
-    scope: [
-      "openid",
-      "email",
-      "profile",
-      "https://www.googleapis.com/auth/drive",
-    ],
+    scope: ["openid", "email", "profile", "https://www.googleapis.com/auth/drive"],
     response_type: "code",
     access_type: "offline",
     prompt: "consent",
@@ -99,10 +90,7 @@ export const getGoogleDriveTokens = async (code: string) => {
   }
 };
 
-export const batchGetDriveThumbnailLinks = async (
-  authClient: OAuth2Client,
-  fileIds: string[],
-) => {
+export const batchGetDriveThumbnailLinks = async (authClient: OAuth2Client, fileIds: string[]) => {
   const links = new Map<string, string>();
   if (!fileIds.length) return links;
 
@@ -123,9 +111,7 @@ export const batchGetDriveThumbnailLinks = async (
   });
 
   const responseContentType = response.headers.get("content-type") ?? "";
-  const responseBoundary = /boundary=(?:")?([^";]+)/.exec(
-    responseContentType,
-  )?.[1];
+  const responseBoundary = /boundary=(?:")?([^";]+)/.exec(responseContentType)?.[1];
   if (!responseBoundary) return links;
 
   for (const segment of response.data.split(`--${responseBoundary}`)) {
@@ -137,8 +123,7 @@ export const batchGetDriveThumbnailLinks = async (
         id?: string;
         thumbnailLink?: string;
       };
-      if (parsed.id && parsed.thumbnailLink)
-        links.set(parsed.id, parsed.thumbnailLink);
+      if (parsed.id && parsed.thumbnailLink) links.set(parsed.id, parsed.thumbnailLink);
     } catch {}
   }
 

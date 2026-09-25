@@ -10,7 +10,12 @@ import * as storage from "../../../../lib/storage.js";
 import { getContainer } from "../../../../services/rbi-engine/container-manager.js";
 import { workerFetch } from "../../../../services/rbi-engine/worker-client.js";
 import { type BrowserTransferPayload, emitBrowserTransfer, emitDocumentsAdded } from "../../../../types/socket.js";
-import { assertStorageQuota, findOwnDocumentByHash, syncFileCounts } from "../../documents/files.shared.js";
+import {
+  assertStorageQuota,
+  findOwnDocumentByHash,
+  initialFileStatus,
+  syncFileCounts,
+} from "../../documents/files.shared.js";
 import { generateThumbnailQueue } from "../../documents/queues/generate-thumbnail.js";
 import { finishTransfer, startTransfer } from "../browser-transfers.js";
 
@@ -37,7 +42,15 @@ const resolveStoredFile = async (userId: string, bucketKey: string, hash: string
   }
 
   const mimeType = await storage.detectMimeTypeFromKey(bucketKey);
-  const file = await FileModel.insertOne({ hash, size, mimeType, bucketKey, refCount: 0, userCount: 0 });
+  const file = await FileModel.insertOne({
+    hash,
+    size,
+    mimeType,
+    bucketKey,
+    status: initialFileStatus(mimeType),
+    refCount: 0,
+    userCount: 0,
+  });
   return { file, reused: false };
 };
 

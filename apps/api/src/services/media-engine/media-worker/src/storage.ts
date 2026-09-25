@@ -1,3 +1,6 @@
+import { createReadStream } from "node:fs";
+import { readdir } from "node:fs/promises";
+import path from "node:path";
 import type { Readable } from "node:stream";
 import { GetObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { Upload } from "@aws-sdk/lib-storage";
@@ -37,4 +40,29 @@ export const uploadFileWithStream = async (key: string, stream: Readable, conten
     },
   });
   return await putObject.done();
+};
+
+const CONTENT_TYPES: Record<string, string> = {
+  ".m3u8": "application/vnd.apple.mpegurl",
+  ".ts": "video/mp2t",
+  ".webp": "image/webp",
+  ".jpg": "image/jpeg",
+  ".vtt": "text/vtt",
+};
+const UPLOAD_CONCURRENCY = 8;
+
+export const uploadDirectory = async (directory: string, prefix: string) => {
+  const files = (await readdir(directory, { recursive: true, withFileTypes: true }))
+    .filter((entry) => entry.isFile())
+    .map((entry) => path.relative(directory, path.join(entry.parentPath, entry.name)));
+
+  const queue = [...files];
+  const uploadNext = async (): Promise<void> => {
+    const file = queue.shift();
+    if (!file) return;
+    const key = `${prefix}/${file.split(path.sep).join("/")}`;
+    await uploadFileWithStream(key, createReadStream(path.join(directory, file)), CONTENT_TYPES[path.extname(file)]);
+    await uploadNext();
+  };
+  await Promise.all(Array.from({ length: UPLOAD_CONCURRENCY }, uploadNext));
 };

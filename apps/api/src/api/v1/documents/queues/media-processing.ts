@@ -9,24 +9,22 @@ export type MediaProcessingJob =
       type: "video";
       sourceKey: string;
       thumbnailKey: string;
-      spriteKeyPrefix: string;
+      outputPrefix: string;
       target: MediaTarget;
       deleteSource?: boolean;
     };
 
-export interface StoryboardMeta {
-  spriteUris: string[];
-  columns: number;
-  rows: number;
+export interface VideoMeta {
+  hlsPrefix: string;
+  renditions: string[];
+  duration: number;
   width: number;
   height: number;
-  totalFrames: number;
-  interval: number;
-  duration: number;
+  storyboard: { interval: number; columns: number; rows: number; width: number; height: number };
 }
 
 export type MediaProcessedJob = MediaProcessingJob & {
-  result: { ok: true; meta: StoryboardMeta | null } | { ok: false; error: string };
+  result: { ok: true; meta: VideoMeta | null } | { ok: false; error: string };
 };
 
 export const mediaProcessingQueue = new Queue<MediaProcessingJob>("mediaProcessing", {
@@ -37,3 +35,22 @@ export const mediaProcessingQueue = new Queue<MediaProcessingJob>("mediaProcessi
     backoff: { type: "exponential", delay: 30_000 },
   },
 });
+
+export const enqueueVideoProcessing = async (fileId: string, sourceKey: string) => {
+  const jobId = `video-${fileId}`;
+  const previous = await mediaProcessingQueue.getJob(jobId);
+  if (previous && (await previous.isFailed())) await previous.remove();
+
+  const outputPrefix = `videos/${fileId}`;
+  await mediaProcessingQueue.add(
+    "video",
+    {
+      type: "video",
+      sourceKey,
+      thumbnailKey: `${outputPrefix}/thumbnail.jpg`,
+      outputPrefix,
+      target: { kind: "file", fileId },
+    },
+    { jobId },
+  );
+};

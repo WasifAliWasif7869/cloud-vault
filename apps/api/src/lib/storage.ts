@@ -4,7 +4,9 @@ import {
   CompleteMultipartUploadCommand,
   CreateMultipartUploadCommand,
   DeleteObjectCommand,
+  DeleteObjectsCommand,
   GetObjectCommand,
+  ListObjectsV2Command,
   ListPartsCommand,
   PutObjectCommand,
   S3Client,
@@ -52,6 +54,30 @@ export const deleteFileFromBucket = async (key: string) => {
   return await s3Client.send(deleteObject);
 };
 
+export const deleteFolderFromBucket = async (prefix: string) => {
+  let continuationToken: string | undefined;
+  do {
+    const page = await s3Client.send(
+      new ListObjectsV2Command({
+        Bucket: config.r2BucketName,
+        Prefix: `${prefix}/`,
+        ContinuationToken: continuationToken,
+      }),
+    );
+    const objects = (page.Contents ?? []).flatMap(({ Key }) => (Key ? [{ Key }] : []));
+    if (objects.length) {
+      await s3Client.send(new DeleteObjectsCommand({ Bucket: config.r2BucketName, Delete: { Objects: objects } }));
+    }
+    continuationToken = page.NextContinuationToken;
+  } while (continuationToken);
+};
+
+export const getFileText = async (key: string) => {
+  const object = await getFileStream(key);
+  if (!object.Body) throw new Error(`Failed to read ${key}`);
+  return await object.Body.transformToString();
+};
+
 /**
  * Initiates a multipart upload and returns the generated `uploadId`.
  * The `uploadId` must be persisted and later used to presign each part and
@@ -88,14 +114,14 @@ export const generateUploadPartUrl = async (key: string, uploadId: string, partN
   return result;
 };
 
-export const generateSignedUrl = async (key?: string | null) => {
+export const generateSignedUrl = async (key?: string | null, expiresIn?: number) => {
   if (!key) return null;
   const getObject = new GetObjectCommand({
     Bucket: config.r2BucketName,
     Key: key,
   });
   const [error, result] = await tryFn(async () => {
-    return await getSignedUrl(s3Client, getObject);
+    return await getSignedUrl(s3Client, getObject, { expiresIn });
   });
   if (error) return null;
   return result;

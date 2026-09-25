@@ -2,15 +2,28 @@ import { spawn } from "node:child_process";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { Readable } from "node:stream";
+import { UnrecoverableError } from "bullmq";
 import sharp from "sharp";
-import type { StoryboardMeta } from "./jobs.ts";
-import { generateSignedUrl, uploadFileWithStream } from "./storage.ts";
+import { decoderArgs, detectVideoEncoder, encoderTuningArgs, type VideoEncoder, videoCodecArgs } from "./encoder.ts";
+import type { VideoMeta } from "./jobs.ts";
+import { generateSignedUrl, uploadDirectory } from "./storage.ts";
 
-const FRAME_WIDTH = 160;
+const RENDITIONS = [
+  { height: 1080, maxrate: 5000 },
+  { height: 720, maxrate: 2800 },
+  { height: 480, maxrate: 1400 },
+];
+const SEGMENT_SECONDS = 6;
+const POSTER_WIDTH = 640;
+const TILE_WIDTH = 240;
 const GRID_COLUMNS = 5;
 const GRID_ROWS = 5;
 const FRAMES_PER_SHEET = GRID_COLUMNS * GRID_ROWS;
+
+interface ProbeResult {
+  streams: { codec_type: string; width?: number; height?: number; side_data_list?: { rotation?: number }[] }[];
+  format: { duration?: string };
+}
 
 const runProcess = (command: string, args: string[]) =>
   new Promise<string>((resolve, reject) => {
@@ -21,7 +34,7 @@ const runProcess = (command: string, args: string[]) =>
       stdout += chunk.toString();
     });
     child.stderr.on("data", (chunk) => {
-      stderr += chunk.toString();
+      stderr = (stderr + chunk.toString()).slice(-4000);
     });
     child.on("error", reject);
     child.on("close", (code) => {
@@ -31,103 +44,222 @@ const runProcess = (command: string, args: string[]) =>
   });
 
 const getOptimalInterval = (durationInSeconds: number): number => {
-  if (durationInSeconds <= 30) return 0.5; // Smooth 0.5s for short clips/TikToks
-  if (durationInSeconds <= 120) return 1; // 1s for short videos (2 mins)
-  if (durationInSeconds <= 600) return 3; // 3s for medium videos (10 mins)
-  if (durationInSeconds <= 1800) return 10; // 10s for long videos (30 mins)
-  return 30; // 30s for movies/hours-long streams
+  if (durationInSeconds <= 120) return 1;
+  if (durationInSeconds <= 600) return 2;
+  if (durationInSeconds <= 1800) return 5;
+  if (durationInSeconds <= 7200) return 10;
+  return 20;
 };
 
-export const generateVideoStoryboard = async ({
-  sourceKey,
-  thumbnailKey,
-  spriteKeyPrefix,
-}: {
-  sourceKey: string;
-  thumbnailKey: string;
-  spriteKeyPrefix: string;
-}): Promise<StoryboardMeta> => {
-  const url = await generateSignedUrl(sourceKey);
-  const probe = await runProcess("ffprobe", [
+const probeVideo = async (url: string) => {
+  const output = await runProcess("ffprobe", [
     "-v",
     "error",
     "-show_entries",
-    "format=duration",
+    "stream=codec_type,width,height:stream_side_data=rotation:format=duration",
     "-of",
-    "default=noprint_wrappers=1:nokey=1",
+    "json",
     url,
   ]);
-  const duration = parseFloat(probe);
+  const probe = JSON.parse(output) as ProbeResult;
+  const video = probe.streams.find((stream) => stream.codec_type === "video");
+  const duration = Number(probe.format.duration);
+  if (!video?.width || !video.height || !Number.isFinite(duration) || duration <= 0) {
+    throw new UnrecoverableError("The file has no decodable video stream");
+  }
+  const rotated = Math.abs(video.side_data_list?.find((data) => data.rotation !== undefined)?.rotation ?? 0) === 90;
+  return {
+    width: rotated ? video.height : video.width,
+    height: rotated ? video.width : video.height,
+    duration,
+    hasAudio: probe.streams.some((stream) => stream.codec_type === "audio"),
+  };
+};
 
-  const INTERVAL_SECONDS = getOptimalInterval(duration);
-  const fpsValue = (1 / INTERVAL_SECONDS).toFixed(3);
+const formatVttTimestamp = (totalSeconds: number) => {
+  const clamped = Math.max(0, totalSeconds);
+  const hours = Math.floor(clamped / 3600);
+  const minutes = Math.floor((clamped % 3600) / 60);
+  const seconds = Math.floor(clamped % 60);
+  const milliseconds = Math.round((clamped - Math.floor(clamped)) * 1000);
+  const pad = (value: number, size = 2) => value.toString().padStart(size, "0");
+  return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}.${pad(milliseconds, 3)}`;
+};
 
-  const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "storyboard-"));
-  try {
-    await runProcess("ffmpeg", [
+const buildStoryboardVtt = (sheets: string[], tileHeight: number, interval: number, duration: number) => {
+  const totalFrames = Math.min(Math.ceil(duration / interval), sheets.length * FRAMES_PER_SHEET);
+  let vtt = "WEBVTT\n\n";
+  for (let frameIndex = 0; frameIndex < totalFrames; frameIndex++) {
+    const indexInSheet = frameIndex % FRAMES_PER_SHEET;
+    const x = (indexInSheet % GRID_COLUMNS) * TILE_WIDTH;
+    const y = Math.floor(indexInSheet / GRID_COLUMNS) * tileHeight;
+    const start = frameIndex * interval;
+    const end = Math.min(start + interval, duration);
+    vtt += `${formatVttTimestamp(start)} --> ${formatVttTimestamp(end)}\n`;
+    vtt += `storyboards/${sheets[Math.floor(frameIndex / FRAMES_PER_SHEET)]}#xywh=${x},${y},${TILE_WIDTH},${tileHeight}\n\n`;
+  }
+  return vtt;
+};
+
+const buildTranscodeArgs = (
+  url: string,
+  outputDir: string,
+  source: Awaited<ReturnType<typeof probeVideo>>,
+  interval: number,
+  encoder: VideoEncoder,
+) => {
+  const shortSide = Math.min(source.width, source.height);
+  const landscape = source.width >= source.height;
+  const ladder = RENDITIONS.filter((rendition) => rendition.height <= shortSide);
+  const renditions = ladder.length ? ladder : [{ height: shortSide - (shortSide % 2), maxrate: 1000 }];
+
+  const splits = renditions.map((_, index) => `[v${index}]`).join("");
+  const scales = renditions.map(({ height }, index) => {
+    const size = landscape ? `-2:${height}` : `${height}:-2`;
+    return `[v${index}]scale=${size},format=yuv420p[v${index}out]`;
+  });
+  const storyboard = `[sb]fps=1/${interval},scale=${TILE_WIDTH}:-2,tile=${GRID_COLUMNS}x${GRID_ROWS}[sbout]`;
+  const filter = [`[0:v]split=${renditions.length + 1}${splits}[sb]`, ...scales, storyboard].join(";");
+
+  const videoArgs = renditions.flatMap(({ maxrate }, index) => [
+    "-map",
+    `[v${index}out]`,
+    ...videoCodecArgs(encoder, index),
+    `-maxrate:v:${index}`,
+    `${maxrate}k`,
+    `-bufsize:v:${index}`,
+    `${maxrate * 2}k`,
+  ]);
+  const audioArgs = source.hasAudio
+    ? [...renditions.flatMap(() => ["-map", "0:a:0"]), "-c:a", "aac", "-b:a", "128k", "-ac", "2"]
+    : [];
+  const streamMap = renditions
+    .map(({ height }, index) => `v:${index}${source.hasAudio ? `,a:${index}` : ""},name:${height}p`)
+    .join(" ");
+
+  return {
+    renditions: renditions.map(({ height }) => `${height}p`),
+    args: [
+      "-v",
+      "error",
+      "-reconnect",
+      "1",
+      "-reconnect_on_network_error",
+      "1",
+      "-reconnect_delay_max",
+      "10",
+      ...decoderArgs(encoder),
       "-i",
       url,
+      "-filter_complex",
+      filter,
+      ...videoArgs,
+      ...audioArgs,
+      ...encoderTuningArgs(encoder),
+      "-force_key_frames",
+      `expr:gte(t,n_forced*${SEGMENT_SECONDS})`,
+      "-f",
+      "hls",
+      "-hls_time",
+      String(SEGMENT_SECONDS),
+      "-hls_playlist_type",
+      "vod",
+      "-hls_segment_filename",
+      path.join(outputDir, "%v_%03d.ts"),
+      "-master_pl_name",
+      "master.m3u8",
+      "-var_stream_map",
+      streamMap,
+      path.join(outputDir, "%v.m3u8"),
+      "-map",
+      "[sbout]",
+      "-c:v",
+      "png",
+      "-f",
+      "image2",
+      path.join(outputDir, "storyboards", "storyboard_%03d.png"),
+    ],
+  };
+};
+
+export const processVideo = async ({
+  sourceKey,
+  outputPrefix,
+}: {
+  sourceKey: string;
+  outputPrefix: string;
+}): Promise<VideoMeta> => {
+  const url = await generateSignedUrl(sourceKey);
+  const source = await probeVideo(url);
+  const interval = getOptimalInterval(source.duration);
+
+  const outputDir = await fs.mkdtemp(path.join(os.tmpdir(), "video-"));
+  try {
+    await fs.mkdir(path.join(outputDir, "storyboards"));
+    await runProcess("ffmpeg", [
+      "-v",
+      "error",
+      "-ss",
+      String(source.duration / 2),
+      "-i",
+      url,
+      "-frames:v",
+      "1",
       "-vf",
-      `fps=${fpsValue},scale=${FRAME_WIDTH}:-2`,
-      path.join(tempDir, "frame-%05d.png"),
+      `scale='min(${POSTER_WIDTH},iw)':-2`,
+      "-q:v",
+      "3",
+      path.join(outputDir, "thumbnail.jpg"),
     ]);
 
-    const frameFiles = (await fs.readdir(tempDir))
-      .filter((file) => file.startsWith("frame-") && file.endsWith(".png"))
-      .sort();
-    if (frameFiles.length === 0) throw new Error("No frames extracted");
+    const storyboardDir = path.join(outputDir, "storyboards");
+    const transcode = async (encoder: VideoEncoder) => {
+      const { args, renditions } = buildTranscodeArgs(url, outputDir, source, interval, encoder);
+      const startedAt = Date.now();
+      await runProcess("ffmpeg", args);
+      console.info("video transcoded", { encoder, renditions, seconds: (Date.now() - startedAt) / 1000 });
+      return renditions;
+    };
 
-    const firstFrameMeta = await sharp(path.join(tempDir, frameFiles[0]!)).metadata();
-    const frameHeight = firstFrameMeta.height ?? Math.round((FRAME_WIDTH * 9) / 16);
-    const totalFrames = frameFiles.length;
-    const totalSheets = Math.ceil(totalFrames / FRAMES_PER_SHEET);
+    const encoder = await detectVideoEncoder();
+    const renditions = await transcode(encoder).catch(async (error: Error) => {
+      if (encoder === "cpu") throw error;
+      console.warn("NVENC transcode failed, retrying on CPU", { error: error.message.slice(0, 300) });
+      for (const entry of await fs.readdir(outputDir)) {
+        if (entry !== "thumbnail.jpg") await fs.rm(path.join(outputDir, entry), { recursive: true, force: true });
+      }
+      await fs.mkdir(storyboardDir);
+      return transcode("cpu");
+    });
 
-    const posterFrame = frameFiles[Math.floor(frameFiles.length / 2)]!;
-    const posterBuffer = await sharp(path.join(tempDir, posterFrame))
-      .resize({ width: 300, withoutEnlargement: true })
-      .webp({ quality: 80 })
-      .toBuffer();
-
-    const spriteUris: string[] = [];
-    for (let sheetIndex = 0; sheetIndex < totalSheets; sheetIndex++) {
-      const sheetFrames = frameFiles.slice(sheetIndex * FRAMES_PER_SHEET, (sheetIndex + 1) * FRAMES_PER_SHEET);
-      const rowsInSheet = Math.ceil(sheetFrames.length / GRID_COLUMNS);
-      const spriteBuffer = await sharp({
-        create: {
-          width: FRAME_WIDTH * GRID_COLUMNS,
-          height: frameHeight * rowsInSheet,
-          channels: 4,
-          background: { r: 0, g: 0, b: 0, alpha: 0 },
-        },
-      })
-        .composite(
-          sheetFrames.map((file, index) => ({
-            input: path.join(tempDir, file),
-            left: (index % GRID_COLUMNS) * FRAME_WIDTH,
-            top: Math.floor(index / GRID_COLUMNS) * frameHeight,
-          })),
-        )
-        .webp({ quality: 80 })
-        .toBuffer();
-
-      const spriteKey = `${spriteKeyPrefix}/sprite-${sheetIndex}.webp`;
-      await uploadFileWithStream(spriteKey, Readable.from(spriteBuffer), "image/webp");
-      spriteUris.push(spriteKey);
+    const frames = (await fs.readdir(storyboardDir)).filter((file) => file.endsWith(".png"));
+    frames.sort();
+    if (!frames.length) throw new Error("No storyboard sheets were produced");
+    const sheets: string[] = [];
+    for (const frame of frames) {
+      const sheet = frame.replace(/\.png$/, ".webp");
+      await sharp(path.join(storyboardDir, frame)).webp({ quality: 70 }).toFile(path.join(storyboardDir, sheet));
+      await fs.rm(path.join(storyboardDir, frame));
+      sheets.push(sheet);
     }
+    const { height: sheetHeight } = await sharp(path.join(storyboardDir, sheets[0]!)).metadata();
+    const tileHeight = Math.round(sheetHeight / GRID_ROWS);
+    await fs.writeFile(
+      path.join(outputDir, "thumbnails.vtt"),
+      buildStoryboardVtt(sheets, tileHeight, interval, source.duration),
+    );
 
-    await uploadFileWithStream(thumbnailKey, Readable.from(posterBuffer), "image/webp");
+    await uploadDirectory(outputDir, outputPrefix);
 
     return {
-      spriteUris,
-      columns: GRID_COLUMNS,
-      rows: GRID_ROWS,
-      width: FRAME_WIDTH,
-      height: frameHeight,
-      totalFrames,
-      interval: INTERVAL_SECONDS,
-      duration,
+      hlsPrefix: outputPrefix,
+      renditions,
+      duration: source.duration,
+      width: source.width,
+      height: source.height,
+      storyboard: { interval, columns: GRID_COLUMNS, rows: GRID_ROWS, width: TILE_WIDTH, height: tileHeight },
     };
   } finally {
-    await fs.rm(tempDir, { recursive: true, force: true });
+    await fs.rm(outputDir, { recursive: true, force: true });
   }
 };
