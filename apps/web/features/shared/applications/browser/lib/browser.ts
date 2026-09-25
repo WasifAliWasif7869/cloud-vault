@@ -34,6 +34,8 @@ export const BROWSER_MODES: BrowserModeConfig[] = [
   },
 ];
 
+export const NATIVE_CHROME_UI = true;
+
 export const isAnonymous = (mode: BrowserMode | null) => mode === "anonymous";
 
 /**

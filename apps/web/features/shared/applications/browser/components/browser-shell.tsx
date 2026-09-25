@@ -1,6 +1,7 @@
 "use client";
 
 import { useBrowserStore } from "@/stores/use-browser-store";
+import { NATIVE_CHROME_UI } from "../lib/browser";
 import BookmarksBar from "./bookmarks-bar";
 import BrowserToolbar from "./browser-toolbar";
 import BrowserViewport from "./browser-viewport";
@@ -20,9 +21,13 @@ export default function BrowserShell() {
       onFocus={() => setKeyboardCaptured(true)}
       onBlur={() => setKeyboardCaptured(false)}
     >
-      <TabStrip />
-      <BrowserToolbar />
-      <BookmarksBar />
+      {!NATIVE_CHROME_UI && (
+        <>
+          <TabStrip />
+          <BrowserToolbar />
+          <BookmarksBar />
+        </>
+      )}
       <BrowserViewport />
       <FilesDialog />
     </div>

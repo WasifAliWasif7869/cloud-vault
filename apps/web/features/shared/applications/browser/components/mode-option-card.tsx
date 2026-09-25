@@ -2,7 +2,8 @@
 
 import { useBrowserStore } from "@/stores/use-browser-store";
 import { Check } from "lucide-react";
-import type { BROWSER_MODES } from "../lib/browser";
+import { NATIVE_CHROME_UI, type BROWSER_MODES } from "../lib/browser";
+import { connectBrowser } from "../lib/rbi-session";
 
 export default function ModeOptionCard({
   option,
@@ -18,7 +19,10 @@ export default function ModeOptionCard({
     <button
       type="button"
       data-mode={option.mode}
-      onClick={() => startSession(option.mode)}
+      onClick={() => {
+        startSession(option.mode);
+        if (NATIVE_CHROME_UI) void connectBrowser();
+      }}
       className="group/mode flex flex-1 cursor-pointer flex-col gap-3 rounded-xl border border-border bg-secondary p-5 text-left transition hover:border-ring hover:bg-accent focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
     >
       <div className="flex items-center gap-3">

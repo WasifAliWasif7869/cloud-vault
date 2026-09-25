@@ -1,4 +1,5 @@
 import { useBrowserStore } from "@/stores/use-browser-store";
+import { useWindowsStore } from "@/stores/use-windows-store";
 import { Device } from "mediasoup-client";
 import type { Transport } from "mediasoup-client/types";
 import { toast } from "sonner";
@@ -7,10 +8,12 @@ import {
   consumeBrowserMedia,
   createBrowserTransport,
   resumeBrowserConsumer,
+  saveHomeFile,
   startBrowserSession,
   stopBrowserSession,
 } from "./apis";
 import { REMOTE_VIEWPORT, type RemoteScreen } from "./browser";
+import { showTransferToast } from "./transfers";
 
 export type BrowserInputEvent =
   | { type: "mousemove"; x: number; y: number }
@@ -44,6 +47,36 @@ let remoteScreen: RemoteScreen = REMOTE_VIEWPORT;
 export const getRemoteScreen = () => remoteScreen;
 
 export const getSessionId = () => live?.sessionId ?? null;
+
+const saveDownload = async (path: string) => {
+  const sessionId = getSessionId();
+  if (!sessionId) return;
+  try {
+    const { transferId, name, size } = await saveHomeFile(sessionId, path);
+    showTransferToast({
+      transferId,
+      name,
+      loaded: 0,
+      total: size,
+      status: "transferring",
+    });
+  } catch {
+    toast.error("Could not save that file to CloudVault.");
+  }
+};
+
+const announceDownload = ({ name, path }: { name: string; path: string }) =>
+  toast.success(`Downloaded ${name}`, {
+    description: "Saved in Home › Downloads.",
+    action: {
+      label: "Save to CloudVault",
+      onClick: () => void saveDownload(path),
+    },
+    cancel: {
+      label: "Show",
+      onClick: () => useBrowserStore.getState().setFilesOpen(true),
+    },
+  });
 
 const teardown = () => {
   live?.socket.close();
@@ -133,10 +166,16 @@ const establish = async () => {
             id: string;
             multiple: boolean;
             accept: string;
-          };
+          }
+        | { type: "download"; name: string; path: string }
+        | { type: "closed" };
 
       const state = useBrowserStore.getState();
       if (message.type === "cursor") state.setCursor(message.cursor);
+      if (message.type === "download") announceDownload(message);
+      if (message.type === "closed") {
+        useWindowsStore.getState().closeWindow("browser");
+      }
       if (message.type === "fileChooser") {
         const { id, multiple, accept } = message;
         state.setFileChooser({ id, multiple, accept });

@@ -1,21 +1,19 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { saveHomeFile } from "../lib/apis";
 import { getSessionId } from "../lib/rbi-session";
+import { showTransferToast } from "../lib/transfers";
 
-export const useSaveHomeFile = () => {
-  const queryClient = useQueryClient();
-
-  return useMutation({
+export const useSaveHomeFile = () =>
+  useMutation({
     mutationFn: (path: string) => saveHomeFile(getSessionId()!, path),
-    onSuccess: async (result) => {
-      await queryClient.invalidateQueries({ queryKey: ["documents-list"] });
-      toast.success(
-        result.status === "exist"
-          ? "This file is already in CloudVault."
-          : "Saved to CloudVault.",
-      );
-    },
+    onSuccess: ({ transferId, name, size }) =>
+      showTransferToast({
+        transferId,
+        name,
+        loaded: 0,
+        total: size,
+        status: "transferring",
+      }),
     onError: () => toast.error("Could not save that file to CloudVault."),
   });
-};

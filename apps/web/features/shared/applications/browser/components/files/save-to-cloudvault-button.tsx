@@ -11,19 +11,19 @@ export default function SaveToCloudVaultButton({
   path: string;
   name: string;
 }) {
-  const { mutate, isPending, isSuccess } = useSaveHomeFile();
+  const { mutate, isPending } = useSaveHomeFile();
 
   return (
     <Button
       size="sm"
       variant="ghost"
-      disabled={isPending || isSuccess}
+      disabled={isPending}
       aria-label={`Save ${name} to CloudVault`}
       onClick={() => mutate(path)}
       className="shrink-0 opacity-0 group-hover/row:opacity-100 focus-visible:opacity-100 disabled:opacity-100"
     >
       {isPending ? <Loader2 className="animate-spin" /> : <CloudUpload />}
-      <span>{isSuccess ? "Saved" : "Save to CloudVault"}</span>
+      <span>Save to CloudVault</span>
     </Button>
   );
 }

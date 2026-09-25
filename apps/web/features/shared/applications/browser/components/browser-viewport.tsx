@@ -4,9 +4,10 @@ import EmptyState from "@/components/shared/empty-state";
 import { Button } from "@/components/ui/button";
 import { useBrowserStore } from "@/stores/use-browser-store";
 import { Loader2, PlugZap, RotateCw } from "lucide-react";
-import { displayUrl } from "../lib/browser";
+import { displayUrl, NATIVE_CHROME_UI } from "../lib/browser";
 import { openUrl } from "../lib/rbi-session";
 import BrowserScreen from "./browser-screen";
+import NativeDisconnectedState from "./native-disconnected-state";
 import NewTabPage from "./new-tab/new-tab-page";
 
 function DisconnectedState({ url }: { url: string }) {
@@ -56,6 +57,13 @@ function SessionState() {
   const activeTab = tabs.find((tab) => tab.id === activeTabId);
 
   if (connection === "connecting") return <ConnectingState />;
+  if (NATIVE_CHROME_UI) {
+    return stream ? (
+      <BrowserScreen stream={stream} />
+    ) : (
+      <NativeDisconnectedState />
+    );
+  }
   // A tab with no address is a new tab, live session or not: the user picks
   // where to go from here rather than landing on someone's home page.
   if (!activeTab?.url) return <NewTabPage />;
@@ -65,7 +73,10 @@ function SessionState() {
 
 export default function BrowserViewport() {
   return (
-    <div className="min-h-0 flex-1 overflow-hidden border-t border-border bg-surface-0">
+    <div
+      data-native={NATIVE_CHROME_UI || undefined}
+      className="min-h-0 flex-1 overflow-hidden border-t border-border bg-surface-0 data-native:border-t-0"
+    >
       <SessionState />
     </div>
   );

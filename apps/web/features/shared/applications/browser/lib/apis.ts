@@ -102,9 +102,20 @@ interface ImportHomeFilesResponse extends BaseApiResponse {
   paths: string[];
 }
 
+export interface BrowserTransfer {
+  transferId: string;
+  name: string;
+  loaded: number;
+  total: number;
+  status: "transferring" | "saved" | "exist" | "cancelled" | "failed";
+  documentId?: string;
+  error?: string;
+}
+
 interface SaveHomeFileResponse extends BaseApiResponse {
-  status: "saved" | "exist";
-  documentId: string;
+  transferId: string;
+  name: string;
+  size: number;
 }
 
 export const listBrowserHome = async (sessionId: string, path: string) =>
@@ -128,3 +139,6 @@ export const importHomeFiles = async (
 export const saveHomeFile = async (sessionId: string, path: string) =>
   (await post<SaveHomeFileResponse>("/browser/home/save", { sessionId, path }))
     .data;
+
+export const cancelHomeSave = async (transferId: string) =>
+  del("/browser/home/save", { data: { transferId } });

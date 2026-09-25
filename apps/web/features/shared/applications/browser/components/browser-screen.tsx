@@ -3,7 +3,11 @@
 import { useBrowserStore } from "@/stores/use-browser-store";
 import { useEffect, useRef, type MouseEvent, type WheelEvent } from "react";
 import { toast } from "sonner";
-import { getRemoteCoords, isToggleBookmarksCombo } from "../lib/browser";
+import {
+  getRemoteCoords,
+  isToggleBookmarksCombo,
+  NATIVE_CHROME_UI,
+} from "../lib/browser";
 import { getRemoteScreen, sendBrowserInput } from "../lib/rbi-session";
 
 // Capture, so the remote page sees a key before any of the desktop's
@@ -83,7 +87,7 @@ export default function BrowserScreen({ stream }: { stream: MediaStream }) {
         return;
       }
 
-      if (isToggleBookmarksCombo(event)) {
+      if (!NATIVE_CHROME_UI && isToggleBookmarksCombo(event)) {
         event.preventDefault();
         return;
       }
