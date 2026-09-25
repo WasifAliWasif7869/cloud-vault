@@ -28,16 +28,21 @@ interface TransferContext {
   size: number;
 }
 
-const createDocument = async ({ user, userId, name, size }: TransferContext, bucketKey: string, hash: string) => {
+const resolveStoredFile = async (userId: string, bucketKey: string, hash: string, size: number) => {
   const existing = await findOwnDocumentByHash(userId, hash);
-  if (existing) {
+  const existingFile = existing?.fileId ? await FileModel.findById(existing.fileId).lean() : null;
+  if (existingFile) {
     await storage.deleteFileFromBucket(bucketKey).catch(() => {});
-    return { status: "exist" as const, documentId: existing.documentId ?? undefined };
+    return { file: existingFile, reused: true };
   }
 
-  const extension = extensionOf(name);
   const mimeType = await storage.detectMimeTypeFromKey(bucketKey);
-  const storedFile = await FileModel.insertOne({ hash, size, mimeType, bucketKey, refCount: 0, userCount: 0 });
+  const file = await FileModel.insertOne({ hash, size, mimeType, bucketKey, refCount: 0, userCount: 0 });
+  return { file, reused: false };
+};
+
+const createDocument = async ({ user, userId, name, size }: TransferContext, bucketKey: string, hash: string) => {
+  const { file, reused } = await resolveStoredFile(userId, bucketKey, hash, size);
 
   const session = await mongoose.startSession();
   session.startTransaction();
@@ -45,11 +50,11 @@ const createDocument = async ({ user, userId, name, size }: TransferContext, buc
     const data = await DocumentsModel.insertOne(
       {
         documentId: new mongoose.Types.ObjectId().toString(),
-        fileExtension: extension,
+        fileExtension: extensionOf(name),
         name,
-        fileId: storedFile._id,
+        fileId: file._id,
         source: "uploaded",
-        mimeType,
+        mimeType: file.mimeType,
         userId,
         size,
         parentId: user.rootFolderId.toString(),
@@ -65,13 +70,15 @@ const createDocument = async ({ user, userId, name, size }: TransferContext, buc
   if (error || !document) {
     await session.abortTransaction();
     await session.endSession();
-    await FileModel.deleteOne({ _id: storedFile._id });
-    await storage.deleteFileFromBucket(bucketKey).catch(() => {});
+    if (!reused) {
+      await FileModel.deleteOne({ _id: file._id });
+      await storage.deleteFileFromBucket(bucketKey).catch(() => {});
+    }
     throw error ?? AppError.internal();
   }
 
-  await syncFileCounts(storedFile._id);
-  await generateThumbnailQueue.add("generateThumbnail", { fileId: storedFile._id.toString() });
+  await syncFileCounts(file._id);
+  if (!reused) await generateThumbnailQueue.add("generateThumbnail", { fileId: file._id.toString() });
   emitDocumentsAdded(userId, [document.documentId!]);
   return { status: "saved" as const, documentId: document.documentId ?? undefined };
 };
