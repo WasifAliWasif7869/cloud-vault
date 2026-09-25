@@ -1,0 +1,17 @@
+{
+  "name": "cloud-vault-cdn-worker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Cloudflare Worker that serves R2 media at the edge behind signed grants and a session cookie",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20260925.1",
+    "typescript": "^6.0.3",
+    "wrangler": "^4.140.0"
+  }
+}
