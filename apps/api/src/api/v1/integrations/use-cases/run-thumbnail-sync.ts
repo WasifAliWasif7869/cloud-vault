@@ -1,8 +1,7 @@
 import { UnrecoverableError } from "bullmq";
 import { gaxios } from "google-auth-library";
-import type { AnyBulkWriteOperation } from "mongoose";
 import ConnectorModel from "../../../../db/models/connector.model.js";
-import DocumentsModel, { type DocumentsModelType } from "../../../../db/models/documents.model.js";
+import DocumentsModel from "../../../../db/models/documents.model.js";
 import { tryFn } from "../../../../lib/global-functions.js";
 import { batchGetDriveThumbnailLinks, getUserDriveOAuthClient } from "../../../../lib/google-auth.js";
 import { uploadDriveThumbnail } from "../../../../lib/thumbnail/drive-thumbnail.js";
@@ -49,16 +48,9 @@ export const runGoogleDriveThumbnailSync = async (connectorId: string) => {
     }
   };
 
-  const bulkOps: AnyBulkWriteOperation<DocumentsModelType>[] = [];
   const saveThumbnail = async (documentId: string, buffer: Buffer) => {
-    const [uploadError, thumbnailKey] = await tryFn(() => uploadDriveThumbnail(userId, documentId, buffer));
-    if (uploadError) {
-      console.error(`Failed to upload Drive thumbnail for document ${documentId}:`, uploadError);
-      return;
-    }
-    bulkOps.push({
-      updateOne: { filter: { userId, documentId }, update: { $set: { thumbnail: thumbnailKey } } },
-    });
+    const [uploadError] = await tryFn(() => uploadDriveThumbnail(userId, documentId, buffer));
+    if (uploadError) console.error(`Failed to upload Drive thumbnail for document ${documentId}:`, uploadError);
   };
 
   const staleFileIds: string[] = [];
@@ -93,6 +85,4 @@ export const runGoogleDriveThumbnailSync = async (connectorId: string) => {
       if (buffer) await saveThumbnail(documentId, buffer);
     }
   }
-
-  if (bulkOps.length) await DocumentsModel.bulkWrite(bulkOps, { ordered: false });
 };

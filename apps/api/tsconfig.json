@@ -41,5 +41,5 @@
     "skipLibCheck": true,
     "typeRoots": ["./node_modules/@types", "./global.d.ts"]
   },
-  "exclude": ["**/node_modules", "src/services/rbi-engine/mediasoup-worker"]
+  "exclude": ["**/node_modules", "src/services/rbi-engine/mediasoup-worker", "src/services/media-engine/media-worker"]
 }

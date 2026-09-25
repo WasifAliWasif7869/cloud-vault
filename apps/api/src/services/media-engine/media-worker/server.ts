@@ -1,0 +1,70 @@
+import { type Job, Queue, UnrecoverableError, Worker } from "bullmq";
+import { config } from "./src/config.ts";
+import { generateImageThumbnail } from "./src/image.ts";
+import {
+  MEDIA_PROCESSED_QUEUE,
+  MEDIA_PROCESSING_QUEUE,
+  type MediaProcessedJob,
+  type MediaProcessingJob,
+  type StoryboardMeta,
+} from "./src/jobs.ts";
+import { generateVideoStoryboard } from "./src/video.ts";
+
+const connection = { url: config.redisUrl };
+
+const mediaProcessedQueue = new Queue<MediaProcessedJob>(MEDIA_PROCESSED_QUEUE, {
+  connection,
+  defaultJobOptions: {
+    removeOnComplete: { count: 10 },
+    removeOnFail: { count: 10 },
+    attempts: 5,
+    backoff: { type: "exponential", delay: 1000 },
+  },
+});
+
+const processMedia = async (job: MediaProcessingJob): Promise<StoryboardMeta | null> => {
+  if (job.type === "image") {
+    await generateImageThumbnail(job.sourceKey, job.thumbnailKey);
+    return null;
+  }
+  if (job.type === "video") return await generateVideoStoryboard(job);
+  throw new UnrecoverableError(`Unsupported media job type ${(job as { type: unknown }).type}`);
+};
+
+const publishResult = (job: Job<MediaProcessingJob>, result: MediaProcessedJob["result"]) =>
+  mediaProcessedQueue.add("mediaProcessed", { ...job.data, result }, { jobId: `mediaProcessed-${job.id}` });
+
+const mediaWorker = new Worker<MediaProcessingJob>(
+  MEDIA_PROCESSING_QUEUE,
+  async (job) => {
+    const meta = await processMedia(job.data);
+    await publishResult(job, { ok: true, meta });
+  },
+  { connection, concurrency: config.concurrency },
+);
+
+mediaWorker.on("ready", () => {
+  console.info("media worker listening", { queue: MEDIA_PROCESSING_QUEUE, concurrency: config.concurrency });
+});
+
+mediaWorker.on("completed", (job) => {
+  console.info(`Media job ${job.id} (${job.data.type}) completed`);
+});
+
+mediaWorker.on("failed", (job, error) => {
+  console.error(`Media job ${job?.id} failed with error: ${error.message}`);
+  if (!job) return;
+  const exhausted = error instanceof UnrecoverableError || job.attemptsMade >= (job.opts.attempts ?? 1);
+  if (exhausted) publishResult(job, { ok: false, error: error.message }).catch(console.error);
+});
+
+const shutdown = async (signal: string) => {
+  console.info("shutting down", { signal });
+  setTimeout(() => process.exit(0), 30_000).unref();
+  await mediaWorker.close();
+  await mediaProcessedQueue.close();
+  process.exit(0);
+};
+
+process.on("SIGTERM", () => void shutdown("SIGTERM"));
+process.on("SIGINT", () => void shutdown("SIGINT"));

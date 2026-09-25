@@ -25,11 +25,3 @@ export const formatBytes = (bytes: number, decimals = 1) => {
   const unitIndex = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(kilobyte)));
   return `${(bytes / kilobyte ** unitIndex).toFixed(decimals)} ${units[unitIndex]}`;
 };
-
-export const getOptimalInterval = (durationInSeconds: number): number => {
-  if (durationInSeconds <= 30) return 0.5; // Smooth 0.5s for short clips/TikToks
-  if (durationInSeconds <= 120) return 1; // 1s for short videos (2 mins)
-  if (durationInSeconds <= 600) return 3; // 3s for medium videos (10 mins)
-  if (durationInSeconds <= 1800) return 10; // 10s for long videos (30 mins)
-  return 30; // 30s for movies/hours-long streams
-};

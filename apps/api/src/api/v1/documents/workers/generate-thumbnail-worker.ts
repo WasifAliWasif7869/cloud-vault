@@ -1,34 +1,8 @@
 import { Worker } from "bullmq";
 import { config } from "../../../../config/index.js";
-import DocumentsModel from "../../../../db/models/documents.model.js";
 import FileModel from "../../../../db/models/file.model.js";
-import { detectMimeTypeFromKey, generateSignedUrl } from "../../../../lib/storage.js";
-import { generateImageThumbnail } from "../../../../lib/thumbnail/image-thumbnail.js";
-import { generateVideoStoryboard } from "../../../../lib/thumbnail/video-thumbnail.js";
-import { emitThumbnailGenerated } from "../../../../types/socket.js";
-
-const broadcastThumbnail = async (fileId: string, thumbnailKey: string, meta: Record<string, unknown> | null) => {
-  const documents = await DocumentsModel.find({ fileId }).select("documentId userId").lean();
-  if (!documents.length) return;
-
-  const thumbnail = await generateSignedUrl(thumbnailKey);
-  for (const document of documents) {
-    if (!document.documentId) continue;
-    const { spriteUris: _sprites, ...publicMeta } = (meta ?? {}) as Record<string, unknown>;
-    emitThumbnailGenerated(document.userId.toString(), {
-      documentId: document.documentId,
-      thumbnail,
-      ...(meta
-        ? {
-            meta: {
-              ...publicMeta,
-              storyboard: `${config.baseUrl}/api/v1/documents/${document.documentId}/storyboard.vtt`,
-            },
-          }
-        : {}),
-    });
-  }
-};
+import { detectMimeTypeFromKey } from "../../../../lib/storage.js";
+import { mediaProcessingQueue } from "../queues/media-processing.js";
 
 const generateThumbnailWorker = new Worker<{ fileId: string }>(
   "generateThumbnail",
@@ -43,19 +17,21 @@ const generateThumbnailWorker = new Worker<{ fileId: string }>(
     let mimeType = file.mimeType || "";
     if (!mimeType && file.bucketKey) {
       mimeType = (await detectMimeTypeFromKey(file.bucketKey)) || "";
-      if (mimeType) {
-        await FileModel.updateOne({ _id: file._id }, { $set: { mimeType } });
-        file.mimeType = mimeType;
-      }
+      if (mimeType) await FileModel.updateOne({ _id: file._id }, { $set: { mimeType } });
     }
 
     const thumbnailKey = `thumbnails/files/${file._id}.webp`;
+    const target = { kind: "file", fileId } as const;
     if (mimeType.startsWith("image/")) {
-      const { meta } = await generateImageThumbnail(file, thumbnailKey);
-      await broadcastThumbnail(fileId, thumbnailKey, meta);
+      await mediaProcessingQueue.add("image", { type: "image", sourceKey: file.bucketKey, thumbnailKey, target });
     } else if (mimeType.startsWith("video/")) {
-      const { meta } = await generateVideoStoryboard(file, thumbnailKey);
-      await broadcastThumbnail(fileId, thumbnailKey, meta);
+      await mediaProcessingQueue.add("video", {
+        type: "video",
+        sourceKey: file.bucketKey,
+        thumbnailKey,
+        spriteKeyPrefix: `storyboards/files/${file._id}`,
+        target,
+      });
     } else {
       console.info(`File ${file._id} is of type ${mimeType}. Thumbnail generation not supported for this type.`);
     }

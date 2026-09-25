@@ -51,6 +51,21 @@ services:
       context: .
       dockerfile: src/services/rbi-engine/mediasoup-worker/Dockerfile
 
+  media-worker:
+    image: cloudvault/media-worker:latest
+    build:
+      context: .
+      dockerfile: src/services/media-engine/media-worker/Dockerfile
+    restart: unless-stopped
+    init: true
+    env_file:
+      - .env
+    environment:
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      redis:
+        condition: service_healthy
+
   backend:
     build:
       context: .
