@@ -1,7 +1,7 @@
 "use client";
 
 import IconChip from "@/components/shared/icon-chip";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Dialog,
   DialogClose,
@@ -84,12 +84,24 @@ export default function FilesDialogContent() {
           </DialogHeader>
 
           <Tabs defaultValue="home" className="min-h-0 flex-1 gap-3">
-            <TabsList>
-              <TabsTrigger value="home">
+            <TabsList className="flex gap-1 bg-transparent p-0">
+              <TabsTrigger
+                value="home"
+                className={buttonVariants({
+                  variant: "active-primary",
+                  size: "sm",
+                })}
+              >
                 <HardDrive />
                 Home
               </TabsTrigger>
-              <TabsTrigger value="cloudvault">
+              <TabsTrigger
+                value="cloudvault"
+                className={buttonVariants({
+                  variant: "active-primary",
+                  size: "sm",
+                })}
+              >
                 <Cloud />
                 CloudVault
               </TabsTrigger>

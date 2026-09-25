@@ -62,7 +62,11 @@ export default function HomePanel() {
                   key={key}
                   icon={<HomeFileIcon name={entry.name} />}
                   name={entry.name}
-                  meta={`${formatBytes(entry.size)} · ${formatRelativeTime(entry.modifiedAt)}`}
+                  meta={
+                    choosing && !matchesAccept(accept, entry.name)
+                      ? "This page doesn't accept this file type"
+                      : `${formatBytes(entry.size)} · ${formatRelativeTime(entry.modifiedAt)}`
+                  }
                   selected={selected.has(key)}
                   disabled={choosing && !matchesAccept(accept, entry.name)}
                   onActivate={

@@ -62,7 +62,11 @@ export default function CloudVaultPanel() {
                   key={key}
                   icon={icon}
                   name={doc.name}
-                  meta={formatBytes(doc.size)}
+                  meta={
+                    choosing && !matchesAccept(accept, doc.name, doc.mimeType)
+                      ? "This page doesn't accept this file type"
+                      : formatBytes(doc.size)
+                  }
                   selected={selected.has(key)}
                   disabled={
                     choosing && !matchesAccept(accept, doc.name, doc.mimeType)

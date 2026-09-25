@@ -170,11 +170,21 @@ const establish = async () => {
             accept: string;
           }
         | { type: "download"; name: string; path: string }
-        | { type: "closed" };
+        | { type: "closed" }
+        | { type: "clipboard"; text: string };
 
       const state = useBrowserStore.getState();
       if (message.type === "cursor") state.setCursor(message.cursor);
       if (message.type === "download") announceDownload(message);
+      if (message.type === "clipboard") {
+        void navigator.clipboard
+          .writeText(message.text)
+          .catch(() =>
+            toast.error(
+              "Allow clipboard access to copy from the remote browser.",
+            ),
+          );
+      }
       if (message.type === "closed") {
         useWindowsStore.getState().closeWindow("browser");
       }
