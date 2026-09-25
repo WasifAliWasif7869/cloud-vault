@@ -59,7 +59,8 @@ export const createRoutes = () => {
   app.post(
     "/sessions",
     asHandler(async (req, res) => {
-      const session = await sessionManager.create(req.ownerId);
+      const mode = req.body?.mode === "anonymous" ? "anonymous" : "persistent";
+      const session = await sessionManager.create(req.ownerId, mode);
       res.json({
         sessionId: session.id,
         routerRtpCapabilities: getRouter().rtpCapabilities,

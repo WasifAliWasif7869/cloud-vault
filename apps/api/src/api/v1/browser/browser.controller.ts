@@ -10,6 +10,7 @@ import type {
   ResumeConsumerParams,
   SaveHomeFileParams,
   SessionParams,
+  StartSessionParams,
 } from "./browser.schema.js";
 import { cancelTransfer } from "./browser-transfers.js";
 import { connectBrowserTransport } from "./use-cases/connect-browser-transport.js";
@@ -26,7 +27,8 @@ import { stopBrowserSession } from "./use-cases/stop-browser-session.js";
 
 export const startSession = async (req: Request, res: Response) => {
   const userId = req.user._id;
-  const session = await startBrowserSession(userId);
+  const { mode } = req.body as StartSessionParams;
+  const session = await startBrowserSession(userId, mode);
   return res.ok({ message: "Browser Session Ready!!", session });
 };
 

@@ -4,6 +4,10 @@ const sessionId = z.string({ error: "sessionId is required" }).uuid("sessionId m
 
 export const sessionParamsSchema = z.object({ sessionId });
 
+export const startSessionSchema = z.object({
+  mode: z.enum(["persistent", "anonymous"], { error: "mode must be persistent or anonymous" }).default("persistent"),
+});
+
 export const connectTransportSchema = z.object({
   sessionId,
   dtlsParameters: z.record(z.string(), z.unknown(), { error: "dtlsParameters is required" }),
@@ -79,3 +83,4 @@ export type ListHomeParams = z.infer<typeof listHomeSchema>;
 export type ImportHomeFilesParams = z.infer<typeof importHomeFilesSchema>;
 export type SaveHomeFileParams = z.infer<typeof saveHomeFileSchema>;
 export type CancelTransferParams = z.infer<typeof cancelTransferSchema>;
+export type StartSessionParams = z.infer<typeof startSessionSchema>;

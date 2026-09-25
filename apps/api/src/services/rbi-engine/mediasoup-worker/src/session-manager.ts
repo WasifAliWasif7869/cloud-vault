@@ -1,6 +1,6 @@
 import { AppError } from "./app-error.ts";
 import { config } from "./config.ts";
-import { Session } from "./session.ts";
+import { Session, type SessionMode } from "./session.ts";
 
 class SessionManager {
   sessions: Map<string, Session>;
@@ -34,11 +34,12 @@ class SessionManager {
     return null;
   }
 
-  async create(ownerId: string) {
+  async create(ownerId: string, mode: SessionMode) {
     const existing = this.byOwner.get(ownerId);
     if (existing) {
       const session = this.sessions.get(existing);
-      if (session && !session.closing) {
+      if (session && !session.closing && session.mode !== mode) await this.destroy(session.id);
+      else if (session && !session.closing) {
         session.touch();
         return session;
       }
@@ -48,7 +49,7 @@ class SessionManager {
     if (index === null) throw new AppError(503, "Session limit reached");
 
     this.usedIndexes.add(index);
-    const session: Session = new Session({ index, ownerId, onEnded: () => void this.destroy(session.id) });
+    const session: Session = new Session({ index, ownerId, mode, onEnded: () => void this.destroy(session.id) });
     this.sessions.set(session.id, session);
     this.byOwner.set(ownerId, session.id);
 

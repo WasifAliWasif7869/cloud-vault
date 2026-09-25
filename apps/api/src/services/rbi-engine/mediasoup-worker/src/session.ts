@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { types } from "mediasoup";
 import type { WebSocket } from "ws";
@@ -15,6 +17,8 @@ type OutboundMessage =
   | ({ type: "fileChooser" } & FileChooserInfo)
   | ({ type: "download" } & DownloadInfo)
   | { type: "closed" };
+
+export type SessionMode = "persistent" | "anonymous";
 
 const profileDirFor = (ownerId: string) =>
   join(config.profile.root, ownerId.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 64) || "anonymous");
@@ -33,6 +37,8 @@ export class Session {
   createdAt: number;
   lastSeenAt: number;
   closing: boolean;
+  mode: SessionMode;
+  profileDir: string;
   onEnded: (() => void) | undefined;
   display: Display;
 
@@ -47,8 +53,20 @@ export class Session {
   inputTokens: Set<string>;
   sockets: Set<WebSocket>;
 
-  constructor({ index, ownerId, onEnded }: { index: number; ownerId: string; onEnded?: () => void }) {
+  constructor({
+    index,
+    ownerId,
+    mode,
+    onEnded,
+  }: {
+    index: number;
+    ownerId: string;
+    mode: SessionMode;
+    onEnded?: () => void;
+  }) {
     this.id = randomUUID();
+    this.mode = mode;
+    this.profileDir = mode === "anonymous" ? join(tmpdir(), `rbi-anonymous-${this.id}`) : profileDirFor(ownerId);
     this.onEnded = onEnded;
     this.index = index;
     this.ownerId = ownerId;
@@ -90,7 +108,8 @@ export class Session {
       display: this.display.name,
       sink: this.display.sink,
       label: this.id.slice(0, 8),
-      profileDir: profileDirFor(this.ownerId),
+      profileDir: this.profileDir,
+      ephemeral: this.mode === "anonymous",
       onTabsChanged: (tabs) => this.broadcast({ type: "tabs", tabs }),
       onCursorChanged: (cursor) => this.broadcast({ type: "cursor", cursor }),
       onFileChooser: (chooser) => this.broadcast({ type: "fileChooser", ...chooser }),
@@ -299,6 +318,7 @@ export class Session {
 
     await this.browser?.stop();
     await this.display.stop();
+    if (this.mode === "anonymous") await rm(this.profileDir, { recursive: true, force: true }).catch(() => {});
 
     console.info("session closed", { session: this.id, owner: this.ownerId });
   }

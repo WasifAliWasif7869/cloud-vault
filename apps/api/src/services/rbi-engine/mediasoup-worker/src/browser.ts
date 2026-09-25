@@ -147,6 +147,7 @@ export class SessionBrowser {
   sink: string;
   label: string;
   profileDir: string;
+  ephemeral: boolean;
   onTabsChanged: ((tabs: TabInfo[]) => void) | undefined;
   onCursorChanged: ((cursor: string) => void) | undefined;
   onFileChooser: ((chooser: FileChooserInfo) => void) | undefined;
@@ -174,6 +175,7 @@ export class SessionBrowser {
     sink,
     label,
     profileDir,
+    ephemeral,
     onTabsChanged,
     onCursorChanged,
     onFileChooser,
@@ -184,6 +186,7 @@ export class SessionBrowser {
     sink: string;
     label: string;
     profileDir: string;
+    ephemeral?: boolean;
     onTabsChanged?: (tabs: TabInfo[]) => void;
     onCursorChanged?: (cursor: string) => void;
     onFileChooser?: (chooser: FileChooserInfo) => void;
@@ -194,6 +197,7 @@ export class SessionBrowser {
     this.sink = sink;
     this.label = label;
     this.profileDir = profileDir;
+    this.ephemeral = ephemeral ?? false;
     this.onTabsChanged = onTabsChanged;
     this.onCursorChanged = onCursorChanged;
     this.onFileChooser = onFileChooser;
@@ -239,7 +243,7 @@ export class SessionBrowser {
       if (!this.stopped) this.onClosed?.();
     });
 
-    const restored = await this.#readTabs();
+    const restored = this.ephemeral ? [] : await this.#readTabs();
     const urls = restored.length > 0 ? restored : [this.#startUrl];
     const [initial] = this.context.pages();
 
@@ -285,6 +289,7 @@ export class SessionBrowser {
         "--disable-blink-features=AutomationControlled",
         "--disable-session-crashed-bubble",
         "--hide-crash-restore-bubble",
+        ...(this.ephemeral ? ["--force-dark-mode"] : []),
       ],
     };
 
@@ -324,6 +329,7 @@ export class SessionBrowser {
   }
 
   async #writeTabs() {
+    if (this.ephemeral) return;
     const urls = this.tabs
       .map((tab) => tab.url)
       .filter((url) => url.startsWith("http"))

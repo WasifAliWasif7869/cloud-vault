@@ -12,11 +12,12 @@ import {
   resumeConsumerSchema,
   saveHomeFileSchema,
   sessionParamsSchema,
+  startSessionSchema,
 } from "./browser.schema.js";
 
 export const browserRouter: Router = Router();
 
-browserRouter.post("/session", browserController.startSession);
+browserRouter.post("/session", validateSchema(startSessionSchema), browserController.startSession);
 browserRouter.delete("/session", validateSchema(sessionParamsSchema), browserController.stopSession);
 browserRouter.post("/transport", validateSchema(sessionParamsSchema), browserController.createTransport);
 browserRouter.post("/transport/connect", validateSchema(connectTransportSchema), browserController.connectTransport);
