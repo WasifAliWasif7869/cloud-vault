@@ -4,7 +4,10 @@ import type {
   ConnectTransportParams,
   ConsumeParams,
   CreateBookmarkParams,
+  ImportHomeFilesParams,
+  ListHomeParams,
   ResumeConsumerParams,
+  SaveHomeFileParams,
   SessionParams,
 } from "./browser.schema.js";
 import { connectBrowserTransport } from "./use-cases/connect-browser-transport.js";
@@ -12,7 +15,10 @@ import { consumeBrowserMedia, resumeBrowserConsumer } from "./use-cases/consume-
 import { createBrowserBookmark } from "./use-cases/create-browser-bookmark.js";
 import { createBrowserTransport } from "./use-cases/create-browser-transport.js";
 import { deleteBrowserBookmark } from "./use-cases/delete-browser-bookmark.js";
+import { importBrowserFiles } from "./use-cases/import-browser-files.js";
 import { listBrowserBookmarks } from "./use-cases/list-browser-bookmarks.js";
+import { listBrowserHome } from "./use-cases/list-browser-home.js";
+import { saveBrowserFile } from "./use-cases/save-browser-file.js";
 import { startBrowserSession } from "./use-cases/start-browser-session.js";
 import { stopBrowserSession } from "./use-cases/stop-browser-session.js";
 
@@ -74,4 +80,27 @@ export const deleteBookmark = async (req: Request, res: Response) => {
   const { bookmarkId } = req.body as BookmarkParams;
   await deleteBrowserBookmark(userId, bookmarkId);
   return res.ok({ message: "Browser Shortcut Removed Successfully!!" });
+};
+
+export const listHome = async (req: Request, res: Response) => {
+  const userId = req.user._id;
+  const { sessionId, path } = req.body as ListHomeParams;
+  const home = await listBrowserHome(userId, sessionId, path);
+  return res.ok({ message: "Browser Files Fetched Successfully!!", ...home });
+};
+
+export const importHomeFiles = async (req: Request, res: Response) => {
+  const userId = req.user._id;
+  const { sessionId, documentIds } = req.body as ImportHomeFilesParams;
+  const paths = await importBrowserFiles(userId, sessionId, documentIds);
+  return res.ok({ message: "Files Added To The Browser Successfully!!", paths });
+};
+
+export const saveHomeFile = async (req: Request, res: Response) => {
+  const { sessionId, path } = req.body as SaveHomeFileParams;
+  const result = await saveBrowserFile(req.user, sessionId, path);
+  return res.ok({
+    message: result.status === "exist" ? "File Is Already In CloudVault!!" : "File Saved To CloudVault Successfully!!",
+    ...result,
+  });
 };

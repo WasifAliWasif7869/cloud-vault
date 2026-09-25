@@ -23,6 +23,7 @@ export const config = {
   profile: {
     root: process.env.RBI_PROFILE_ROOT ?? join(tmpdir(), "rbi-profiles"),
     maxRestoredTabs: num(process.env.RBI_MAX_RESTORED_TABS, 8),
+    maxImportBytes: num(process.env.RBI_MAX_IMPORT_BYTES, 512 * 1024 * 1024),
   },
 
   browser: {

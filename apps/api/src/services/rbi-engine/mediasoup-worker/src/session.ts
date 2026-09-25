@@ -2,13 +2,17 @@ import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import type { types } from "mediasoup";
 import type { WebSocket } from "ws";
-import { type InputMessage, SessionBrowser, type TabInfo } from "./browser.ts";
+import { AppError } from "./app-error.ts";
+import { type FileChooserInfo, type InputMessage, SessionBrowser, type TabInfo } from "./browser.ts";
 import { config } from "./config.ts";
 import { Display } from "./display.ts";
 import { Capture, type IngestPorts } from "./ffmpeg.ts";
 import { allocateClientPort, getRouter, releaseClientPort } from "./mediasoup.ts";
 
-type OutboundMessage = { type: "tabs"; tabs: TabInfo[] } | { type: "cursor"; cursor: string };
+type OutboundMessage =
+  | { type: "tabs"; tabs: TabInfo[] }
+  | { type: "cursor"; cursor: string }
+  | ({ type: "fileChooser" } & FileChooserInfo);
 
 const profileDirFor = (ownerId: string) =>
   join(config.profile.root, ownerId.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 64) || "anonymous");
@@ -85,6 +89,7 @@ export class Session {
       profileDir: profileDirFor(this.ownerId),
       onTabsChanged: (tabs) => this.broadcast({ type: "tabs", tabs }),
       onCursorChanged: (cursor) => this.broadcast({ type: "cursor", cursor }),
+      onFileChooser: (chooser) => this.broadcast({ type: "fileChooser", ...chooser }),
     });
     await this.browser.start();
 
@@ -257,6 +262,11 @@ export class Session {
     for (const socket of this.sockets) {
       if (socket.readyState === socket.OPEN) socket.send(payload);
     }
+  }
+
+  get home() {
+    if (!this.browser) throw new AppError(409, "Browser is not running");
+    return this.browser.home;
   }
 
   async handleInput(message: InputMessage) {

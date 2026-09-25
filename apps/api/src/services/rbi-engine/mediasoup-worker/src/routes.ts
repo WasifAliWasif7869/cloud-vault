@@ -1,3 +1,6 @@
+import { createReadStream } from "node:fs";
+import { stat } from "node:fs/promises";
+import { basename } from "node:path";
 import express, { type Request, type RequestHandler, type Response } from "express";
 import { AppError } from "./app-error.ts";
 import { config } from "./config.ts";
@@ -107,6 +110,46 @@ export const createRoutes = () => {
     asHandler(async (req, res) => {
       await req.session.resumeConsumer(req.body.consumerId);
       res.json({ ok: true });
+    }),
+  );
+
+  app.get(
+    "/sessions/:id/home",
+    requireSession,
+    asHandler(async (req, res) => {
+      const path = typeof req.query.path === "string" ? req.query.path : "";
+      const entries = await req.session.home.list(path);
+      res.json({ path: req.session.home.toRelative(req.session.home.resolve(path)), entries });
+    }),
+  );
+
+  app.post(
+    "/sessions/:id/home/import",
+    requireSession,
+    asHandler(async (req, res) => {
+      const name = typeof req.query.name === "string" ? req.query.name : "";
+      if (!name) throw new AppError(400, "Missing file name");
+      const path = await req.session.home.write("CloudVault", name, req, config.profile.maxImportBytes);
+      res.json({ path });
+    }),
+  );
+
+  app.get(
+    "/sessions/:id/home/file",
+    requireSession,
+    asHandler(async (req, res) => {
+      const path = typeof req.query.path === "string" ? req.query.path : "";
+      const [absolute] = await req.session.home.resolveFiles([path]);
+      if (!absolute) throw new AppError(404, "File not found");
+      const info = await stat(absolute);
+      res.writeHead(200, {
+        "Content-Type": "application/octet-stream",
+        "Content-Length": String(info.size),
+        "X-File-Name": encodeURIComponent(basename(absolute)),
+      });
+      const stream = createReadStream(absolute);
+      res.on("close", () => stream.destroy());
+      stream.pipe(res);
     }),
   );
 

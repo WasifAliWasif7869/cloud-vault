@@ -31,3 +31,16 @@ export interface ConsumerOptions {
   kind: "audio" | "video";
   rtpParameters: Record<string, unknown>;
 }
+
+export interface HomeEntry {
+  name: string;
+  path: string;
+  kind: "file" | "folder";
+  size: number;
+  modifiedAt: string;
+}
+
+export interface HomeListing {
+  path: string;
+  entries: HomeEntry[];
+}

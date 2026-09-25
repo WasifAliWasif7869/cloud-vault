@@ -1,7 +1,9 @@
+import { randomUUID } from "node:crypto";
 import { mkdir, readFile, readlink, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { type BrowserContext, type CDPSession, chromium, type Page } from "playwright";
+import { type BrowserContext, type CDPSession, chromium, type FileChooser, type Page } from "playwright";
 import { config } from "./config.ts";
+import { Home } from "./home.ts";
 import { safeUrl } from "./url-guard.ts";
 import { XInput } from "./xinput.ts";
 
@@ -69,7 +71,15 @@ export type InputMessage =
   | { type: "back" | "forward" | "reload" }
   | { type: "newTab"; url?: string }
   | { type: "switchTab"; id: string }
-  | { type: "closeTab"; id: string };
+  | { type: "closeTab"; id: string }
+  | { type: "chooseFiles"; id: string; paths?: string[] }
+  | { type: "cancelFileChooser"; id: string };
+
+export interface FileChooserInfo {
+  id: string;
+  multiple: boolean;
+  accept: string;
+}
 
 interface Tab {
   id: string;
@@ -133,8 +143,11 @@ export class SessionBrowser {
   profileDir: string;
   onTabsChanged: ((tabs: TabInfo[]) => void) | undefined;
   onCursorChanged: ((cursor: string) => void) | undefined;
+  onFileChooser: ((chooser: FileChooserInfo) => void) | undefined;
 
   context: BrowserContext | null;
+  home: Home;
+  choosers: Map<string, FileChooser>;
   xinput: XInput;
   tabs: Tab[];
   activeTabId: string | null;
@@ -152,6 +165,7 @@ export class SessionBrowser {
     profileDir,
     onTabsChanged,
     onCursorChanged,
+    onFileChooser,
   }: {
     display: string;
     sink: string;
@@ -159,6 +173,7 @@ export class SessionBrowser {
     profileDir: string;
     onTabsChanged?: (tabs: TabInfo[]) => void;
     onCursorChanged?: (cursor: string) => void;
+    onFileChooser?: (chooser: FileChooserInfo) => void;
   }) {
     this.display = display;
     this.sink = sink;
@@ -166,8 +181,11 @@ export class SessionBrowser {
     this.profileDir = profileDir;
     this.onTabsChanged = onTabsChanged;
     this.onCursorChanged = onCursorChanged;
+    this.onFileChooser = onFileChooser;
 
     this.context = null;
+    this.home = new Home(join(profileDir, "home"));
+    this.choosers = new Map();
     this.xinput = new XInput({ display, label });
     this.tabs = [];
     this.activeTabId = null;
@@ -190,6 +208,7 @@ export class SessionBrowser {
   async start() {
     await mkdir(this.userDataDir, { recursive: true });
     await clearStaleLocks(this.userDataDir);
+    await this.home.ensure();
 
     this.context = await this.#launch();
     await this.context.addInitScript({ content: DISABLE_PASSKEYS });
@@ -320,6 +339,15 @@ export class SessionBrowser {
       tab.url = frame.url();
       this.publishTabs();
     });
+    page.on("filechooser", (chooser) => void this.#offerFileChooser(chooser));
+    page.on("download", (download) => {
+      void this.home
+        .uniquePath("Downloads", download.suggestedFilename())
+        .then((target) => download.saveAs(target))
+        .catch((error: Error) => {
+          console.warn("download failed", { session: this.label, error: error.message });
+        });
+    });
     page.on("load", async () => {
       const title = await page.title().catch(() => tab.title);
       tab.title = title || NEW_TAB_TITLE;
@@ -392,6 +420,32 @@ export class SessionBrowser {
   #toPage(x: number, y: number) {
     const { top, scale } = this.viewport;
     return { x: x / scale, y: (y - top) / scale };
+  }
+
+  async #offerFileChooser(chooser: FileChooser) {
+    const id = randomUUID();
+    this.choosers.set(id, chooser);
+    const accept =
+      (await chooser
+        .element()
+        .getAttribute("accept")
+        .catch(() => null)) ?? "";
+    this.onFileChooser?.({ id, multiple: chooser.isMultiple(), accept });
+  }
+
+  async #answerFileChooser(id: string, paths: string[]) {
+    const chooser = this.choosers.get(id);
+    if (!chooser) return;
+    this.choosers.delete(id);
+
+    const selected = chooser.isMultiple() ? paths : paths.slice(0, 1);
+    const files = await this.home.resolveFiles(selected).catch((error: Error) => {
+      console.warn("file chooser rejected", { session: this.label, error: error.message });
+      return [];
+    });
+    await chooser.setFiles(files).catch((error: Error) => {
+      console.warn("file chooser failed", { session: this.label, error: error.message });
+    });
   }
 
   async handleInput(message: InputMessage) {
@@ -475,6 +529,12 @@ export class SessionBrowser {
       case "closeTab":
         return this.closeTab(message.id);
 
+      case "chooseFiles":
+        return this.#answerFileChooser(message.id, Array.isArray(message.paths) ? message.paths : []);
+
+      case "cancelFileChooser":
+        return this.#answerFileChooser(message.id, []);
+
       default:
         return;
     }
@@ -503,6 +563,7 @@ export class SessionBrowser {
     await this.context?.close().catch(() => {});
     this.context = null;
     this.tabs = [];
+    this.choosers.clear();
     console.info("browser stopped", { session: this.label });
   }
 }

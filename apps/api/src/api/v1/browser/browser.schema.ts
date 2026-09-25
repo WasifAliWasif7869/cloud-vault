@@ -39,6 +39,26 @@ export const createBookmarkSchema = z.object({
     }, "url must be a http or https address"),
 });
 
+const homePath = z.string().trim().max(1024, { error: "path must be at most 1024 characters" });
+
+export const listHomeSchema = z.object({
+  sessionId,
+  path: homePath.optional().default(""),
+});
+
+export const importHomeFilesSchema = z.object({
+  sessionId,
+  documentIds: z
+    .array(z.string().min(1).max(128), { error: "documentIds is required" })
+    .min(1, { error: "Select at least one file" })
+    .max(10, { error: "Select at most 10 files at once" }),
+});
+
+export const saveHomeFileSchema = z.object({
+  sessionId,
+  path: homePath.min(1, { error: "path is required" }),
+});
+
 export const bookmarkParamsSchema = z.object({
   bookmarkId: z
     .string({ error: "bookmarkId is required" })
@@ -51,3 +71,6 @@ export type BookmarkParams = z.infer<typeof bookmarkParamsSchema>;
 export type ConnectTransportParams = z.infer<typeof connectTransportSchema>;
 export type ConsumeParams = z.infer<typeof consumeSchema>;
 export type ResumeConsumerParams = z.infer<typeof resumeConsumerSchema>;
+export type ListHomeParams = z.infer<typeof listHomeSchema>;
+export type ImportHomeFilesParams = z.infer<typeof importHomeFilesSchema>;
+export type SaveHomeFileParams = z.infer<typeof saveHomeFileSchema>;

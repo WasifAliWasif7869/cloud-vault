@@ -6,7 +6,10 @@ import {
   connectTransportSchema,
   consumeSchema,
   createBookmarkSchema,
+  importHomeFilesSchema,
+  listHomeSchema,
   resumeConsumerSchema,
+  saveHomeFileSchema,
   sessionParamsSchema,
 } from "./browser.schema.js";
 
@@ -22,3 +25,6 @@ browserRouter.post("/consume/resume", validateSchema(resumeConsumerSchema), brow
 browserRouter.get("/bookmarks", browserController.listBookmarks);
 browserRouter.post("/bookmarks", validateSchema(createBookmarkSchema), browserController.createBookmark);
 browserRouter.delete("/bookmarks", validateSchema(bookmarkParamsSchema), browserController.deleteBookmark);
+browserRouter.get("/home", validateSchema(listHomeSchema), browserController.listHome);
+browserRouter.post("/home/import", validateSchema(importHomeFilesSchema), browserController.importHomeFiles);
+browserRouter.post("/home/save", validateSchema(saveHomeFileSchema), browserController.saveHomeFile);
