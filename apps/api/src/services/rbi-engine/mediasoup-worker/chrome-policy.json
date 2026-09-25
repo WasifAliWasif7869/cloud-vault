@@ -1,0 +1,15 @@
+{
+  "URLBlocklist": [
+    "file://*",
+    "chrome://flags",
+    "chrome://net-internals",
+    "chrome://inspect"
+  ],
+  "DownloadRestrictions": 0,
+  "PromptForDownloadLocation": false,
+  "BrowserSignin": 0,
+  "SyncDisabled": true,
+  "IncognitoModeAvailability": 1,
+  "BrowserGuestModeEnabled": false,
+  "BrowserAddPersonEnabled": false
+}

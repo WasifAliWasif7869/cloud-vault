@@ -22,6 +22,11 @@ def main():
             kind = message.get("type")
             if kind == "move":
                 xtest.fake_input(screen, X.MotionNotify, x=int(message["x"]), y=int(message["y"]))
+            elif kind == "key":
+                keycode = screen.keysym_to_keycode(int(message["keysym"]))
+                if not keycode:
+                    continue
+                xtest.fake_input(screen, X.KeyPress if message.get("down") else X.KeyRelease, keycode)
             elif kind in ("down", "up"):
                 button = BUTTONS.get(message.get("button"), 1)
                 xtest.fake_input(screen, X.ButtonPress if kind == "down" else X.ButtonRelease, button)

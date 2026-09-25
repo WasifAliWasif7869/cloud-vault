@@ -13,12 +13,13 @@ interface WorkerFetchOptions {
   method?: "GET" | "POST" | "DELETE";
   stream?: Readable;
   json?: unknown;
+  signal?: AbortSignal;
 }
 
 export const workerFetch = async (
   baseUrl: string,
   path: string,
-  { ownerId, method, stream, json }: WorkerFetchOptions,
+  { ownerId, method, stream, json, signal }: WorkerFetchOptions,
 ): Promise<Response> => {
   const headers: Record<string, string> = {
     Authorization: `Bearer ${config.rbi.workerSecret}`,
@@ -33,6 +34,7 @@ export const workerFetch = async (
       method: method ?? (json === undefined && !stream ? "GET" : "POST"),
       headers,
       body: stream ?? (json === undefined ? undefined : JSON.stringify(json)),
+      signal,
       ...(stream ? { duplex: "half" } : {}),
     } as RequestInit);
   } catch {

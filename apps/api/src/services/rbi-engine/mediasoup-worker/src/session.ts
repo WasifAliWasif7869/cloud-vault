@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { types } from "mediasoup";
 import type { WebSocket } from "ws";
 import { AppError } from "./app-error.ts";
-import { type FileChooserInfo, type InputMessage, SessionBrowser, type TabInfo } from "./browser.ts";
+import { type DownloadInfo, type FileChooserInfo, type InputMessage, SessionBrowser, type TabInfo } from "./browser.ts";
 import { config } from "./config.ts";
 import { Display } from "./display.ts";
 import { Capture, type IngestPorts } from "./ffmpeg.ts";
@@ -12,7 +12,9 @@ import { allocateClientPort, getRouter, releaseClientPort } from "./mediasoup.ts
 type OutboundMessage =
   | { type: "tabs"; tabs: TabInfo[] }
   | { type: "cursor"; cursor: string }
-  | ({ type: "fileChooser" } & FileChooserInfo);
+  | ({ type: "fileChooser" } & FileChooserInfo)
+  | ({ type: "download" } & DownloadInfo)
+  | { type: "closed" };
 
 const profileDirFor = (ownerId: string) =>
   join(config.profile.root, ownerId.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 64) || "anonymous");
@@ -31,6 +33,7 @@ export class Session {
   createdAt: number;
   lastSeenAt: number;
   closing: boolean;
+  onEnded: (() => void) | undefined;
   display: Display;
 
   browser: SessionBrowser | null;
@@ -44,8 +47,9 @@ export class Session {
   inputTokens: Set<string>;
   sockets: Set<WebSocket>;
 
-  constructor({ index, ownerId }: { index: number; ownerId: string }) {
+  constructor({ index, ownerId, onEnded }: { index: number; ownerId: string; onEnded?: () => void }) {
     this.id = randomUUID();
+    this.onEnded = onEnded;
     this.index = index;
     this.ownerId = ownerId;
     this.createdAt = Date.now();
@@ -90,6 +94,11 @@ export class Session {
       onTabsChanged: (tabs) => this.broadcast({ type: "tabs", tabs }),
       onCursorChanged: (cursor) => this.broadcast({ type: "cursor", cursor }),
       onFileChooser: (chooser) => this.broadcast({ type: "fileChooser", ...chooser }),
+      onDownload: (download) => this.broadcast({ type: "download", ...download }),
+      onClosed: () => {
+        this.broadcast({ type: "closed" });
+        this.onEnded?.();
+      },
     });
     await this.browser.start();
 

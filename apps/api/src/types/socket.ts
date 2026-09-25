@@ -13,7 +13,18 @@ export interface SubscriptionUpdatedPayload {
   subscription: AuthUserType["subscription"];
 }
 
+export interface BrowserTransferPayload {
+  transferId: string;
+  name: string;
+  loaded: number;
+  total: number;
+  status: "transferring" | "saved" | "exist" | "cancelled" | "failed";
+  documentId?: string;
+  error?: string;
+}
+
 export interface ServerToClientEvents {
+  "browser-transfer": (data: BrowserTransferPayload) => void;
   "thumbnail-generated": (data: ThumbnailGeneratedPayload) => void;
   "documents-deleted": (data: { documentIds: string[] }) => void;
   "documents-added": (data: { documentIds: string[] }) => void;
@@ -69,4 +80,8 @@ export const emitSessionAdded = (userId: string, session: ClientSession) => {
 export const emitSessionsRevoked = (userId: string, sessionIds: string[]) => {
   if (!sessionIds.length) return;
   socketEmitter.to(userId).emit("sessions-revoked", { sessionIds });
+};
+
+export const emitBrowserTransfer = (userId: string, data: BrowserTransferPayload) => {
+  socketEmitter.to(userId).emit("browser-transfer", data);
 };

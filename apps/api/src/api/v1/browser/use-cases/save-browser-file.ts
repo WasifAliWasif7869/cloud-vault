@@ -9,60 +9,35 @@ import { generateUUID, tryFn } from "../../../../lib/global-functions.js";
 import * as storage from "../../../../lib/storage.js";
 import { getContainer } from "../../../../services/rbi-engine/container-manager.js";
 import { workerFetch } from "../../../../services/rbi-engine/worker-client.js";
-import { emitDocumentsAdded } from "../../../../types/socket.js";
+import { type BrowserTransferPayload, emitBrowserTransfer, emitDocumentsAdded } from "../../../../types/socket.js";
 import { assertStorageQuota, findOwnDocumentByHash, syncFileCounts } from "../../documents/files.shared.js";
 import { generateThumbnailQueue } from "../../documents/queues/generate-thumbnail.js";
+import { finishTransfer, startTransfer } from "../browser-transfers.js";
+
+const PROGRESS_INTERVAL_MS = 500;
 
 const extensionOf = (name: string) => (name.includes(".") ? (name.split(".").pop() ?? null) : null);
 
-export const saveBrowserFile = async (user: AuthUserType, sessionId: string, path: string) => {
-  const userId = user._id.toString();
-  const container = getContainer(userId);
-  if (!container) throw AppError.notFound("Browser session not found");
+interface TransferContext {
+  user: AuthUserType;
+  userId: string;
+  transferId: string;
+  signal: AbortSignal;
+  source: Readable;
+  name: string;
+  size: number;
+}
 
-  const response = await workerFetch(
-    container.workerUrl,
-    `/sessions/${sessionId}/home/file?path=${encodeURIComponent(path)}`,
-    { ownerId: userId },
-  );
-  if (!response.body) throw AppError.internal("The browser returned an empty file");
-
-  const size = Number(response.headers.get("content-length") ?? 0);
-  const name = decodeURIComponent(response.headers.get("x-file-name") ?? "") || "file";
-  const source = Readable.fromWeb(response.body as WebReadableStream<Uint8Array>);
-
-  const [quotaError] = await tryFn(() => assertStorageQuota({ user, size }));
-  if (quotaError) {
-    source.destroy();
-    throw quotaError;
-  }
-
-  const extension = extensionOf(name);
-  const bucketKey = `documents/${userId}/${generateUUID()}${extension ? `.${extension}` : ""}`;
-  const hasher = createHash("sha256");
-  const body = new PassThrough();
-  body.on("data", (chunk: Buffer) => hasher.update(chunk));
-  source.on("error", (error) => body.destroy(error));
-  source.pipe(body);
-
-  await storage.uploadFileWithStream(bucketKey, body);
-  const hash = hasher.digest("hex");
-
+const createDocument = async ({ user, userId, name, size }: TransferContext, bucketKey: string, hash: string) => {
   const existing = await findOwnDocumentByHash(userId, hash);
   if (existing) {
     await storage.deleteFileFromBucket(bucketKey).catch(() => {});
-    return { status: "exist" as const, documentId: existing.documentId };
+    return { status: "exist" as const, documentId: existing.documentId ?? undefined };
   }
 
+  const extension = extensionOf(name);
   const mimeType = await storage.detectMimeTypeFromKey(bucketKey);
-  const storedFile = await FileModel.insertOne({
-    hash,
-    size,
-    mimeType,
-    bucketKey,
-    refCount: 0,
-    userCount: 0,
-  });
+  const storedFile = await FileModel.insertOne({ hash, size, mimeType, bucketKey, refCount: 0, userCount: 0 });
 
   const session = await mongoose.startSession();
   session.startTransaction();
@@ -98,6 +73,83 @@ export const saveBrowserFile = async (user: AuthUserType, sessionId: string, pat
   await syncFileCounts(storedFile._id);
   await generateThumbnailQueue.add("generateThumbnail", { fileId: storedFile._id.toString() });
   emitDocumentsAdded(userId, [document.documentId!]);
+  return { status: "saved" as const, documentId: document.documentId ?? undefined };
+};
 
-  return { status: "saved" as const, documentId: document.documentId };
+const runTransfer = async (context: TransferContext) => {
+  const { userId, transferId, signal, source, name, size } = context;
+  const emit = (update: Pick<BrowserTransferPayload, "loaded" | "status"> & Partial<BrowserTransferPayload>) =>
+    emitBrowserTransfer(userId, { transferId, name, total: size, ...update });
+
+  const extension = extensionOf(name);
+  const bucketKey = `documents/${userId}/${generateUUID()}${extension ? `.${extension}` : ""}`;
+  const hasher = createHash("sha256");
+  const body = new PassThrough();
+  let loaded = 0;
+  let lastEmit = 0;
+
+  body.on("data", (chunk: Buffer) => {
+    hasher.update(chunk);
+    loaded += chunk.length;
+    const now = Date.now();
+    if (now - lastEmit < PROGRESS_INTERVAL_MS) return;
+    lastEmit = now;
+    emit({ loaded, status: "transferring" });
+  });
+  source.on("error", (error) => body.destroy(error));
+  signal.addEventListener("abort", () => source.destroy(new Error("cancelled")), { once: true });
+  source.pipe(body);
+
+  try {
+    await storage.uploadFileWithStream(bucketKey, body);
+    if (signal.aborted) throw new Error("cancelled");
+    const result = await createDocument(context, bucketKey, hasher.digest("hex"));
+    emit({ loaded: size, ...result });
+  } catch (error) {
+    await storage.deleteFileFromBucket(bucketKey).catch(() => {});
+    if (signal.aborted) {
+      emit({ loaded, status: "cancelled" });
+      return;
+    }
+    console.error("browser transfer failed", { transferId, error });
+    emit({
+      loaded,
+      status: "failed",
+      error: error instanceof AppError ? error.message : "Could not save that file to CloudVault",
+    });
+  } finally {
+    finishTransfer(transferId);
+  }
+};
+
+export const saveBrowserFile = async (user: AuthUserType, sessionId: string, path: string) => {
+  const userId = user._id.toString();
+  const container = getContainer(userId);
+  if (!container) throw AppError.notFound("Browser session not found");
+
+  const { transferId, signal } = startTransfer(userId);
+  const [fetchError, response] = await tryFn(() =>
+    workerFetch(container.workerUrl, `/sessions/${sessionId}/home/file?path=${encodeURIComponent(path)}`, {
+      ownerId: userId,
+      signal,
+    }),
+  );
+  if (fetchError || !response?.body) {
+    finishTransfer(transferId);
+    throw fetchError ?? AppError.internal("The browser returned an empty file");
+  }
+
+  const size = Number(response.headers.get("content-length") ?? 0);
+  const name = decodeURIComponent(response.headers.get("x-file-name") ?? "") || "file";
+  const source = Readable.fromWeb(response.body as WebReadableStream<Uint8Array>);
+
+  const [quotaError] = await tryFn(() => assertStorageQuota({ user, size }));
+  if (quotaError) {
+    source.destroy();
+    finishTransfer(transferId);
+    throw quotaError;
+  }
+
+  void runTransfer({ user, userId, transferId, signal, source, name, size });
+  return { transferId, name, size };
 };

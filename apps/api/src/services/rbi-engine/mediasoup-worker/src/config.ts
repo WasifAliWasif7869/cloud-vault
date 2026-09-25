@@ -28,6 +28,7 @@ export const config = {
 
   browser: {
     channel: process.env.RBI_BROWSER_CHANNEL ?? "chrome",
+    nativeUi: process.env.RBI_NATIVE_UI !== "false",
   },
 
   screen: {

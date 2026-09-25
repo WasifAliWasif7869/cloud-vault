@@ -3,6 +3,7 @@ import { validateSchema } from "../../../middleware/validator.middleware.js";
 import * as browserController from "./browser.controller.js";
 import {
   bookmarkParamsSchema,
+  cancelTransferSchema,
   connectTransportSchema,
   consumeSchema,
   createBookmarkSchema,
@@ -28,3 +29,4 @@ browserRouter.delete("/bookmarks", validateSchema(bookmarkParamsSchema), browser
 browserRouter.get("/home", validateSchema(listHomeSchema), browserController.listHome);
 browserRouter.post("/home/import", validateSchema(importHomeFilesSchema), browserController.importHomeFiles);
 browserRouter.post("/home/save", validateSchema(saveHomeFileSchema), browserController.saveHomeFile);
+browserRouter.delete("/home/save", validateSchema(cancelTransferSchema), browserController.cancelHomeSave);

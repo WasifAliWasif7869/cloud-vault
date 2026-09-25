@@ -7,7 +7,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
        ffmpeg pulseaudio pulseaudio-utils x11-utils xvfb \
-       python3 python3-pip python3-xlib build-essential \
+       python3 python3-pip python3-xlib xclip build-essential \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /opt/rbi
@@ -25,6 +25,10 @@ RUN if [ "$TARGETARCH" = "amd64" ]; then npx playwright install --with-deps chro
 COPY src/services/rbi-engine/mediasoup-worker/server.ts ./
 COPY src/services/rbi-engine/mediasoup-worker/src ./src
 COPY src/services/rbi-engine/mediasoup-worker/entrypoint.sh ./
+COPY src/services/rbi-engine/mediasoup-worker/chrome-policy.json /tmp/chrome-policy.json
+RUN mkdir -p /etc/opt/chrome/policies/managed /etc/chromium/policies/managed \
+    && cp /tmp/chrome-policy.json /etc/opt/chrome/policies/managed/cloudvault.json \
+    && mv /tmp/chrome-policy.json /etc/chromium/policies/managed/cloudvault.json
 
 RUN chmod +x entrypoint.sh \
     && mkdir -p /tmp/rbi-runtime /tmp/.X11-unix /profile \

@@ -48,7 +48,7 @@ class SessionManager {
     if (index === null) throw new AppError(503, "Session limit reached");
 
     this.usedIndexes.add(index);
-    const session = new Session({ index, ownerId });
+    const session: Session = new Session({ index, ownerId, onEnded: () => void this.destroy(session.id) });
     this.sessions.set(session.id, session);
     this.byOwner.set(ownerId, session.id);
 

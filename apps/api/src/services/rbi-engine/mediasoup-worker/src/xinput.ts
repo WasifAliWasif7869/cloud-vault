@@ -5,7 +5,44 @@ const SCRIPT = fileURLToPath(new URL("./xinput.py", import.meta.url));
 
 export type XButton = "left" | "middle" | "right" | "back" | "forward";
 
-export type XInputMessage = { type: "move"; x: number; y: number } | { type: "down" | "up"; button: XButton };
+export type XInputMessage =
+  | { type: "move"; x: number; y: number }
+  | { type: "down" | "up"; button: XButton }
+  | { type: "key"; keysym: number; down: boolean };
+
+const NAMED_KEYSYMS: Record<string, number> = {
+  Backspace: 0xff08,
+  Tab: 0xff09,
+  Enter: 0xff0d,
+  Escape: 0xff1b,
+  Delete: 0xffff,
+  Home: 0xff50,
+  ArrowLeft: 0xff51,
+  ArrowUp: 0xff52,
+  ArrowRight: 0xff53,
+  ArrowDown: 0xff54,
+  PageUp: 0xff55,
+  PageDown: 0xff56,
+  End: 0xff57,
+  Insert: 0xff63,
+  ContextMenu: 0xff67,
+  Shift: 0xffe1,
+  Control: 0xffe3,
+  CapsLock: 0xffe5,
+  Alt: 0xffe9,
+  Meta: 0xffeb,
+  ...Object.fromEntries(Array.from({ length: 12 }, (_, index) => [`F${index + 1}`, 0xffbe + index])),
+};
+
+const CONTROL = 0xffe3;
+const LOWER_V = 0x76;
+
+export const keysymFor = (key: string) => {
+  const named = NAMED_KEYSYMS[key];
+  if (named) return named;
+  const code = key.length === 1 ? key.charCodeAt(0) : Number.NaN;
+  return code >= 0x20 && code <= 0xff ? code : null;
+};
 
 export class XInput {
   display: string;
@@ -48,6 +85,34 @@ export class XInput {
   send(message: XInputMessage) {
     if (!this.ready || !this.child) return false;
     this.child.stdin.write(`${JSON.stringify(message)}\n`);
+    return true;
+  }
+
+  key(key: string, down: boolean) {
+    const keysym = keysymFor(key);
+    if (keysym === null) return false;
+    return this.send({ type: "key", keysym, down });
+  }
+
+  async paste(text: string) {
+    if (!this.ready) return false;
+    const copied = await new Promise<boolean>((resolve) => {
+      const xclip = spawn("xclip", ["-selection", "clipboard"], { env: { ...process.env, DISPLAY: this.display } });
+      xclip.on("error", () => resolve(false));
+      xclip.on("exit", (code) => resolve(code === 0));
+      xclip.stdin.on("error", () => {});
+      xclip.stdin.end(text);
+    });
+    if (!copied) return false;
+
+    for (const [keysym, down] of [
+      [CONTROL, true],
+      [LOWER_V, true],
+      [LOWER_V, false],
+      [CONTROL, false],
+    ] as const) {
+      this.send({ type: "key", keysym, down });
+    }
     return true;
   }
 

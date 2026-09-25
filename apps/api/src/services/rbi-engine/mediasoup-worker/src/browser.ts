@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, readlink, rm, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { type BrowserContext, type CDPSession, chromium, type FileChooser, type Page } from "playwright";
 import { config } from "./config.ts";
 import { Home } from "./home.ts";
@@ -15,6 +15,7 @@ const SINGLETON_FILES = ["SingletonLock", "SingletonSocket", "SingletonCookie"];
 // is what makes it render its own new-tab screen rather than a blank page.
 const BLANK_URL = "about:blank";
 const NEW_TAB_TITLE = "New tab";
+const NATIVE_NEW_TAB = "chrome://newtab/";
 const MAX_PASTE_LENGTH = 100_000;
 
 const DISABLE_PASSKEYS = `(() => {
@@ -74,6 +75,11 @@ export type InputMessage =
   | { type: "closeTab"; id: string }
   | { type: "chooseFiles"; id: string; paths?: string[] }
   | { type: "cancelFileChooser"; id: string };
+
+export interface DownloadInfo {
+  name: string;
+  path: string;
+}
 
 export interface FileChooserInfo {
   id: string;
@@ -144,10 +150,15 @@ export class SessionBrowser {
   onTabsChanged: ((tabs: TabInfo[]) => void) | undefined;
   onCursorChanged: ((cursor: string) => void) | undefined;
   onFileChooser: ((chooser: FileChooserInfo) => void) | undefined;
+  onDownload: ((download: DownloadInfo) => void) | undefined;
+  onClosed: (() => void) | undefined;
 
   context: BrowserContext | null;
   home: Home;
   choosers: Map<string, FileChooser>;
+  tracking: Map<Page, Promise<Tab>>;
+  ticks: number;
+  primaryWindowId: number | null;
   xinput: XInput;
   tabs: Tab[];
   activeTabId: string | null;
@@ -166,6 +177,8 @@ export class SessionBrowser {
     onTabsChanged,
     onCursorChanged,
     onFileChooser,
+    onDownload,
+    onClosed,
   }: {
     display: string;
     sink: string;
@@ -174,6 +187,8 @@ export class SessionBrowser {
     onTabsChanged?: (tabs: TabInfo[]) => void;
     onCursorChanged?: (cursor: string) => void;
     onFileChooser?: (chooser: FileChooserInfo) => void;
+    onDownload?: (download: DownloadInfo) => void;
+    onClosed?: () => void;
   }) {
     this.display = display;
     this.sink = sink;
@@ -182,10 +197,15 @@ export class SessionBrowser {
     this.onTabsChanged = onTabsChanged;
     this.onCursorChanged = onCursorChanged;
     this.onFileChooser = onFileChooser;
+    this.onDownload = onDownload;
+    this.onClosed = onClosed;
 
     this.context = null;
     this.home = new Home(join(profileDir, "home"));
     this.choosers = new Map();
+    this.tracking = new Map();
+    this.ticks = 0;
+    this.primaryWindowId = null;
     this.xinput = new XInput({ display, label });
     this.tabs = [];
     this.activeTabId = null;
@@ -214,8 +234,13 @@ export class SessionBrowser {
     await this.context.addInitScript({ content: DISABLE_PASSKEYS });
     this.xinput.start();
 
+    this.context.on("page", (page) => void this.#track(page));
+    this.context.on("close", () => {
+      if (!this.stopped) this.onClosed?.();
+    });
+
     const restored = await this.#readTabs();
-    const urls = restored.length > 0 ? restored : [config.session.startUrl];
+    const urls = restored.length > 0 ? restored : [this.#startUrl];
     const [initial] = this.context.pages();
 
     for (const [index, url] of urls.entries()) {
@@ -223,6 +248,8 @@ export class SessionBrowser {
     }
 
     this.cursorTimer = setInterval(() => {
+      this.ticks++;
+      if (config.browser.nativeUi && this.ticks % 4 === 0) this.#syncActiveTab().catch(() => {});
       this.#pollCursor().catch(() => {});
     }, 150);
 
@@ -239,7 +266,11 @@ export class SessionBrowser {
       headless: false,
       viewport: null,
       acceptDownloads: true,
-      ignoreDefaultArgs: ["--enable-automation"],
+      ignoreDefaultArgs: [
+        "--enable-automation",
+        "--disable-extensions",
+        "--disable-component-extensions-with-background-pages",
+      ],
       env: { ...process.env, DISPLAY: this.display, PULSE_SINK: this.sink },
       args: [
         `--window-size=${config.screen.width},${config.screen.height}`,
@@ -311,25 +342,71 @@ export class SessionBrowser {
     this.saveTimer.unref?.();
   }
 
+  get #startUrl() {
+    return config.session.startUrl || (config.browser.nativeUi ? NATIVE_NEW_TAB : "");
+  }
+
   get activeTab(): Tab | null {
     return this.tabs.find((tab) => tab.id === this.activeTabId) ?? this.tabs[0] ?? null;
   }
 
-  async openTab(url: string | null | undefined, existing?: Page) {
+  async openTab(url: string | null | undefined, existing?: Page): Promise<Tab> {
     const context = this.context;
     if (!context) throw new Error("browser is not started");
 
     const page = existing ?? (await context.newPage());
-    const cdp = await context.newCDPSession(page);
-
-    const { windowId } = await cdp.send("Browser.getWindowForTarget");
-    await cdp.send("Browser.setWindowBounds", { windowId, bounds: { windowState: "fullscreen" } });
-
-    const tab: Tab = { id: `tab-${this.tabs.length + 1}-${Date.now()}`, page, cdp, title: NEW_TAB_TITLE, url: "" };
-    this.tabs.push(tab);
+    const tab = await this.#track(page);
     this.activeTabId = tab.id;
 
+    if (url) await page.goto(url, { waitUntil: "commit" }).catch(() => {});
+    this.publishTabs();
+    return tab;
+  }
+
+  #track(page: Page): Promise<Tab> {
+    const pending = this.tracking.get(page);
+    if (pending) return pending;
+    const tracked = this.#register(page);
+    this.tracking.set(page, tracked);
+    return tracked;
+  }
+
+  async #register(page: Page): Promise<Tab> {
+    const context = this.context;
+    if (!context) throw new Error("browser is not started");
+
+    const cdp = await context.newCDPSession(page);
+    const { windowId } = await cdp.send("Browser.getWindowForTarget");
+    this.primaryWindowId ??= windowId;
+
+    if (config.browser.nativeUi && windowId !== this.primaryWindowId && !(await page.opener())) {
+      const url = page.url();
+      this.tracking.delete(page);
+      await cdp.detach().catch(() => {});
+      await page.close().catch(() => {});
+      return this.openTab(url && url !== BLANK_URL ? url : NATIVE_NEW_TAB);
+    }
+
+    await cdp.send("Browser.setWindowBounds", {
+      windowId,
+      bounds: config.browser.nativeUi
+        ? { left: 0, top: 0, width: config.screen.width, height: config.screen.height, windowState: "normal" }
+        : { windowState: "fullscreen" },
+    });
+    await this.#guardNavigation(cdp);
+
+    const tab: Tab = {
+      id: `tab-${this.tabs.length + 1}-${Date.now()}`,
+      page,
+      cdp,
+      title: NEW_TAB_TITLE,
+      url: page.url(),
+    };
+    this.tabs.push(tab);
+    if (config.browser.nativeUi) this.activeTabId = tab.id;
+
     page.on("close", () => {
+      this.tracking.delete(page);
       this.tabs = this.tabs.filter((entry) => entry.id !== tab.id);
       if (this.activeTabId === tab.id) this.activeTabId = this.tabs.at(-1)?.id ?? null;
       this.publishTabs();
@@ -343,7 +420,10 @@ export class SessionBrowser {
     page.on("download", (download) => {
       void this.home
         .uniquePath("Downloads", download.suggestedFilename())
-        .then((target) => download.saveAs(target))
+        .then(async (target) => {
+          await download.saveAs(target);
+          this.onDownload?.({ name: basename(target), path: this.home.toRelative(target) });
+        })
         .catch((error: Error) => {
           console.warn("download failed", { session: this.label, error: error.message });
         });
@@ -354,15 +434,44 @@ export class SessionBrowser {
       this.publishTabs();
     });
 
-    if (url) await page.goto(url, { waitUntil: "commit" }).catch(() => {});
     this.publishTabs();
     return tab;
+  }
+
+  async #guardNavigation(cdp: CDPSession) {
+    cdp.on("Fetch.requestPaused", (event: { requestId: string; request: { url: string } }) => {
+      void safeUrl(event.request.url).then((allowed) =>
+        cdp
+          .send(
+            allowed ? "Fetch.continueRequest" : "Fetch.failRequest",
+            allowed ? { requestId: event.requestId } : { requestId: event.requestId, errorReason: "BlockedByClient" },
+          )
+          .catch(() => {}),
+      );
+    });
+    await cdp.send("Fetch.enable", { patterns: [{ resourceType: "Document", requestStage: "Request" }] });
+  }
+
+  async #syncActiveTab() {
+    if (this.tabs.length < 2) return;
+    const states = await Promise.all(
+      this.tabs.map((tab) =>
+        tab.page
+          .evaluate(() => (globalThis as unknown as { document: { visibilityState: string } }).document.visibilityState)
+          .catch(() => "hidden"),
+      ),
+    );
+    if (this.activeTab && states[this.tabs.indexOf(this.activeTab)] === "visible") return;
+    const visible = this.tabs[states.indexOf("visible")];
+    if (!visible || visible.id === this.activeTabId) return;
+    this.activeTabId = visible.id;
+    this.publishTabs();
   }
 
   async closeTab(id: string) {
     const tab = this.tabs.find((entry) => entry.id === id);
     if (!tab) return;
-    if (this.tabs.length === 1) await this.openTab(config.session.startUrl);
+    if (this.tabs.length === 1) await this.openTab(this.#startUrl);
     await tab.page.close().catch(() => {});
   }
 
@@ -494,6 +603,7 @@ export class SessionBrowser {
       case "keyup": {
         const key = String(message.key ?? "");
         if (!key) return;
+        if (config.browser.nativeUi && this.xinput.key(key, message.type === "keydown")) return;
         return message.type === "keydown"
           ? page.keyboard.down(key).catch(() => this.#rawKey(cdp, key, true))
           : page.keyboard.up(key).catch(() => this.#rawKey(cdp, key, false));
@@ -502,6 +612,7 @@ export class SessionBrowser {
       case "paste": {
         const text = typeof message.text === "string" ? message.text.slice(0, MAX_PASTE_LENGTH) : "";
         if (!text) return;
+        if (config.browser.nativeUi && (await this.xinput.paste(text))) return;
         return page.keyboard.insertText(text).catch(() => {});
       }
 

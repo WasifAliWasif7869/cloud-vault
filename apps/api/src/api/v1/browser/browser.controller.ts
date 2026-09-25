@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import type {
   BookmarkParams,
+  CancelTransferParams,
   ConnectTransportParams,
   ConsumeParams,
   CreateBookmarkParams,
@@ -10,6 +11,7 @@ import type {
   SaveHomeFileParams,
   SessionParams,
 } from "./browser.schema.js";
+import { cancelTransfer } from "./browser-transfers.js";
 import { connectBrowserTransport } from "./use-cases/connect-browser-transport.js";
 import { consumeBrowserMedia, resumeBrowserConsumer } from "./use-cases/consume-browser-media.js";
 import { createBrowserBookmark } from "./use-cases/create-browser-bookmark.js";
@@ -98,9 +100,12 @@ export const importHomeFiles = async (req: Request, res: Response) => {
 
 export const saveHomeFile = async (req: Request, res: Response) => {
   const { sessionId, path } = req.body as SaveHomeFileParams;
-  const result = await saveBrowserFile(req.user, sessionId, path);
-  return res.ok({
-    message: result.status === "exist" ? "File Is Already In CloudVault!!" : "File Saved To CloudVault Successfully!!",
-    ...result,
-  });
+  const transfer = await saveBrowserFile(req.user, sessionId, path);
+  return res.ok({ message: "Saving File To CloudVault!!", ...transfer });
+};
+
+export const cancelHomeSave = async (req: Request, res: Response) => {
+  const { transferId } = req.body as CancelTransferParams;
+  cancelTransfer(req.user._id.toString(), transferId);
+  return res.ok({ message: "Save Cancelled!!" });
 };

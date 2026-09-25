@@ -59,6 +59,10 @@ export const saveHomeFileSchema = z.object({
   path: homePath.min(1, { error: "path is required" }),
 });
 
+export const cancelTransferSchema = z.object({
+  transferId: z.string({ error: "transferId is required" }).uuid("transferId must be a transfer identifier"),
+});
+
 export const bookmarkParamsSchema = z.object({
   bookmarkId: z
     .string({ error: "bookmarkId is required" })
@@ -74,3 +78,4 @@ export type ResumeConsumerParams = z.infer<typeof resumeConsumerSchema>;
 export type ListHomeParams = z.infer<typeof listHomeSchema>;
 export type ImportHomeFilesParams = z.infer<typeof importHomeFilesSchema>;
 export type SaveHomeFileParams = z.infer<typeof saveHomeFileSchema>;
+export type CancelTransferParams = z.infer<typeof cancelTransferSchema>;
