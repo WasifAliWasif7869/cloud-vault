@@ -153,6 +153,10 @@ export class SessionBrowser {
   onFileChooser: ((chooser: FileChooserInfo) => void) | undefined;
   onDownload: ((download: DownloadInfo) => void) | undefined;
   onClosed: (() => void) | undefined;
+  onClipboard: ((text: string) => void) | undefined;
+  clipboard: string;
+  clipboardTimer: NodeJS.Timeout | null;
+  heldKeys: Set<string>;
 
   context: BrowserContext | null;
   home: Home;
@@ -181,6 +185,7 @@ export class SessionBrowser {
     onFileChooser,
     onDownload,
     onClosed,
+    onClipboard,
   }: {
     display: string;
     sink: string;
@@ -192,6 +197,7 @@ export class SessionBrowser {
     onFileChooser?: (chooser: FileChooserInfo) => void;
     onDownload?: (download: DownloadInfo) => void;
     onClosed?: () => void;
+    onClipboard?: (text: string) => void;
   }) {
     this.display = display;
     this.sink = sink;
@@ -203,6 +209,10 @@ export class SessionBrowser {
     this.onFileChooser = onFileChooser;
     this.onDownload = onDownload;
     this.onClosed = onClosed;
+    this.onClipboard = onClipboard;
+    this.clipboard = "";
+    this.clipboardTimer = null;
+    this.heldKeys = new Set();
 
     this.context = null;
     this.home = new Home(join(profileDir, "home"));
@@ -538,6 +548,21 @@ export class SessionBrowser {
     return { x: x / scale, y: (y - top) / scale };
   }
 
+  #scheduleClipboardSync() {
+    if (this.clipboardTimer) clearTimeout(this.clipboardTimer);
+    this.clipboardTimer = setTimeout(() => {
+      this.clipboardTimer = null;
+      void this.#syncClipboard();
+    }, 200);
+  }
+
+  async #syncClipboard() {
+    const text = await this.xinput.readClipboard(MAX_PASTE_LENGTH);
+    if (!text || text.length > MAX_PASTE_LENGTH || text === this.clipboard) return;
+    this.clipboard = text;
+    this.onClipboard?.(text);
+  }
+
   async #offerFileChooser(chooser: FileChooser) {
     const id = randomUUID();
     this.choosers.set(id, chooser);
@@ -586,6 +611,7 @@ export class SessionBrowser {
         const button = message.button ?? "left";
         if (button !== "none" && this.xinput.send({ type: "move", x: message.x, y: message.y })) {
           this.xinput.send({ type: message.type === "mousedown" ? "down" : "up", button });
+          if (message.type === "mouseup") this.#scheduleClipboardSync();
           return;
         }
         return cdp.send("Input.dispatchMouseEvent", {
@@ -610,6 +636,11 @@ export class SessionBrowser {
       case "keyup": {
         const key = String(message.key ?? "");
         if (!key) return;
+        if (message.type === "keydown") this.heldKeys.add(key);
+        else this.heldKeys.delete(key);
+        if (message.type === "keydown" && this.heldKeys.has("Control") && /^[cx]$/i.test(key)) {
+          this.#scheduleClipboardSync();
+        }
         if (config.browser.nativeUi && this.xinput.key(key, message.type === "keydown")) return;
         return message.type === "keydown"
           ? page.keyboard.down(key).catch(() => this.#rawKey(cdp, key, true))
@@ -619,6 +650,7 @@ export class SessionBrowser {
       case "paste": {
         const text = typeof message.text === "string" ? message.text.slice(0, MAX_PASTE_LENGTH) : "";
         if (!text) return;
+        this.clipboard = text;
         if (config.browser.nativeUi && (await this.xinput.paste(text))) return;
         return page.keyboard.insertText(text).catch(() => {});
       }
@@ -671,6 +703,7 @@ export class SessionBrowser {
 
   async stop() {
     this.stopped = true;
+    if (this.clipboardTimer) clearTimeout(this.clipboardTimer);
     this.xinput.stop();
     if (this.cursorTimer) clearInterval(this.cursorTimer);
     if (this.saveTimer) clearTimeout(this.saveTimer);

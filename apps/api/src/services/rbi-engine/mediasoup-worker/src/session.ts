@@ -16,7 +16,8 @@ type OutboundMessage =
   | { type: "cursor"; cursor: string }
   | ({ type: "fileChooser" } & FileChooserInfo)
   | ({ type: "download" } & DownloadInfo)
-  | { type: "closed" };
+  | { type: "closed" }
+  | { type: "clipboard"; text: string };
 
 export type SessionMode = "persistent" | "anonymous";
 
@@ -114,6 +115,7 @@ export class Session {
       onCursorChanged: (cursor) => this.broadcast({ type: "cursor", cursor }),
       onFileChooser: (chooser) => this.broadcast({ type: "fileChooser", ...chooser }),
       onDownload: (download) => this.broadcast({ type: "download", ...download }),
+      onClipboard: (text) => this.broadcast({ type: "clipboard", text }),
       onClosed: () => {
         this.broadcast({ type: "closed" });
         this.onEnded?.();

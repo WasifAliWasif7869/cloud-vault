@@ -1,4 +1,5 @@
 import { type ChildProcessWithoutNullStreams, spawn } from "node:child_process";
+import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 const SCRIPT = fileURLToPath(new URL("./xinput.py", import.meta.url));
@@ -94,16 +95,42 @@ export class XInput {
     return this.send({ type: "key", keysym, down });
   }
 
-  async paste(text: string) {
-    if (!this.ready) return false;
-    const copied = await new Promise<boolean>((resolve) => {
+  readClipboard(maxLength: number) {
+    return new Promise<string | null>((resolve) => {
+      const xclip = spawn("xclip", ["-o", "-selection", "clipboard"], {
+        env: { ...process.env, DISPLAY: this.display },
+        timeout: 1000,
+      });
+      let text = "";
+      xclip.stdout.on("data", (chunk: Buffer) => {
+        text += String(chunk);
+        if (text.length > maxLength) xclip.kill();
+      });
+      xclip.on("error", () => resolve(null));
+      xclip.on("close", (code) => resolve(code === 0 ? text : null));
+    });
+  }
+
+  async writeClipboard(text: string) {
+    const written = await new Promise<boolean>((resolve) => {
       const xclip = spawn("xclip", ["-selection", "clipboard"], { env: { ...process.env, DISPLAY: this.display } });
       xclip.on("error", () => resolve(false));
       xclip.on("exit", (code) => resolve(code === 0));
       xclip.stdin.on("error", () => {});
       xclip.stdin.end(text);
     });
-    if (!copied) return false;
+    if (!written) return false;
+
+    for (let attempt = 0; attempt < 10; attempt++) {
+      if ((await this.readClipboard(text.length + 1)) === text) return true;
+      await delay(20);
+    }
+    return false;
+  }
+
+  async paste(text: string) {
+    if (!this.ready) return false;
+    if (!(await this.writeClipboard(text))) return false;
 
     for (const [keysym, down] of [
       [CONTROL, true],
