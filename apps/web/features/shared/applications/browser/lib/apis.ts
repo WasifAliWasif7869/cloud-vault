@@ -1,4 +1,5 @@
 import { del, get, post } from "@/lib/axios";
+import type { BrowserMode } from "@/stores/use-browser-store";
 import type {
   ConsumerOptions,
   DtlsParameters,
@@ -44,8 +45,8 @@ interface BookmarkResponse extends BaseApiResponse {
   bookmark: BrowserBookmark;
 }
 
-export const startBrowserSession = async () =>
-  (await post<StartSessionResponse>("/browser/session")).data.session;
+export const startBrowserSession = async (mode: BrowserMode) =>
+  (await post<StartSessionResponse>("/browser/session", { mode })).data.session;
 
 export const stopBrowserSession = async (sessionId: string) =>
   del("/browser/session", { data: { sessionId } });

@@ -104,7 +104,9 @@ const establish = async () => {
   store.setConnection("connecting");
 
   try {
-    const session = await startBrowserSession();
+    const session = await startBrowserSession(
+      useBrowserStore.getState().mode ?? "persistent",
+    );
     remoteScreen = session.screen ?? REMOTE_VIEWPORT;
 
     const device = new Device();
