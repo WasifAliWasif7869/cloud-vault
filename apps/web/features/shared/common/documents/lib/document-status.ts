@@ -1,0 +1,14 @@
+import { badgeVariants } from "@/components/ui/badge";
+import type { VariantProps } from "class-variance-authority";
+import { DocumentItem, DocumentStatus } from "../../../types/documents";
+
+export const DOCUMENT_STATUS: Record<
+  Exclude<DocumentStatus, "ready">,
+  { label: string; badge: VariantProps<typeof badgeVariants>["variant"] }
+> = {
+  processing: { label: "Processing", badge: "info" },
+  failed: { label: "Failed", badge: "destructive" },
+};
+
+export const pendingStatus = (document: DocumentItem) =>
+  document.status && document.status !== "ready" ? document.status : null;

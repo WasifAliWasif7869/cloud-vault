@@ -10,6 +10,7 @@ import {
   DocumentCount,
   DocumentIcon,
   DocumentName,
+  DocumentStatusBadge,
 } from "@/features/shared/common/documents/components";
 import { DocumentItem } from "@/features/shared/types/documents";
 import { formatRelativeTime } from "@/lib/date";
@@ -30,6 +31,7 @@ import { useDocumentSelectionHandlers } from "../hooks/use-document-selection-ha
 import { useDocumentsSection } from "../hooks/use-documents-section";
 import { useOpenDocument } from "../hooks/use-open-document";
 import RestoreDocumentItem from "./restore-document-item";
+import RetryProcessingItem from "./retry-processing-item";
 import SelectionActionBar from "./selection-action-bar";
 
 const DeleteDocumentModal = dynamic(
@@ -122,7 +124,9 @@ export default function FilesTable({ files }: { files: DocumentItem[] }) {
         },
       },
     ],
-    { enabled: editingId === null && deletingIds === null && !keyboardCaptured },
+    {
+      enabled: editingId === null && deletingIds === null && !keyboardCaptured,
+    },
   );
 
   const meta = useMemo<FilesTableMeta>(
@@ -168,10 +172,7 @@ export default function FilesTable({ files }: { files: DocumentItem[] }) {
         </thead>
         <tbody>
           {table.getRowModel().rows.map((row) => (
-            <tr
-              key={row.id}
-              className="border-b border-border last:border-b-0"
-            >
+            <tr key={row.id} className="border-b border-border last:border-b-0">
               {row.getAllCells().map((cell) => (
                 <td key={cell.id} className="px-3 py-1.5 first:pl-4">
                   <table.FlexRender cell={cell} />
@@ -225,6 +226,7 @@ function FileNameCell({
             isEditing={isEditing}
             onStopEditing={meta.onStopEditing}
           />
+          <DocumentStatusBadge document={document} />
           {document.type === "folder" && (
             <DocumentCount>{document.childCount ?? 0}</DocumentCount>
           )}
@@ -240,7 +242,10 @@ function FileNameCell({
           Open
         </ContextMenuItem>
         <RestoreDocumentItem documentId={document.documentId} />
-        <ContextMenuItem onClick={() => meta.onStartEditing(document.documentId)}>
+        <RetryProcessingItem document={document} />
+        <ContextMenuItem
+          onClick={() => meta.onStartEditing(document.documentId)}
+        >
           Rename
         </ContextMenuItem>
         <ContextMenuItem

@@ -1,10 +1,13 @@
 import FolderIcon from "@/components/icons/folder-icon";
 import { Image } from "@/components/shared/image";
+import { Badge } from "@/components/ui/badge";
 import { useRenameDocument } from "@/features/shared/hooks/use-rename-document";
 import { cn } from "@/lib/utils";
+import { Loader2, TriangleAlert } from "lucide-react";
 import mime from "mime-types";
 import { KeyboardEvent, PropsWithChildren } from "react";
 import { DocumentItem } from "../../types/documents";
+import { DOCUMENT_STATUS, pendingStatus } from "./lib/document-status";
 import { customExtensions } from "./file-type-icon/custom-extensions";
 import {
   fallbackIcon,
@@ -119,13 +122,22 @@ export const DocumentIcon = ({
   const IconFile = iconMap[key] ?? fallbackIcon;
   const tone = fileToneMap[key] ?? fallbackTone;
   const icon = <IconFile className={cn(className, tone)} />;
+  const status = pendingStatus(document);
 
-  if (!document.thumbnail) return icon;
+  if (!document.thumbnail) {
+    if (!status) return icon;
+    return (
+      <div className={cn("relative grid place-items-center", className)}>
+        {icon}
+        <DocumentStatusOverlay status={status} />
+      </div>
+    );
+  }
 
   return (
     <div
       className={cn(
-        "grid place-items-center overflow-hidden rounded-md bg-muted",
+        "relative grid place-items-center overflow-hidden rounded-md bg-muted",
         className,
       )}
     >
@@ -139,6 +151,49 @@ export const DocumentIcon = ({
       >
         {icon}
       </Image>
+      {status && <DocumentStatusOverlay status={status} />}
     </div>
+  );
+};
+
+const DocumentStatusOverlay = ({
+  status,
+}: {
+  status: NonNullable<ReturnType<typeof pendingStatus>>;
+}) => {
+  const config = DOCUMENT_STATUS[status];
+  return (
+    <div
+      className="absolute inset-0 grid place-items-center rounded-md bg-surface-0/60 data-failed:bg-destructive/25"
+      data-failed={status === "failed" || undefined}
+      role="status"
+      aria-label={config.label}
+      title={config.label}
+    >
+      {status === "processing" ? (
+        <Loader2 className="size-1/3 min-h-3 min-w-3 animate-spin text-info-text" />
+      ) : (
+        <TriangleAlert className="size-1/3 min-h-3 min-w-3 text-destructive-text" />
+      )}
+    </div>
+  );
+};
+
+export const DocumentStatusBadge = ({
+  document,
+}: {
+  document: DocumentItem;
+}) => {
+  const status = pendingStatus(document);
+  if (!status) return null;
+  const config = DOCUMENT_STATUS[status];
+  return (
+    <Badge variant={config.badge}>
+      <span
+        className="size-1.5 rounded-full bg-current data-processing:animate-pulse"
+        data-processing={status === "processing" || undefined}
+      />
+      {config.label}
+    </Badge>
   );
 };

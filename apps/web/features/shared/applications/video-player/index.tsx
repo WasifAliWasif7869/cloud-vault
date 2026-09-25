@@ -9,6 +9,7 @@ import {
 
 import { DocumentItem } from "../../types/documents";
 import StoryboardTimeSlider from "./components/storyboard-time-slider";
+import { configureHlsProvider, videoSource } from "./lib/hls-provider";
 import { useStoryboardThumbnails } from "./lib/use-storyboard-thumbnails";
 
 export default function VideoPlayer({ document }: { document: DocumentItem }) {
@@ -17,12 +18,10 @@ export default function VideoPlayer({ document }: { document: DocumentItem }) {
   return (
     <div className="flex grow items-center justify-center">
       <MediaPlayer
-        title="Sprite Fight"
-        src={{
-          src: document.fileUri!,
-          type: "video/mp4",
-        }}
+        title={document.name}
+        src={videoSource(document)}
         crossOrigin="use-credentials"
+        onProviderChange={configureHlsProvider}
       >
         <MediaProvider />
         <DefaultVideoLayout

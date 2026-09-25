@@ -9,12 +9,14 @@ import {
   DocumentIcon,
   DocumentName,
 } from "@/features/shared/common/documents/components";
+import { DOCUMENT_STATUS } from "@/features/shared/common/documents/lib/document-status";
 import { DocumentItem } from "@/features/shared/types/documents";
 import { formatBytes } from "@/lib/format";
 import { useDocumentSelectionHandlers } from "../hooks/use-document-selection-handlers";
 import { useDocumentsSection } from "../hooks/use-documents-section";
 import { useOpenDocument } from "../hooks/use-open-document";
 import RestoreDocumentItem from "./restore-document-item";
+import RetryProcessingItem from "./retry-processing-item";
 
 export default function FileTile({
   document,
@@ -38,7 +40,10 @@ export default function FileTile({
 
   return (
     <ContextMenu>
-      <ContextMenuTrigger onContextMenu={handleContextMenu} className="relative">
+      <ContextMenuTrigger
+        onContextMenu={handleContextMenu}
+        className="relative"
+      >
         <div
           className="max-h-32 p-2 items-center h-fit overflow-hidden flex flex-col gap-1 rounded-md cursor-pointer transition-[background-color,transform] duration-(--duration-fast) ease-out-quad hover:bg-primary/15 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-active:bg-primary/25! data-active:ring-1 data-active:ring-primary/40"
           data-active={isSelected || undefined}
@@ -57,7 +62,9 @@ export default function FileTile({
           <DocumentCount>
             {document.type === "folder"
               ? (document.childCount ?? 0)
-              : formatBytes(document.size)}
+              : document.status && document.status !== "ready"
+                ? DOCUMENT_STATUS[document.status].label
+                : formatBytes(document.size)}
           </DocumentCount>
         </div>
       </ContextMenuTrigger>
@@ -71,6 +78,7 @@ export default function FileTile({
           Open
         </ContextMenuItem>
         <RestoreDocumentItem documentId={document.documentId} />
+        <RetryProcessingItem document={document} />
         <ContextMenuItem onClick={onStartEditing}>Rename</ContextMenuItem>
         <ContextMenuItem variant="destructive" onClick={onDelete}>
           {isTrashed ? "Delete permanently" : "Delete"}

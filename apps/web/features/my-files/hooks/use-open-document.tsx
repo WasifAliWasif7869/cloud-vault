@@ -1,3 +1,4 @@
+import { pendingStatus } from "@/features/shared/common/documents/lib/document-status";
 import { DocumentItem } from "@/features/shared/types/documents";
 import { useWindowsStore } from "@/stores/use-windows-store";
 import { useDocumentFilters } from "./use-documents-filters";
@@ -9,6 +10,7 @@ export function useOpenDocument() {
   const { setParentId } = useDocumentFilters();
 
   return (document: DocumentItem) => {
+    if (pendingStatus(document)) return;
     if (document.type === "folder") {
       if (isTrashed) return;
       setParentId(document.documentId, document.connectorId);

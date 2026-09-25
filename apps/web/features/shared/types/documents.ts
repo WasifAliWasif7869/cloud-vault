@@ -2,6 +2,8 @@ export type DocumentType = "file" | "folder";
 
 export type DocumentSource = "GoogleDrive" | "uploaded";
 
+export type DocumentStatus = "processing" | "ready" | "failed";
+
 export interface DocumentItem {
   _id: string;
   userId: string;
@@ -23,6 +25,7 @@ export interface DocumentItem {
   thumbnail: string | null;
   trashed: boolean;
   type: DocumentType;
+  status?: DocumentStatus;
   childCount?: number;
   meta: {
     columns?: number;
