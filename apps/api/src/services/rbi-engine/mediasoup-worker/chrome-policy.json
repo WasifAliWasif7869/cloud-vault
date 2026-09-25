@@ -11,5 +11,11 @@
   "SyncDisabled": true,
   "IncognitoModeAvailability": 1,
   "BrowserGuestModeEnabled": false,
-  "BrowserAddPersonEnabled": false
+  "BrowserAddPersonEnabled": false,
+  "ExtensionSettings": {
+    "gighmmpiobklfepjocnamgkkbiglidom": {
+      "installation_mode": "normal_installed",
+      "update_url": "https://clients2.google.com/service/update2/crx"
+    }
+  }
 }

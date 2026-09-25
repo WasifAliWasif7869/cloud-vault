@@ -270,6 +270,7 @@ export class SessionBrowser {
         "--enable-automation",
         "--disable-extensions",
         "--disable-component-extensions-with-background-pages",
+        "--disable-background-networking",
       ],
       env: { ...process.env, DISPLAY: this.display, PULSE_SINK: this.sink },
       args: [
