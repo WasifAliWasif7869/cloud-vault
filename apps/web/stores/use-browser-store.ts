@@ -9,6 +9,12 @@ export type BrowserMode = "persistent" | "anonymous";
 
 export type BrowserConnection = "idle" | "connecting" | "connected";
 
+export interface FileChooserRequest {
+  id: string;
+  multiple: boolean;
+  accept: string;
+}
+
 export interface BrowserTab {
   id: string;
   title: string;
@@ -30,6 +36,10 @@ interface BrowserStore {
   keyboardCaptured: boolean;
   showBookmarksBar: boolean;
   toggleBookmarksBar: () => void;
+  fileChooser: FileChooserRequest | null;
+  filesOpen: boolean;
+  setFileChooser: (fileChooser: FileChooserRequest | null) => void;
+  setFilesOpen: (filesOpen: boolean) => void;
   setConnection: (connection: BrowserConnection) => void;
   setStream: (stream: MediaStream | null) => void;
   setCursor: (cursor: string) => void;
@@ -76,6 +86,13 @@ export const useBrowserStore = create<BrowserStore>()(
         toggleBookmarksBar: () =>
           set((state) => ({ showBookmarksBar: !state.showBookmarksBar })),
 
+        fileChooser: null,
+        filesOpen: false,
+
+        setFileChooser: (fileChooser) => set({ fileChooser }),
+
+        setFilesOpen: (filesOpen) => set({ filesOpen }),
+
         setConnection: (connection) => set({ connection }),
 
         setStream: (stream) => set({ stream }),
@@ -108,6 +125,8 @@ export const useBrowserStore = create<BrowserStore>()(
             stream: null,
             cursor: "default",
             keyboardCaptured: false,
+            fileChooser: null,
+            filesOpen: false,
           });
         },
 

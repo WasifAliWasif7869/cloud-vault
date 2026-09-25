@@ -4,6 +4,7 @@ import { useBrowserStore } from "@/stores/use-browser-store";
 import BookmarksBar from "./bookmarks-bar";
 import BrowserToolbar from "./browser-toolbar";
 import BrowserViewport from "./browser-viewport";
+import FilesDialog from "./files/files-dialog";
 import TabStrip from "./tab-strip";
 
 export default function BrowserShell() {
@@ -23,6 +24,7 @@ export default function BrowserShell() {
       <BrowserToolbar />
       <BookmarksBar />
       <BrowserViewport />
+      <FilesDialog />
     </div>
   );
 }

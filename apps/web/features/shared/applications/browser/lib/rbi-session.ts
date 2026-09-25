@@ -27,7 +27,9 @@ export type BrowserInputEvent =
   | { type: "navigate"; url: string }
   | { type: "back" | "forward" | "reload" }
   | { type: "newTab"; url?: string }
-  | { type: "switchTab" | "closeTab"; id: string };
+  | { type: "switchTab" | "closeTab"; id: string }
+  | { type: "chooseFiles"; id: string; paths: string[] }
+  | { type: "cancelFileChooser"; id: string };
 
 interface Live {
   sessionId: string;
@@ -41,12 +43,16 @@ let remoteScreen: RemoteScreen = REMOTE_VIEWPORT;
 
 export const getRemoteScreen = () => remoteScreen;
 
+export const getSessionId = () => live?.sessionId ?? null;
+
 const teardown = () => {
   live?.socket.close();
   live?.transport.close();
   live = null;
 
-  const { setConnection, setStream, setCursor } = useBrowserStore.getState();
+  const { setConnection, setStream, setCursor, setFileChooser } =
+    useBrowserStore.getState();
+  setFileChooser(null);
   setStream(null);
   setCursor("default");
   setConnection("idle");
@@ -121,10 +127,20 @@ const establish = async () => {
             type: "tabs";
             tabs: { id: string; title: string; url: string; active: boolean }[];
           }
-        | { type: "cursor"; cursor: string };
+        | { type: "cursor"; cursor: string }
+        | {
+            type: "fileChooser";
+            id: string;
+            multiple: boolean;
+            accept: string;
+          };
 
       const state = useBrowserStore.getState();
       if (message.type === "cursor") state.setCursor(message.cursor);
+      if (message.type === "fileChooser") {
+        const { id, multiple, accept } = message;
+        state.setFileChooser({ id, multiple, accept });
+      }
       if (message.type === "tabs") {
         state.syncRemoteTabs(
           message.tabs.map(({ id, title, url }) => ({ id, title, url })),

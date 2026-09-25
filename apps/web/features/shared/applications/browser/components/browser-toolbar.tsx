@@ -15,6 +15,7 @@ import { displayUrl, isAnonymous, toNavigableUrl } from "../lib/browser";
 import { openUrl, sendBrowserInput } from "../lib/rbi-session";
 import { useBookmarks } from "../hooks/use-bookmarks";
 import AddShortcutDialog from "./new-tab/add-shortcut-dialog";
+import FilesButton from "./files/files-button";
 import ToggleBookmarksButton from "./toggle-bookmarks-button";
 
 export default function BrowserToolbar() {
@@ -109,6 +110,7 @@ export default function BrowserToolbar() {
         </Button>
       )}
       <ToggleBookmarksButton />
+      <FilesButton />
       {bookmarking && activeTab?.url ? (
         <AddShortcutDialog
           open={bookmarking}

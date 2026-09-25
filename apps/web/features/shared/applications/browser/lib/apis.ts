@@ -84,3 +84,47 @@ export const createBrowserBookmark = async (payload: BookmarkPayload) =>
 
 export const deleteBrowserBookmark = async (bookmarkId: string) =>
   del("/browser/bookmarks", { data: { bookmarkId } });
+
+export interface HomeEntry {
+  name: string;
+  path: string;
+  kind: "file" | "folder";
+  size: number;
+  modifiedAt: string;
+}
+
+interface HomeListingResponse extends BaseApiResponse {
+  path: string;
+  entries: HomeEntry[];
+}
+
+interface ImportHomeFilesResponse extends BaseApiResponse {
+  paths: string[];
+}
+
+interface SaveHomeFileResponse extends BaseApiResponse {
+  status: "saved" | "exist";
+  documentId: string;
+}
+
+export const listBrowserHome = async (sessionId: string, path: string) =>
+  (
+    await get<HomeListingResponse>("/browser/home", {
+      params: { sessionId, path },
+    })
+  ).data;
+
+export const importHomeFiles = async (
+  sessionId: string,
+  documentIds: string[],
+) =>
+  (
+    await post<ImportHomeFilesResponse>("/browser/home/import", {
+      sessionId,
+      documentIds,
+    })
+  ).data.paths;
+
+export const saveHomeFile = async (sessionId: string, path: string) =>
+  (await post<SaveHomeFileResponse>("/browser/home/save", { sessionId, path }))
+    .data;
