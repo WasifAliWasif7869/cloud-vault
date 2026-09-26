@@ -1,12 +1,16 @@
 "use client";
 
+import { mediaCredentials } from "@/lib/media-cdn";
 import { useQuery } from "@tanstack/react-query";
 import { DocumentItem } from "../../types/documents";
 
 export default function TextViewer({ document }: { document: DocumentItem }) {
   const { data, isPending, isError } = useQuery({
     queryKey: ["document-text", document.documentId],
-    queryFn: () => fetch(document.fileUri!).then((res) => res.text()),
+    queryFn: () =>
+      fetch(document.fileUri!, {
+        credentials: mediaCredentials(document.fileUri),
+      }).then((res) => res.text()),
   });
 
   if (isPending) {

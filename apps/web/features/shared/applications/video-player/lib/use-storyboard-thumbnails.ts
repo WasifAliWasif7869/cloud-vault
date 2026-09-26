@@ -1,5 +1,15 @@
 import { useEffect, useState } from "react";
 
+const resolveCueImages = (vtt: string, baseUrl: string) =>
+  vtt
+    .split("\n")
+    .map((line) =>
+      line.includes("#xywh=") && !/^https?:\/\//.test(line)
+        ? new URL(line, baseUrl).href
+        : line,
+    )
+    .join("\n");
+
 export const useStoryboardThumbnails = (
   storyboard: string | null | undefined,
 ) => {
@@ -15,7 +25,9 @@ export const useStoryboardThumbnails = (
       .then((response) => response.text())
       .then((vtt) => {
         if (cancelled) return;
-        objectUrl = URL.createObjectURL(new Blob([vtt], { type: "text/vtt" }));
+        objectUrl = URL.createObjectURL(
+          new Blob([resolveCueImages(vtt, storyboard)], { type: "text/vtt" }),
+        );
         setThumbnails(objectUrl);
       });
 

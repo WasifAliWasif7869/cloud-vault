@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { isMediaCdnUrl } from "@/lib/media-cdn";
 import NextImage, { type ImageProps as NextImageProps } from "next/image";
 
 type ImageProps = Omit<
@@ -25,6 +26,7 @@ export function Image({
 }: ImageProps) {
   const [erroredSrc, setErroredSrc] = useState<string | null>(null);
   const isBlobOrData = src.startsWith("blob:") || src.startsWith("data:");
+  const isEdgeAuthenticated = isMediaCdnUrl(src);
 
   if (erroredSrc === src && children !== undefined) return <>{children}</>;
 
@@ -34,7 +36,7 @@ export function Image({
       alt={alt}
       fill={!props.width && !props.height}
       sizes={sizes}
-      unoptimized={unoptimized ?? isBlobOrData}
+      unoptimized={unoptimized || isBlobOrData || isEdgeAuthenticated}
       onError={(event) => {
         setErroredSrc(src);
         onError?.(event);

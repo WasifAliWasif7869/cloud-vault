@@ -1,3 +1,4 @@
+import { isMediaCdnUrl } from "@/lib/media-cdn";
 import { isHLSProvider, type MediaProviderAdapter } from "@vidstack/react";
 import type { DocumentItem } from "../../../types/documents";
 
@@ -15,7 +16,8 @@ export const configureHlsProvider = (provider: MediaProviderAdapter | null) => {
   provider.library = () => import("hls.js");
   provider.config = {
     xhrSetup: (xhr, url) => {
-      xhr.withCredentials = !!BACKEND_URL && url.startsWith(BACKEND_URL);
+      xhr.withCredentials =
+        (!!BACKEND_URL && url.startsWith(BACKEND_URL)) || isMediaCdnUrl(url);
     },
   };
 };
