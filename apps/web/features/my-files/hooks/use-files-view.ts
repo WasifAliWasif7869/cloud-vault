@@ -15,6 +15,7 @@ export const useFilesView = () => {
     sort: state.sort,
     order: state.order,
     setView: (view: "grid" | "list") => setState({ view }),
+    setOrder: (order: "asc" | "desc") => setState({ order }),
     setSort: (sort: SortField) =>
       setState((prev) => ({
         sort,
