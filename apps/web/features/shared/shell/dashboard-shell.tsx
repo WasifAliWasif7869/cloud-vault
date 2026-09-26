@@ -3,6 +3,7 @@
 import BackgroundImage from "@/components/shared/background-image";
 import { FloatingWindowsHost } from "@/components/shared/floating-window";
 import ActivitiesOverlay from "@/features/shared/shell/activities";
+import BootSplash from "@/features/shared/shell/boot-splash";
 import Desktop from "@/features/shared/shell/desktop";
 import Dock from "@/features/shared/shell/dock";
 import FilesOutlet from "@/features/shared/shell/files-window/files-outlet";
@@ -51,6 +52,7 @@ export default function DashboardShell({
       </div>
       <FilesOutlet>{children}</FilesOutlet>
       <ActivitiesOverlay />
+      <BootSplash />
     </div>
   );
 }
