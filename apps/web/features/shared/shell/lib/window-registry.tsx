@@ -1,4 +1,4 @@
-import PNG from "@/components/icons/files-cons/png";
+import ImageViewerAppIcon from "@/components/icons/image-viewer-app-icon";
 import VlcAppIcon from "@/components/icons/vlc-app-icon";
 import AudioPlayer from "@/features/shared/applications/audio-player";
 import ImageViewer from "@/features/shared/applications/image-viewer";
@@ -18,7 +18,7 @@ export const WINDOW_REGISTRY: Record<string, WindowKind> = {
     ]),
   ),
   "image-viewer": {
-    Icon: PNG,
+    Icon: ImageViewerAppIcon,
     render: (data) => <ImageViewer document={data as DocumentItem} />,
   },
   "video-player": {

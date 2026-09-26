@@ -1,18 +1,30 @@
-import React from "react";
 import { DocumentItem } from "../../types/documents";
-import { Image } from "@/components/shared/image";
-// import ImageTools from "./components/image-tools";
+import DownloadButton from "./components/download-button";
+import ImageCanvas from "./components/image-canvas";
+import ImageTools from "./components/image-tools";
+import ImageViewProvider from "./components/image-view-provider";
+import ResetViewButton from "./components/reset-view-button";
+import RotateButton from "./components/rotate-button";
+import ToolbarDivider from "./components/toolbar-divider";
+import ZoomInButton from "./components/zoom-in-button";
+import ZoomOutButton from "./components/zoom-out-button";
 
 export default function ImageViewer({ document }: { document: DocumentItem }) {
   return (
-    <div className="grow flex min-h-0 items-center justify-center overflow-hidden">
-      {/* <ImageTools /> */}
-      <Image
-        src={document.fileUri!}
-        alt={document.name}
-        unoptimized
-        className="object-center object-contain w-full h-full static!"
-      />
-    </div>
+    <ImageViewProvider>
+      <div className="relative flex min-h-0 grow flex-col">
+        <ImageCanvas document={document} />
+        <ImageTools>
+          <ZoomOutButton />
+          <ResetViewButton />
+          <ZoomInButton />
+          <ToolbarDivider />
+          <RotateButton direction="left" />
+          <RotateButton direction="right" />
+          <ToolbarDivider />
+          <DownloadButton document={document} />
+        </ImageTools>
+      </div>
+    </ImageViewProvider>
   );
 }

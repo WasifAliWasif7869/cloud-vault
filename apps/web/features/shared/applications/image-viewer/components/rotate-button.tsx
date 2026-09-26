@@ -1,0 +1,24 @@
+"use client";
+
+import { Button } from "@/components/ui/button";
+import { RotateCcwIcon, RotateCwIcon } from "lucide-react";
+import { useImageView } from "../lib/image-view-context";
+
+export default function RotateButton({
+  direction,
+}: {
+  direction: "left" | "right";
+}) {
+  const { rotateBy } = useImageView();
+
+  return (
+    <Button
+      size="icon-sm"
+      variant="ghost"
+      aria-label={`Rotate ${direction}`}
+      onClick={() => rotateBy(direction === "left" ? -90 : 90)}
+    >
+      {direction === "left" ? <RotateCcwIcon /> : <RotateCwIcon />}
+    </Button>
+  );
+}
