@@ -26,6 +26,7 @@ export interface DocumentItem {
   trashed: boolean;
   type: DocumentType;
   status?: DocumentStatus;
+  progress?: number;
   childCount?: number;
   meta: {
     columns?: number;

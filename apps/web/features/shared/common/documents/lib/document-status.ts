@@ -12,3 +12,11 @@ export const DOCUMENT_STATUS: Record<
 
 export const pendingStatus = (document: DocumentItem) =>
   document.status && document.status !== "ready" ? document.status : null;
+
+export const statusLabel = (
+  status: Exclude<DocumentStatus, "ready">,
+  progress?: number,
+) =>
+  status === "processing" && progress !== undefined
+    ? `${DOCUMENT_STATUS[status].label} ${progress}%`
+    : DOCUMENT_STATUS[status].label;

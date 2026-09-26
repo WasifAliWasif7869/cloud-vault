@@ -7,7 +7,11 @@ import { Loader2, TriangleAlert } from "lucide-react";
 import mime from "mime-types";
 import { KeyboardEvent, PropsWithChildren } from "react";
 import { DocumentItem } from "../../types/documents";
-import { DOCUMENT_STATUS, pendingStatus } from "./lib/document-status";
+import {
+  DOCUMENT_STATUS,
+  pendingStatus,
+  statusLabel,
+} from "./lib/document-status";
 import { customExtensions } from "./file-type-icon/custom-extensions";
 import {
   fallbackIcon,
@@ -129,7 +133,7 @@ export const DocumentIcon = ({
     return (
       <div className={cn("relative grid place-items-center", className)}>
         {icon}
-        <DocumentStatusOverlay status={status} />
+        <DocumentStatusOverlay status={status} progress={document.progress} />
       </div>
     );
   }
@@ -151,27 +155,38 @@ export const DocumentIcon = ({
       >
         {icon}
       </Image>
-      {status && <DocumentStatusOverlay status={status} />}
+      {status && (
+        <DocumentStatusOverlay status={status} progress={document.progress} />
+      )}
     </div>
   );
 };
 
 const DocumentStatusOverlay = ({
   status,
+  progress,
 }: {
   status: NonNullable<ReturnType<typeof pendingStatus>>;
+  progress?: number;
 }) => {
-  const config = DOCUMENT_STATUS[status];
+  const label = statusLabel(status, progress);
   return (
     <div
-      className="absolute inset-0 grid place-items-center rounded-md bg-surface-0/60 data-failed:bg-destructive/25"
+      className="@container absolute inset-0 grid place-items-center rounded-md bg-surface-0/60 data-failed:bg-destructive/25"
       data-failed={status === "failed" || undefined}
       role="status"
-      aria-label={config.label}
-      title={config.label}
+      aria-label={label}
+      title={label}
     >
       {status === "processing" ? (
-        <Loader2 className="size-1/3 min-h-3 min-w-3 animate-spin text-info-text" />
+        <>
+          <Loader2 className="size-1/3 min-h-3 min-w-3 animate-spin text-info-text" />
+          {progress !== undefined && (
+            <span className="absolute inset-x-0 bottom-1 hidden text-center text-[10px] font-medium tabular-nums text-info-text @min-[3rem]:block">
+              {progress}%
+            </span>
+          )}
+        </>
       ) : (
         <TriangleAlert className="size-1/3 min-h-3 min-w-3 text-destructive-text" />
       )}
@@ -193,7 +208,7 @@ export const DocumentStatusBadge = ({
         className="size-1.5 rounded-full bg-current data-processing:animate-pulse"
         data-processing={status === "processing" || undefined}
       />
-      {config.label}
+      {statusLabel(status, document.progress)}
     </Badge>
   );
 };

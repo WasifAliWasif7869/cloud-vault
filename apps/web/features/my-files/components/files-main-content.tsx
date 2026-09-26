@@ -4,6 +4,7 @@ import { useGetDocuments } from "../hooks/use-get-documents";
 import { useDocumentsAddedEvents } from "../hooks/use-documents-added-events";
 import { useDocumentsDeletedEvents } from "../hooks/use-documents-deleted-events";
 import { useDocumentsUpdatedEvents } from "../hooks/use-documents-updated-events";
+import { useProcessingProgressEvents } from "../hooks/use-processing-progress-events";
 import { useThumbnailGeneratedEvents } from "../hooks/use-thumbnail-generated-events";
 import { sortDocuments } from "../lib/sort-documents";
 import FilesAreaContextMenu from "./files-area-context-menu";
@@ -23,6 +24,7 @@ export default function FilesMainContent() {
   useDocumentsDeletedEvents();
   useDocumentsAddedEvents();
   useDocumentsUpdatedEvents();
+  useProcessingProgressEvents();
 
   if (isPending) {
     return <FilesSkeletonGrid />;
