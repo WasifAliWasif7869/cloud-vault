@@ -16,8 +16,9 @@ export default function VideoPlayer({ document }: { document: DocumentItem }) {
   const thumbnails = useStoryboardThumbnails(document.meta.storyboard);
 
   return (
-    <div className="flex grow items-center justify-center">
+    <div className="flex min-h-0 grow">
       <MediaPlayer
+        className="aspect-auto [&_video]:h-full"
         title={document.name}
         src={videoSource(document)}
         crossOrigin="use-credentials"
