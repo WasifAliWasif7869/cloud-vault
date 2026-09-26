@@ -36,12 +36,17 @@ export const mediaProcessingQueue = new Queue<MediaProcessingJob>("mediaProcessi
   },
 });
 
+const videoOutputPrefix = (sourceKey: string) => {
+  const withoutExtension = sourceKey.replace(/\.[^./]+$/, "");
+  return withoutExtension === sourceKey ? `${sourceKey}.hls` : withoutExtension;
+};
+
 export const enqueueVideoProcessing = async (fileId: string, sourceKey: string) => {
   const jobId = `video-${fileId}`;
   const previous = await mediaProcessingQueue.getJob(jobId);
   if (previous && (await previous.isFailed())) await previous.remove();
 
-  const outputPrefix = `videos/${fileId}`;
+  const outputPrefix = videoOutputPrefix(sourceKey);
   await mediaProcessingQueue.add(
     "video",
     {
