@@ -10,7 +10,7 @@ export const authMiddleware = async (req: Request, res: Response, next: NextFunc
   const hashedSessionId = hashSessionToken(sessionToken);
   const result = await resolveSession(hashedSessionId, req.deviceDetails?.ua ?? "");
   if (!result) {
-    res.clearCookie(SESSION_ID_COOKIE_KEY);
+    res.clearCookie(SESSION_ID_COOKIE_KEY, sessionCookieOptions);
     return res.unauthorized("Unauthorized");
   }
   if (result.renewed) {

@@ -7,6 +7,7 @@ import {
   SESSION_EXPIRY_TIME,
   SESSION_ID_COOKIE_KEY,
 } from "../config/constants.js";
+import { config } from "../config/index.js";
 import UserModel from "../db/models/user.model.js";
 import { queueEmail } from "../queues/send-email.js";
 import {
@@ -30,10 +31,13 @@ export const generateOTP = (length: number = OTP_LENGTH) => {
 export const hashSessionToken = (sessionToken: string) =>
   crypto.createHash("sha256").update(sessionToken).digest("hex");
 
+const isLocalhost = ["localhost", "127.0.0.1"].includes(new URL(config.baseUrl).hostname);
+
 export const sessionCookieOptions: CookieOptions = {
   httpOnly: true,
-  sameSite: "lax",
   maxAge: SESSION_EXPIRY_TIME,
+  domain: config.sessionCookieDomain,
+  ...(isLocalhost ? { sameSite: "none", secure: true } : { sameSite: "lax" }),
 };
 
 export const establishUserSession = async (

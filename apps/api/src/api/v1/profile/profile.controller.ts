@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import { SESSION_ID_COOKIE_KEY } from "../../../config/constants.js";
+import { sessionCookieOptions } from "../../../lib/session.js";
 import type { ChangeEmailValues, ChangePasswordValues, ProfileFormValues } from "./profile.schema.js";
 import { changeEmail } from "./use-cases/change-email.js";
 import { changePassword } from "./use-cases/change-password.js";
@@ -66,7 +67,7 @@ export const revokeAllMySessions = async (req: Request, res: Response) => {
 
 export const logoutUser = async (req: Request, res: Response) => {
   await logout(req.sessionId, req.user._id.toString());
-  res.clearCookie(SESSION_ID_COOKIE_KEY);
+  res.clearCookie(SESSION_ID_COOKIE_KEY, sessionCookieOptions);
   return res.ok({
     message: "Logout Successfully!!",
   });

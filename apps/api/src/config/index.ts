@@ -63,4 +63,10 @@ export const config = {
     mediaPortMin: Number(process.env.RBI_MEDIA_PORT_MIN ?? "40000"),
     mediaPortsPerContainer: Number(process.env.RBI_MEDIA_PORTS_PER_CONTAINER ?? "10"),
   },
+  // Set in production (e.g. ".yourdomain.com") so the media Worker on a sibling
+  // subdomain receives the session cookie. Leave unset on localhost.
+  sessionCookieDomain: process.env.SESSION_COOKIE_DOMAIN || undefined,
+  mediaCdn: process.env.MEDIA_CDN_URL
+    ? { url: process.env.MEDIA_CDN_URL.replace(/\/$/, ""), workerSecret: requireEnv("MEDIA_WORKER_SECRET") }
+    : null,
 } as const;

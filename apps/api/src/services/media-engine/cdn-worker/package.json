@@ -3,9 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Cloudflare Worker that serves R2 media at the edge behind signed grants and a session cookie",
+  "description": "Cloudflare Worker that serves R2 media at the edge, authorized per request by the backend",
   "scripts": {
-    "dev": "wrangler dev",
+    "dev": "wrangler dev --port 8797 --var API_URL:http://localhost:4000",
     "deploy": "wrangler deploy",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
