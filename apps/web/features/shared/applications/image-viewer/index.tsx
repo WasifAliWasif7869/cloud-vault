@@ -4,15 +4,14 @@ import { Image } from "@/components/shared/image";
 // import ImageTools from "./components/image-tools";
 
 export default function ImageViewer({ document }: { document: DocumentItem }) {
-  console.log(document);
   return (
-    <div className="grow flex items-center justify-center">
+    <div className="grow flex min-h-0 items-center justify-center overflow-hidden">
       {/* <ImageTools /> */}
       <Image
         src={document.fileUri!}
         alt={document.name}
         unoptimized
-        className="object-center object-none w-full h-full static!"
+        className="object-center object-contain w-full h-full static!"
       />
     </div>
   );

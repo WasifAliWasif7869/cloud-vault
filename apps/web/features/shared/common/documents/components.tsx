@@ -91,7 +91,7 @@ export const DocumentName = ({
       data-editing={isEditing || undefined}
       contentEditable={isEditing}
       suppressContentEditableWarning
-      className="text-xs line-clamp-2 text-center not-data-editing:select-none data-editing:line-clamp-none data-editing:cursor-text data-editing:rounded-sm data-editing:bg-surface-1 data-editing:px-1 data-editing:ring-2 data-editing:ring-ring data-editing:outline-none"
+      className="text-xs line-clamp-2 text-center wrap-anywhere not-data-editing:select-none data-editing:line-clamp-none data-editing:cursor-text data-editing:rounded-sm data-editing:bg-surface-1 data-editing:px-1 data-editing:ring-2 data-editing:ring-ring data-editing:outline-none"
       onKeyDown={handleKeyDown}
       onBlur={(e) => {
         if (isEditing) commit(e.currentTarget);
@@ -123,9 +123,17 @@ export const DocumentIcon = ({
   const mapKey =
     customExtensions[document.mimeType] || mime.extension(document.mimeType);
   const key = typeof mapKey === "string" ? mapKey : "";
-  const IconFile = iconMap[key] ?? fallbackIcon;
+  const IconFile = iconMap[key];
+  const FallbackIcon = fallbackIcon;
   const tone = fileToneMap[key] ?? fallbackTone;
-  const icon = <IconFile className={cn(className, tone)} />;
+  const icon = IconFile ? (
+    <IconFile className={cn(className, tone)} />
+  ) : (
+    <FallbackIcon
+      label={key || document.fileExtension?.replace(/^\./, "")}
+      className={cn(className, tone)}
+    />
+  );
   const status = pendingStatus(document);
 
   if (!document.thumbnail) {
