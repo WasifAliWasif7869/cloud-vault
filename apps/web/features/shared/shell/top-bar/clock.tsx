@@ -3,22 +3,27 @@
 import { useSyncExternalStore } from "react";
 
 function subscribe(onStoreChange: () => void) {
-  const id = setInterval(onStoreChange, 1000);
+  const id = setInterval(onStoreChange, 250);
   return () => clearInterval(id);
 }
 
-// Floored to the minute so the component only re-renders when the display changes
-function getMinuteSnapshot() {
-  return Math.floor(Date.now() / 60_000);
+// Floored to the second so the component only re-renders when the display changes
+function getSecondSnapshot() {
+  return Math.floor(Date.now() / 1000);
+}
+
+function getServerSnapshot() {
+  return null;
 }
 
 export default function Clock() {
-  const minutes = useSyncExternalStore(
+  const seconds = useSyncExternalStore(
     subscribe,
-    getMinuteSnapshot,
-    getMinuteSnapshot,
+    getSecondSnapshot,
+    getServerSnapshot,
   );
-  const now = new Date(minutes * 60_000);
+  if (seconds === null) return <span className="text-xs font-medium" />;
+  const now = new Date(seconds * 1000);
 
   return (
     <span className="text-xs font-medium tabular-nums" suppressHydrationWarning>
@@ -28,9 +33,11 @@ export default function Clock() {
         month: "short",
       })}
       {"  "}
-      {now.toLocaleTimeString(undefined, {
+      {now.toLocaleTimeString("en-US", {
         hour: "2-digit",
         minute: "2-digit",
+        second: "2-digit",
+        hour12: true,
       })}
     </span>
   );
