@@ -27,7 +27,7 @@ export default function StoryboardTimeSlider() {
         {thumbnails ? (
           <TimeSlider.Thumbnail.Root
             src={thumbnails}
-            crossOrigin=""
+            crossOrigin="use-credentials"
             className="vds-slider-thumbnail vds-thumbnail"
           >
             <TimeSlider.Thumbnail.Img />
