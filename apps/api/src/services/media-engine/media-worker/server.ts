@@ -23,13 +23,19 @@ const mediaProcessedQueue = new Queue<MediaProcessedJob>(MEDIA_PROCESSED_QUEUE, 
   },
 });
 
-const processMedia = async (job: MediaProcessingJob): Promise<VideoMeta | null> => {
-  if (job.type === "image") {
-    await generateImageThumbnail(job.sourceKey, job.thumbnailKey);
+const processMedia = async (job: Job<MediaProcessingJob>): Promise<VideoMeta | null> => {
+  const { data } = job;
+  if (data.type === "image") {
+    await generateImageThumbnail(data.sourceKey, data.thumbnailKey);
     return null;
   }
-  if (job.type === "video") return await processVideo(job);
-  throw new UnrecoverableError(`Unsupported media job type ${(job as { type: unknown }).type}`);
+  if (data.type === "video") {
+    return await processVideo({
+      ...data,
+      onProgress: (percent) => void job.updateProgress(percent).catch(console.error),
+    });
+  }
+  throw new UnrecoverableError(`Unsupported media job type ${(data as { type: unknown }).type}`);
 };
 
 const publishResult = (job: Job<MediaProcessingJob>, result: MediaProcessedJob["result"]) =>
@@ -42,7 +48,7 @@ const publishResult = (job: Job<MediaProcessingJob>, result: MediaProcessedJob["
 const mediaWorker = new Worker<MediaProcessingJob>(
   MEDIA_PROCESSING_QUEUE,
   async (job) => {
-    const meta = await processMedia(job.data);
+    const meta = await processMedia(job);
     await publishResult(job, { ok: true, meta });
   },
   { connection, concurrency: config.concurrency },

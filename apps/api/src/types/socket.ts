@@ -23,8 +23,14 @@ export interface BrowserTransferPayload {
   error?: string;
 }
 
+export interface ProcessingProgressPayload {
+  documentIds: string[];
+  progress: number;
+}
+
 export interface ServerToClientEvents {
   "browser-transfer": (data: BrowserTransferPayload) => void;
+  "processing-progress": (data: ProcessingProgressPayload) => void;
   "thumbnail-generated": (data: ThumbnailGeneratedPayload) => void;
   "documents-deleted": (data: { documentIds: string[] }) => void;
   "documents-added": (data: { documentIds: string[] }) => void;
@@ -67,6 +73,11 @@ export const emitDocumentsAdded = (userId: string, documentIds: string[]) => {
 export const emitDocumentsUpdated = (userId: string, documents: ClientDocument[]) => {
   if (!documents.length) return;
   socketEmitter.to(userId).emit("documents-updated", { documents });
+};
+
+export const emitProcessingProgress = (userId: string, data: ProcessingProgressPayload) => {
+  if (!data.documentIds.length) return;
+  socketEmitter.to(userId).emit("processing-progress", data);
 };
 
 export const emitSubscriptionUpdated = (userId: string, subscription: AuthUserType["subscription"]) => {

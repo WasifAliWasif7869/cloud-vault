@@ -12,6 +12,7 @@ const RENDITIONS = [
   { height: 1080, maxrate: 5000 },
   { height: 720, maxrate: 2800 },
   { height: 480, maxrate: 1400 },
+  { height: 144, maxrate: 250 },
 ];
 const SEGMENT_SECONDS = 6;
 const POSTER_WIDTH = 640;
@@ -25,13 +26,14 @@ interface ProbeResult {
   format: { duration?: string };
 }
 
-const runProcess = (command: string, args: string[]) =>
+const runProcess = (command: string, args: string[], onStdout?: (chunk: string) => void) =>
   new Promise<string>((resolve, reject) => {
     const child = spawn(command, args);
     let stdout = "";
     let stderr = "";
     child.stdout.on("data", (chunk) => {
-      stdout += chunk.toString();
+      if (onStdout) onStdout(chunk.toString());
+      else stdout += chunk.toString();
     });
     child.stderr.on("data", (chunk) => {
       stderr = (stderr + chunk.toString()).slice(-4000);
@@ -73,6 +75,19 @@ const probeVideo = async (url: string) => {
     height: rotated ? video.width : video.height,
     duration,
     hasAudio: probe.streams.some((stream) => stream.codec_type === "audio"),
+  };
+};
+
+const trackTranscodeProgress = (duration: number, onProgress: (percent: number) => void) => {
+  let reported = -1;
+  return (chunk: string) => {
+    const matches = [...chunk.matchAll(/^out_time_us=(\d+)$/gm)];
+    const outTime = Number(matches.at(-1)?.[1]);
+    if (!Number.isFinite(outTime)) return;
+    const percent = Math.min(99, Math.floor((outTime / 1_000_000 / duration) * 100));
+    if (percent <= reported) return;
+    reported = percent;
+    onProgress(percent);
   };
 };
 
@@ -142,6 +157,9 @@ const buildTranscodeArgs = (
     args: [
       "-v",
       "error",
+      "-nostats",
+      "-progress",
+      "pipe:1",
       "-reconnect",
       "1",
       "-reconnect_on_network_error",
@@ -185,9 +203,11 @@ const buildTranscodeArgs = (
 export const processVideo = async ({
   sourceKey,
   outputPrefix,
+  onProgress,
 }: {
   sourceKey: string;
   outputPrefix: string;
+  onProgress: (percent: number) => void;
 }): Promise<VideoMeta> => {
   const url = await generateSignedUrl(sourceKey);
   const source = await probeVideo(url);
@@ -216,7 +236,7 @@ export const processVideo = async ({
     const transcode = async (encoder: VideoEncoder) => {
       const { args, renditions } = buildTranscodeArgs(url, outputDir, source, interval, encoder);
       const startedAt = Date.now();
-      await runProcess("ffmpeg", args);
+      await runProcess("ffmpeg", args, trackTranscodeProgress(source.duration, onProgress));
       console.info("video transcoded", { encoder, renditions, seconds: (Date.now() - startedAt) / 1000 });
       return renditions;
     };
