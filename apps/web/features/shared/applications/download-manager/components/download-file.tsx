@@ -2,6 +2,8 @@ import { formatBytes } from "@/lib/format";
 import type { ReactNode } from "react";
 import {
   formatEta,
+  formatPreparation,
+  getPreparationPercent,
   getProgressPercent,
   STATUS_LABEL,
 } from "../lib/download-format";
@@ -19,6 +21,7 @@ export default function DownloadFile({
   const progress = getProgressPercent(item);
   const isDownloading = item.status === "downloading";
   const eta = isDownloading ? formatEta(item) : null;
+  const isPreparingZip = item.kind === "zip" && item.status === "preparing";
 
   return (
     <div className="border-b border-border px-3 py-2.5 last:border-b-0">
@@ -36,9 +39,13 @@ export default function DownloadFile({
           <p className="text-xs text-muted-foreground">
             {item.status === "completed"
               ? formatBytes(item.size)
-              : item.kind === "zip"
-                ? `ZIP · ${formatBytes(item.received)} of ~${formatBytes(item.size)}`
-                : `${formatBytes(item.received)} / ${formatBytes(item.size)}`}
+              : isPreparingZip
+                ? item.preparation
+                  ? `ZIP · checked ${formatBytes(item.preparation.checkedBytes)} of ${formatBytes(item.preparation.totalBytes)}`
+                  : "ZIP · preparing files"
+                : item.kind === "zip"
+                  ? `ZIP · ${formatBytes(item.received)} / ${formatBytes(item.size)}`
+                  : `${formatBytes(item.received)} / ${formatBytes(item.size)}`}
           </p>
         </div>
         <div className="flex items-center">{children}</div>
@@ -55,15 +62,22 @@ export default function DownloadFile({
         >
           {item.status === "downloading"
             ? `${Math.floor(progress)}%`
-            : item.status === "error" && item.error
-              ? item.error
-              : STATUS_LABEL[item.status]}
+            : isPreparingZip
+              ? formatPreparation(item)
+              : item.status === "error" && item.error
+                ? item.error
+                : STATUS_LABEL[item.status]}
         </span>
+        {isPreparingZip && item.preparation ? (
+          <span className="shrink-0 text-muted-foreground tabular-nums">
+            {Math.floor(getPreparationPercent(item))}%
+          </span>
+        ) : null}
         {isDownloading ? (
           <span className="shrink-0 text-muted-foreground tabular-nums">
             {formatBytes(item.speed)}/s
             {eta ? ` · ${eta}` : ""}
-            {item.kind === "file" ? ` · ${item.connections}×` : ""}
+            {` · ${item.connections}×`}
           </span>
         ) : null}
       </div>

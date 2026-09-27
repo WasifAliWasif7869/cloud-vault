@@ -16,7 +16,20 @@ export interface DownloadSegmentProgress {
   active: boolean;
 }
 
+export interface ZipPreparation {
+  checkedFiles: number;
+  totalFiles: number;
+  checkedBytes: number;
+  totalBytes: number;
+}
+
+export interface ZipPlanToken {
+  plan: string;
+  signature: string;
+}
+
 export interface DownloadItem {
+  preparation?: ZipPreparation;
   id: string;
   kind: DownloadKind;
   documentId: string;
@@ -38,6 +51,8 @@ export interface DownloadJobRecord {
   kind: DownloadKind;
   documentId: string;
   documentIds?: string[];
+  zipPlan?: ZipPlanToken;
+  planStale?: boolean;
   name: string;
   size: number;
   mimeType: string;
@@ -57,6 +72,7 @@ export interface DownloadSource {
   url: string;
   withCredentials: boolean;
   expiresAt: number | null;
+  body?: ZipPlanToken;
 }
 
 export interface DownloadStore {

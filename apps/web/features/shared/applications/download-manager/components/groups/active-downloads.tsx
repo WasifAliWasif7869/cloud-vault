@@ -16,10 +16,9 @@ export default function ActiveDownloads() {
 
       {items.map((item) => (
         <DownloadFile key={item.id} item={item}>
-          {item.kind === "file" &&
-            (item.status === "downloading" || item.status === "queued") && (
-              <PauseDownloadButton id={item.id} />
-            )}
+          {(item.status === "downloading" || item.status === "queued") && (
+            <PauseDownloadButton id={item.id} />
+          )}
           <CancelDownloadButton id={item.id} />
         </DownloadFile>
       ))}

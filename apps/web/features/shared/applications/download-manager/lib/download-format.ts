@@ -27,8 +27,7 @@ export function formatEta(item: DownloadItem) {
 export function getProgressPercent(item: DownloadItem) {
   if (item.status === "completed") return 100;
   if (item.size <= 0) return 0;
-  const cap = item.kind === "zip" ? 99 : 100;
-  return Math.min(cap, (item.received / item.size) * 100);
+  return Math.min(100, (item.received / item.size) * 100);
 }
 
 export function toIconDocument(item: DownloadItem) {
@@ -54,3 +53,18 @@ export const isDownloadableFile = (document: DocumentItem) =>
 
 export const isZippable = (document: DocumentItem) =>
   document.type === "folder" || isDownloadableFile(document);
+
+export function getPreparationPercent(item: DownloadItem) {
+  const preparation = item.preparation;
+  if (!preparation?.totalBytes) return 0;
+  return Math.min(
+    100,
+    (preparation.checkedBytes / preparation.totalBytes) * 100,
+  );
+}
+
+export function formatPreparation(item: DownloadItem) {
+  const preparation = item.preparation;
+  if (!preparation) return "Preparing ZIP…";
+  return `Checking files ${preparation.checkedFiles} of ${preparation.totalFiles}`;
+}

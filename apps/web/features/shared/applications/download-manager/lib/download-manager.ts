@@ -3,7 +3,7 @@ import pLimit from "p-limit";
 import { toast } from "sonner";
 import { useDownloadStore } from "@/stores/use-download-store";
 import { DownloadItem, DownloadJobRecord, DownloadSource } from "../types";
-import { getDownloadSource } from "./apis";
+import { createZipPlan, getDownloadSource } from "./apis";
 import {
   deleteDownloadJobFromDB,
   getAllDownloadJobsFromDB,
@@ -28,7 +28,7 @@ const PROGRESS_INTERVAL = 500;
 const SOURCE_REFRESH_MARGIN = 5 * 60 * 1000;
 const MAX_SEGMENT_RETRIES = 5;
 const MAX_PARALLEL_DOWNLOADS = 3;
-const ZIP_URL = `${process.env.NEXT_PUBLIC_BASE_BACKEND_URL}/documents/zip`;
+const ZIP_DOWNLOAD_URL = `${process.env.NEXT_PUBLIC_BASE_BACKEND_URL}/documents/zip/download`;
 const UNSUPPORTED_BROWSER_MESSAGE =
   "Downloads need a Chromium-based browser such as Chrome or Edge.";
 const STALL_TIMEOUT = 8000;
@@ -57,6 +57,8 @@ interface DownloadableDocument {
 
 class DownloadError extends Error {}
 
+class StaleZipPlanError extends DownloadError {}
+
 const isAbortError = (error: unknown) =>
   error instanceof DOMException && error.name === "AbortError";
 
@@ -82,15 +84,34 @@ const toItemSegments = (segments: LiveSegment[]) =>
     active,
   }));
 
+const zipSource = (job: DownloadJobRecord): DownloadSource => ({
+  documentId: "",
+  name: job.name,
+  mimeType: job.mimeType,
+  size: job.size,
+  url: ZIP_DOWNLOAD_URL,
+  withCredentials: true,
+  expiresAt: null,
+  body: job.zipPlan,
+});
+
 const resolveSource = async (
   job: DownloadJobRecord,
   current?: DownloadSource,
 ) => {
+  if (job.kind === "zip") return zipSource(job);
   const isFresh =
     current &&
     (current.expiresAt === null ||
       current.expiresAt - Date.now() > SOURCE_REFRESH_MARGIN);
   return isFresh ? current : getDownloadSource(job.documentId);
+};
+
+const readErrorMessage = async (response: Response) => {
+  const body = (await response
+    .json()
+    .catch(() => null)) as BaseApiResponse | null;
+  return body?.message ?? `Download failed (${response.status})`;
 };
 
 const downloadSegment = async (
@@ -115,11 +136,19 @@ const downloadSegment = async (
     };
 
     try {
+      const range = `bytes=${from}-${segment.end}`;
       const response = await fetch(job.source.url, {
-        headers: { Range: `bytes=${from}-${segment.end}` },
+        method: job.source.body ? "POST" : "GET",
+        headers: job.source.body
+          ? { Range: range, "Content-Type": "application/json" }
+          : { Range: range },
+        body: job.source.body ? JSON.stringify(job.source.body) : undefined,
         credentials: job.source.withCredentials ? "include" : "omit",
         signal: AbortSignal.any([job.controller.signal, stall.signal]),
       });
+      if (response.status === 409) {
+        throw new StaleZipPlanError(await readErrorMessage(response));
+      }
       if (response.status === 403 && !job.source.withCredentials) {
         await refreshSource();
         continue;
@@ -130,7 +159,7 @@ const downloadSegment = async (
         );
       }
       if (!response.ok || !response.body) {
-        throw new DownloadError(`Download failed (${response.status})`);
+        throw new DownloadError(await readErrorMessage(response));
       }
 
       const reader = response.body.getReader();
@@ -180,6 +209,7 @@ const downloadSegment = async (
     } catch (error) {
       segment.received = segment.downloaded;
       if (job.controller.signal.aborted) return;
+      if (error instanceof StaleZipPlanError) throw error;
       if (stall.signal.aborted) continue;
       if (attempt >= MAX_SEGMENT_RETRIES) throw error;
       await new Promise((resolve) =>
@@ -191,9 +221,37 @@ const downloadSegment = async (
   }
 };
 
+const prepareZipPlan = async (record: DownloadJobRecord) => {
+  const { updateItem } = useDownloadStore.getState();
+  updateItem({ id: record.id, status: "preparing", error: undefined });
+  const zip = await createZipPlan(record.documentIds ?? [], record.id);
+  const isStillListed = useDownloadStore
+    .getState()
+    .items.some((item) => item.id === record.id);
+  if (!isStillListed) return null;
+  const segments = planSegments(zip.size);
+  const prepared: DownloadJobRecord = {
+    ...record,
+    size: zip.size,
+    segments,
+    zipPlan: { plan: zip.plan, signature: zip.signature },
+    planStale: false,
+    error: undefined,
+  };
+  await saveDownloadJobInDB(prepared);
+  updateItem({
+    id: record.id,
+    size: zip.size,
+    received: 0,
+    preparation: undefined,
+    segments: toItemSegments(toLiveSegments(segments)),
+  });
+  return prepared;
+};
+
 const runDownload = async (id: string, initialSource?: DownloadSource) => {
   const { updateItem } = useDownloadStore.getState();
-  const record = await getDownloadJobFromDB(id);
+  let record = await getDownloadJobFromDB(id);
   if (!record || activeJobs.has(id)) return;
 
   updateItem({ id, status: "preparing", speed: 0, error: undefined });
@@ -203,9 +261,19 @@ const runDownload = async (id: string, initialSource?: DownloadSource) => {
     if (!(await ensureWritePermission(record.handle))) {
       throw new DownloadError("Permission to write the file was denied");
     }
+    if (record.kind === "zip" && (!record.zipPlan || record.planStale)) {
+      const prepared = await prepareZipPlan(record);
+      if (!prepared) return;
+      record = prepared;
+    }
     source = await resolveSource(record, initialSource);
   } catch (error) {
-    updateItem({ id, status: "error", error: errorMessage(error) });
+    updateItem({
+      id,
+      status: "error",
+      error: errorMessage(error),
+      preparation: undefined,
+    });
     await updateDownloadJobInDB(id, {
       status: "error",
       error: errorMessage(error),
@@ -310,7 +378,8 @@ const runDownload = async (id: string, initialSource?: DownloadSource) => {
 
   const status = failure ? "error" : "paused";
   const error = failure ? errorMessage(failure) : undefined;
-  await updateDownloadJobInDB(id, { segments, status, error });
+  const planStale = failure instanceof StaleZipPlanError;
+  await updateDownloadJobInDB(id, { segments, status, error, planStale });
   updateItem({
     id,
     status,
@@ -331,9 +400,7 @@ const queueDownload = (id: string, source?: DownloadSource) => {
   useDownloadStore.getState().updateItem({ id, status: "queued", speed: 0 });
   return downloadLimit(async () => {
     if (!isStillWanted(id)) return;
-    const record = await getDownloadJobFromDB(id);
-    if (record?.kind === "zip") await runZipDownload(id);
-    else await runDownload(id, source);
+    await runDownload(id, source);
   });
 };
 
@@ -522,125 +589,6 @@ export const startZipDownload = async ({
   await queueDownload(item.id);
 };
 
-const readErrorMessage = async (response: Response) => {
-  const body = (await response
-    .json()
-    .catch(() => null)) as BaseApiResponse | null;
-  return body?.message ?? `Download failed (${response.status})`;
-};
-
-const runZipDownload = async (id: string) => {
-  const { updateItem } = useDownloadStore.getState();
-  const record = await getDownloadJobFromDB(id);
-  if (!record?.documentIds || activeJobs.has(id)) return;
-
-  const job: RunningJob = {
-    controller: new AbortController(),
-    stopReason: null,
-  };
-  activeJobs.set(id, job);
-  updateItem({
-    id,
-    status: "preparing",
-    received: 0,
-    speed: 0,
-    error: undefined,
-  });
-
-  let received = 0;
-  let lastReceived = 0;
-  let lastTick = performance.now();
-  let speed = 0;
-  const report = () => {
-    const now = performance.now();
-    const instant = ((received - lastReceived) / (now - lastTick)) * 1000;
-    speed = speed ? speed * 0.7 + instant * 0.3 : instant;
-    lastReceived = received;
-    lastTick = now;
-    updateItem({ id, status: "downloading", received, speed, connections: 1 });
-  };
-  let ticker: number | undefined;
-  let writer: WritableStreamDefaultWriter | null = null;
-
-  try {
-    if (!(await ensureWritePermission(record.handle))) {
-      throw new DownloadError("Permission to write the file was denied");
-    }
-    const response = await fetch(ZIP_URL, {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ documentIds: record.documentIds }),
-      signal: job.controller.signal,
-    });
-    if (!response.ok || !response.body) {
-      throw new DownloadError(await readErrorMessage(response));
-    }
-
-    writer = (await record.handle.createWritable()).getWriter();
-    ticker = window.setInterval(report, PROGRESS_INTERVAL);
-    report();
-
-    const reader = response.body.getReader();
-    let buffer: Uint8Array[] = [];
-    let bufferedBytes = 0;
-    const flush = async () => {
-      if (!bufferedBytes || !writer) return;
-      const data = new Uint8Array(bufferedBytes);
-      let offset = 0;
-      for (const part of buffer) {
-        data.set(part, offset);
-        offset += part.length;
-      }
-      await writer.write(data);
-      buffer = [];
-      bufferedBytes = 0;
-    };
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      buffer.push(value);
-      bufferedBytes += value.length;
-      received += value.length;
-      if (bufferedBytes >= FLUSH_SIZE) await flush();
-    }
-    await flush();
-    await writer.close();
-
-    const completedAt = Date.now();
-    await updateDownloadJobInDB(id, {
-      status: "completed",
-      size: received,
-      completedAt,
-    });
-    updateItem({
-      id,
-      status: "completed",
-      size: received,
-      received,
-      speed: 0,
-      connections: 0,
-      completedAt,
-    });
-    toast.success(`Downloaded ${record.name}`);
-  } catch (error) {
-    await writer?.abort().catch(() => {});
-    if (job.stopReason === "cancel") return;
-    const message = errorMessage(error);
-    await updateDownloadJobInDB(id, { status: "error", error: message });
-    updateItem({
-      id,
-      status: "error",
-      error: message,
-      speed: 0,
-      connections: 0,
-    });
-  } finally {
-    window.clearInterval(ticker);
-    activeJobs.delete(id);
-  }
-};
-
 export const pauseDownload = (id: string) => {
   const job = activeJobs.get(id);
   useDownloadStore.getState().updateItem({ id, status: "paused", speed: 0 });
@@ -688,11 +636,10 @@ export const restoreDownloads = async () => {
     .forEach((job) => {
       if (items.some((item) => item.id === job.id)) return;
       const kind = job.kind ?? "file";
-      const isInterruptedZip = kind === "zip" && job.status !== "completed";
       const status =
         job.status === "completed"
           ? "completed"
-          : job.status === "error" || isInterruptedZip
+          : job.status === "error"
             ? "error"
             : "paused";
       addItem({
@@ -703,10 +650,8 @@ export const restoreDownloads = async () => {
         size: job.size,
         mimeType: job.mimeType,
         status,
-        error: isInterruptedZip
-          ? (job.error ?? "Interrupted. Retry to start the ZIP again.")
-          : job.error,
-        received: isInterruptedZip ? 0 : totalDownloaded(job.segments),
+        error: job.error,
+        received: totalDownloaded(job.segments),
         speed: 0,
         segments: toItemSegments(toLiveSegments(job.segments)),
         connections: 0,

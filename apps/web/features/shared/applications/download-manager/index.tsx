@@ -9,6 +9,7 @@ import ActiveDownloads from "./components/groups/active-downloads";
 import CompletedDownloads from "./components/groups/completed-downloads";
 import FailedDownloads from "./components/groups/failed-downloads";
 import PausedDownloads from "./components/groups/paused-downloads";
+import { useZipPlanProgressEvents } from "./hooks/use-zip-plan-progress-events";
 import { restoreDownloads } from "./lib/download-manager";
 
 export default function DownloadManager() {
@@ -16,6 +17,7 @@ export default function DownloadManager() {
   const hasUploads = useUploadStore((s) => s.files.length > 0);
   const [collapsed, setCollapsed] = useState(false);
   const { setPanelRef, setHandleRef } = useDraggablePanel();
+  useZipPlanProgressEvents();
 
   useEffect(() => {
     restoreDownloads();
