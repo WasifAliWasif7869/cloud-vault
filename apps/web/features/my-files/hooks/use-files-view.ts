@@ -1,4 +1,5 @@
 import { parseAsStringEnum, useQueryStates } from "nuqs";
+import { useDocumentsSection } from "./use-documents-section";
 
 export const SORT_FIELDS = [
   "name",
@@ -10,10 +11,15 @@ export const SORT_FIELDS = [
 export type SortField = (typeof SORT_FIELDS)[number];
 
 export const useFilesView = () => {
+  const { isRecent } = useDocumentsSection();
   const [state, setState] = useQueryStates({
     view: parseAsStringEnum(["grid", "list"]).withDefault("grid"),
-    sort: parseAsStringEnum([...SORT_FIELDS]).withDefault("name"),
-    order: parseAsStringEnum(["asc", "desc"]).withDefault("asc"),
+    sort: parseAsStringEnum([...SORT_FIELDS]).withDefault(
+      isRecent ? "createdAt" : "name",
+    ),
+    order: parseAsStringEnum(["asc", "desc"]).withDefault(
+      isRecent ? "desc" : "asc",
+    ),
   });
 
   return {

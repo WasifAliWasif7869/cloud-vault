@@ -5,7 +5,7 @@ import { useDocumentFilters } from "./use-documents-filters";
 import { useDocumentsSection } from "./use-documents-section";
 
 export const useGetDocuments = () => {
-  const { isDrive, isTrashed } = useDocumentsSection();
+  const { isDrive, isTrashed, isRecent } = useDocumentsSection();
   const { filters } = useDocumentFilters();
   const source = isDrive ? "drive" : filters.source;
   const params = {
@@ -13,6 +13,7 @@ export const useGetDocuments = () => {
     search: filters.search,
     parentId: filters.parentId ? filters.parentId : undefined,
     trashed: isTrashed ? true : undefined,
+    recent: isRecent ? true : undefined,
     connectorId:
       source === "drive" && !filters.parentId && filters.connectorId
         ? filters.connectorId

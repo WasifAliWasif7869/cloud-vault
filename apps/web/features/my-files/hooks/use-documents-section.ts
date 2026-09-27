@@ -5,6 +5,7 @@ const SECTION_ROUTES = [
   ROUTES.MY_FILES,
   ROUTES.GOOGLE_DRIVE,
   ROUTES.TRASHED,
+  ROUTES.RECENT,
 ] as const;
 
 export const useDocumentsSection = () => {
@@ -17,5 +18,6 @@ export const useDocumentsSection = () => {
     basePath,
     isDrive: basePath === ROUTES.GOOGLE_DRIVE,
     isTrashed: basePath === ROUTES.TRASHED,
+    isRecent: basePath === ROUTES.RECENT,
   };
 };

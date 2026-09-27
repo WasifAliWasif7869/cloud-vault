@@ -1,4 +1,9 @@
+"use client";
+
 import { Separator } from "@/components/ui/separator";
+import { ROUTES } from "@/lib/routes";
+import { usePathname } from "next/navigation";
+import ActivityPathBar from "./activity-path-bar";
 import CreateFolderButton from "./create-folder-button";
 import NavigationButtons from "./navigation-buttons";
 import PathBar from "./path-bar";
@@ -9,6 +14,23 @@ import UploadFilesButton from "./upload-files-button";
 import ViewToggle from "./view-toggle";
 
 export default function FilesHeaderBar() {
+  const isActivity = usePathname() === ROUTES.ACTIVITY;
+
+  if (isActivity) {
+    return (
+      <div className="headerbar h-12 p-2 flex gap-2 items-center border-b">
+        <NavigationButtons />
+        <ActivityPathBar />
+        <SearchToggle />
+        <Separator
+          orientation="vertical"
+          className="mx-1 h-4 bg-border data-vertical:w-px data-vertical:self-center"
+        />
+        <ShortcutsButton />
+      </div>
+    );
+  }
+
   return (
     <div className="headerbar h-12 p-2 flex gap-2 items-center border-b">
       <NavigationButtons />

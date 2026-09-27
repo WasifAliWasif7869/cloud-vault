@@ -5,6 +5,8 @@ import {
 } from "date-fns";
 
 export type DateFormat =
+  /** 4:09 PM */
+  | "h:mm a"
   /** 11/06/26 */
   | "dd/MM/yy"
   /** Jun 11, 2026 */

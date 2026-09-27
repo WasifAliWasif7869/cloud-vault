@@ -6,7 +6,7 @@ export const ROUTES = {
   AUTH_SIGN_UP: "/auth/sign-up",
   MY_FILES: "/my-files",
   RECENT: "/recent",
-  SHARED: "/shared",
+  ACTIVITY: "/activity",
   TRASHED: "/trashed",
   GOOGLE_DRIVE: "/google-drive",
 } as const satisfies Record<string, Route>;

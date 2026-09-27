@@ -1,4 +1,4 @@
-import { Clock, HardDrive, Home, Share2, Trash2 } from "lucide-react";
+import { Clock, HardDrive, History, Home, Trash2 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { ROUTES } from "@/lib/routes";
 import { Route } from "next";
@@ -33,14 +33,14 @@ export const SIDEBAR_GROUP: SidebarGroup[] = [
         icon: Clock,
       },
       {
-        title: "Shared",
-        href: ROUTES.SHARED,
-        icon: Share2,
-      },
-      {
         title: "Trashed",
         href: ROUTES.TRASHED,
         icon: Trash2,
+      },
+      {
+        title: "Activity",
+        href: ROUTES.ACTIVITY,
+        icon: History,
       },
     ],
   },
