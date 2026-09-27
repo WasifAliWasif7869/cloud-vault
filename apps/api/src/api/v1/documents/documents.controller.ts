@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import { documentAction, documentTarget, recordActivity } from "../activity/activity.shared.js";
 import type {
   InitiateUploadPayload,
   ListDocumentsParams,
@@ -38,7 +39,7 @@ export const listMyDocuments = async (req: Request, res: Response) => {
 export const createFolder = async (req: Request, res: Response) => {
   const userId = req.user._id;
   const { name, parentId, source, connectorId } = req.body as NewFolderParams;
-  await createNewFolder({
+  const folder = await createNewFolder({
     userId,
     name,
     parentId,
@@ -46,6 +47,7 @@ export const createFolder = async (req: Request, res: Response) => {
     connectorId,
     userParentId: req.user.rootFolderId.toString(),
   });
+  await recordActivity(req, { action: "folder.created", target: documentTarget(folder) });
   return res.ok({ message: "Folder Created Successfully" });
 };
 
@@ -53,42 +55,52 @@ export const renameDocument = async (req: Request, res: Response) => {
   const userId = req.user._id;
   const name = (req.body as RenameDocumentParams).name;
   const documentId = req.params.documentId as string;
-  await renameExistingDocument({ userId, documentId, name });
+  const previous = await renameExistingDocument({ userId, documentId, name });
+  await recordActivity(req, {
+    action: documentAction(previous, "renamed"),
+    target: documentTarget({ ...previous, name }),
+    metadata: { previousName: previous.name },
+  });
   return res.ok({ message: "Folder renamed successfully" });
 };
 
 export const trashDocument = async (req: Request, res: Response) => {
   const userId = req.user._id;
   const documentId = req.params.documentId as string;
-  await trashExistingDocument({ userId, documentId });
+  const document = await trashExistingDocument({ userId, documentId });
+  await recordActivity(req, { action: documentAction(document, "trashed"), target: documentTarget(document) });
   return res.ok({ message: "Document trashed successfully" });
 };
 
 export const hardDeleteDocument = async (req: Request, res: Response) => {
   const userId = req.user._id;
   const documentId = req.params.documentId as string;
-  await hardDeleteTrashedDocument({ userId, documentId });
+  const document = await hardDeleteTrashedDocument({ userId, documentId });
+  await recordActivity(req, { action: documentAction(document, "deleted"), target: documentTarget(document) });
   return res.ok({ message: "Document deleted successfully" });
 };
 
 export const restoreDocument = async (req: Request, res: Response) => {
   const userId = req.user._id;
   const documentId = req.params.documentId as string;
-  await restoreExistingDocument({ userId, documentId });
+  const document = await restoreExistingDocument({ userId, documentId });
+  await recordActivity(req, { action: documentAction(document, "restored"), target: documentTarget(document) });
   return res.ok({ message: "Document restored successfully" });
 };
 
 export const retryProcessing = async (req: Request, res: Response) => {
   const userId = req.user._id;
   const documentId = req.params.documentId as string;
-  await retryDocumentProcessing({ userId, documentId });
+  const document = await retryDocumentProcessing({ userId, documentId });
+  await recordActivity(req, { action: "file.processing_retried", target: documentTarget(document) });
   return res.ok({ message: "Processing restarted" });
 };
 
 export const updateDocumentContent = async (req: Request, res: Response) => {
   const documentId = req.params.documentId as string;
   const { content } = req.body as UpdateDocumentContentPayload;
-  await updateExistingDocumentContent({ user: req.user, documentId, content });
+  const document = await updateExistingDocumentContent({ user: req.user, documentId, content });
+  if (document) await recordActivity(req, { action: "file.edited", target: documentTarget(document) });
   return res.ok({ message: "Document saved" });
 };
 
@@ -114,7 +126,17 @@ export const terminateUpload = async (req: Request, res: Response) => {
   const id = req.params.id as string;
 
   const userId = req.user._id;
-  await terminateFileUpload({ id, userId });
+  const upload = await terminateFileUpload({ id, userId });
+  await recordActivity(req, {
+    action: "upload.cancelled",
+    target: {
+      name: upload.name,
+      type: "file",
+      mimeType: upload.mimeType,
+      source: upload.source === "drive" ? "GoogleDrive" : "uploaded",
+      parentId: upload.parentId,
+    },
+  });
   return res.ok({ message: "Upload terminated" });
 };
 
@@ -122,7 +144,12 @@ export const stitchDocument = async (req: Request, res: Response) => {
   const id = req.params.id as string;
   const userId = req.user._id;
   const { driveFileId } = req.body as StitchDocumentPayload;
-  await mergeDocumentChunks({ id, userId, driveFileId });
+  const document = await mergeDocumentChunks({ id, userId, driveFileId });
+  await recordActivity(req, {
+    action: "file.uploaded",
+    target: documentTarget(document),
+    metadata: { size: document.size },
+  });
   return res.ok({ message: "Document Created" });
 };
 

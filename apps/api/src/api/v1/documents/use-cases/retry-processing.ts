@@ -6,7 +6,9 @@ import { enqueueDocumentConversion, enqueueVideoProcessing } from "../queues/med
 import { broadcastFileUpdate } from "./apply-processed-media.js";
 
 export const retryDocumentProcessing = async ({ userId, documentId }: { userId: string; documentId: string }) => {
-  const document = await DocumentsModel.findOne({ userId, documentId }).select("fileId").lean();
+  const document = await DocumentsModel.findOne({ userId, documentId })
+    .select("fileId documentId name type mimeType source parentId")
+    .lean();
   if (!document?.fileId) throw AppError.notFound("Document not found");
 
   const file = await FileModel.findOneAndUpdate(
@@ -23,4 +25,5 @@ export const retryDocumentProcessing = async ({ userId, documentId }: { userId: 
     await enqueueVideoProcessing(fileId, file.bucketKey);
   }
   await broadcastFileUpdate(fileId);
+  return document;
 };

@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import { recordActivity } from "../activity/activity.shared.js";
 import type {
   CancelSubscriptionPayload,
   CreateSubscriptionPayload,
@@ -22,6 +23,7 @@ export const previewPlanChange = async (req: Request, res: Response) => {
 export const subscribeToPlan = async (req: Request, res: Response) => {
   const { plan } = req.body as CreateSubscriptionPayload;
   const subscription = await createSubscription({ user: req.user, plan });
+  await recordActivity(req, { action: "billing.subscribed", metadata: { plan } });
   return res.ok({
     message: "Subscription Created Successfully",
     ...subscription,
@@ -39,6 +41,7 @@ export const createPaymentSetupIntent = async (req: Request, res: Response) => {
 export const cancelUserSubscription = async (req: Request, res: Response) => {
   const { expireOn } = req.body as CancelSubscriptionPayload;
   const subscription = await cancelSubscription({ user: req.user, expireOn });
+  await recordActivity(req, { action: "billing.subscription_cancelled", metadata: { expireOn } });
   return res.ok({
     message: expireOn === "now" ? "Subscription Cancelled Successfully" : "Subscription Will Not Renew",
     subscription,
@@ -47,6 +50,7 @@ export const cancelUserSubscription = async (req: Request, res: Response) => {
 
 export const resumeUserSubscription = async (req: Request, res: Response) => {
   const subscription = await resumeSubscription(req.user);
+  await recordActivity(req, { action: "billing.subscription_resumed" });
   return res.ok({
     message: "Subscription Resumed Successfully",
     subscription,

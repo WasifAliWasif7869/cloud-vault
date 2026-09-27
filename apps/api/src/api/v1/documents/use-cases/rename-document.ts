@@ -1,4 +1,5 @@
 import DocumentsModel from "../../../../db/models/documents.model.js";
+import { AppError } from "../../../../lib/app-error.js";
 
 export const renameExistingDocument = async ({
   userId,
@@ -9,6 +10,7 @@ export const renameExistingDocument = async ({
   documentId: string;
   name: string;
 }) => {
-  const updatedDoc = DocumentsModel.updateOne({ userId, documentId }, { $set: { name } });
-  return updatedDoc;
+  const previousDoc = await DocumentsModel.findOneAndUpdate({ userId, documentId }, { $set: { name } }).lean();
+  if (!previousDoc) throw AppError.notFound("Document not found");
+  return previousDoc;
 };

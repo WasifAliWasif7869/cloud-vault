@@ -51,6 +51,7 @@ DocumentSchema.index({ userId: 1, documentId: 1 }, { unique: true });
 DocumentSchema.index({ userId: 1, connectorId: 1 });
 DocumentSchema.index({ fileId: 1 });
 DocumentSchema.index({ userId: 1, fileId: 1 });
+DocumentSchema.index({ userId: 1, type: 1, createdAt: -1 });
 
 const DocumentsModel =
   (mongoose.models.Documents as mongoose.Model<DocumentsModelType>) ||

@@ -37,7 +37,15 @@ export const mergeDocumentChunks = async ({
       fileId: driveFileId,
     });
     await file.deleteOne();
-    return driveDocument;
+    return {
+      documentId: driveDocument.id ?? null,
+      name: driveDocument.name ?? file.name,
+      type: "file",
+      mimeType: driveDocument.mimeType ?? file.mimeType,
+      source: "GoogleDrive",
+      parentId: driveDocument.parents?.[0] ?? file.parentId,
+      size: file.size,
+    };
   }
 
   const uploadId = file.uploadId!;
@@ -58,7 +66,7 @@ export const mergeDocumentChunks = async ({
 
   const session = await mongoose.startSession();
   session.startTransaction();
-  const [error] = await tryFn(async () => {
+  const [error, document] = await tryFn(async () => {
     const data = await DocumentsModel.insertOne(
       {
         documentId: new mongoose.Types.ObjectId().toString(),
@@ -91,5 +99,5 @@ export const mergeDocumentChunks = async ({
   await syncFileCounts(storedFile._id);
   await generateThumbnailQueue.add("generateThumbnail", { fileId: storedFile._id.toString() });
 
-  return res;
+  return document;
 };

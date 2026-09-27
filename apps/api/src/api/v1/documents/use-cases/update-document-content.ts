@@ -68,7 +68,7 @@ export const updateExistingDocumentContent = async ({
 
   const hash = createHash("sha256").update(content.data).digest("hex");
   const previousFile = await FileModel.findById(document.fileId).select("hash").lean();
-  if (previousFile?.hash === hash) return;
+  if (previousFile?.hash === hash) return null;
 
   await assertStorageQuota({ user, size: Math.max(content.size - (document.size ?? 0), 0) });
 
@@ -93,4 +93,5 @@ export const updateExistingDocumentContent = async ({
 
   const updated = await DocumentsModel.findById(document._id).lean();
   if (updated) emitDocumentsUpdated(userId, [await serializeDocumentForClient(updated)]);
+  return document;
 };

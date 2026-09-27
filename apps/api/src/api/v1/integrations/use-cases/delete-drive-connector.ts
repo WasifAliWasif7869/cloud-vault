@@ -44,4 +44,5 @@ export const deleteDriveConnectorAndFiles = async (userId: string, connectorId: 
     );
     if (stopErr) console.error(`Failed to stop webhook channel on connector delete:`, stopErr);
   }
+  return driveConnector;
 };

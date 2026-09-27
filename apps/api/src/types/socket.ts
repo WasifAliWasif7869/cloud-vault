@@ -1,5 +1,6 @@
 import { Emitter } from "@socket.io/redis-emitter";
 import type { DefaultEventsMap, Server, Socket } from "socket.io";
+import type { ClientActivity } from "../api/v1/activity/activity.serializer.js";
 import type { ClientDocument } from "../api/v1/documents/documents.serializer.js";
 import type { ClientSession } from "../api/v1/profile/profile.serializer.js";
 import { redisClient } from "../redis/index.js";
@@ -38,6 +39,7 @@ export interface ServerToClientEvents {
   "subscription-updated": (data: SubscriptionUpdatedPayload) => void;
   "session-added": (data: { session: ClientSession }) => void;
   "sessions-revoked": (data: { sessionIds: string[] }) => void;
+  "activity-added": (data: { activity: ClientActivity }) => void;
 }
 
 export interface ClientToServerEvents {
@@ -95,4 +97,8 @@ export const emitSessionsRevoked = (userId: string, sessionIds: string[]) => {
 
 export const emitBrowserTransfer = (userId: string, data: BrowserTransferPayload) => {
   socketEmitter.to(userId).emit("browser-transfer", data);
+};
+
+export const emitActivityAdded = (userId: string, activity: ClientActivity) => {
+  socketEmitter.to(userId).emit("activity-added", { activity });
 };

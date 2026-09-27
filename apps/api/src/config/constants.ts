@@ -12,6 +12,9 @@ export const SIGNED_URL_MAX_DURATION = 7 * 24 * 60 * 60; // 7 Days
 export const TIMEZONE_HEADER = "x-timezone";
 export const DEFAULT_TIMEZONE = "UTC";
 export const PENDING_UPLOAD_GRACE_PERIOD = 1000 * 60 * 60 * 24; // 1 Day (ms)
+export const ACTIVITY_RETENTION_PERIOD = 1000 * 60 * 60 * 24 * 90; // 90 Days (ms)
+export const ACTIVITY_PAGE_SIZE = 100;
+export const RECENT_DOCUMENTS_LIMIT = 100;
 
 export const PROVIDERS = {
   GOOGLE: "google",

@@ -1,12 +1,76 @@
-import type { QueryFilter } from "mongoose";
+import type { PipelineStage, QueryFilter } from "mongoose";
 import mongoose from "mongoose";
+import { RECENT_DOCUMENTS_LIMIT } from "../../../../config/constants.js";
 import { findDriveConnectors } from "../../../../db/models/connector.model.js";
 import DocumentsModel, { type DocumentsModelType } from "../../../../db/models/documents.model.js";
 import type { ListDocumentsParams } from "../documents.schema.js";
 import { type DocumentWithFile, serializeDocumentForClient } from "../documents.serializer.js";
 import type { BreadcrumbAggregationResult } from "../documents.types.js";
 
+const fileLookupStages: PipelineStage[] = [
+  {
+    $lookup: {
+      from: "files",
+      localField: "fileId",
+      foreignField: "_id",
+      as: "fileData",
+    },
+  },
+  {
+    $addFields: {
+      file: { $ifNull: [{ $arrayElemAt: ["$fileData", 0] }, null] },
+    },
+  },
+  {
+    $project: {
+      fileData: 0,
+    },
+  },
+];
+
+const listRecentDocuments = async (user: AuthUserType, params: ListDocumentsParams) => {
+  const userObjectId = new mongoose.Types.ObjectId(user._id);
+  const source = params.source || "all";
+  const matchStage: QueryFilter<DocumentsModelType> = {
+    userId: userObjectId,
+    type: "file",
+    trashed: { $ne: true },
+  };
+  if (params.search) matchStage.name = { $regex: params.search, $options: "i" };
+  if (source === "uploaded") matchStage.source = "uploaded";
+  if (source === "drive") {
+    matchStage.source = "GoogleDrive";
+    if (params.connectorId) matchStage.connectorId = new mongoose.Types.ObjectId(params.connectorId);
+  }
+
+  const documents = await DocumentsModel.aggregate<DocumentWithFile>([
+    { $match: matchStage },
+    { $sort: { createdAt: -1 } },
+    {
+      $graphLookup: {
+        from: "documents",
+        startWith: "$parentId",
+        connectFromField: "parentId",
+        connectToField: "documentId",
+        as: "trashedAncestors",
+        maxDepth: 50,
+        restrictSearchWithMatch: { userId: userObjectId, type: "folder" },
+      },
+    },
+    { $match: { "trashedAncestors.trashed": { $ne: true } } },
+    { $limit: RECENT_DOCUMENTS_LIMIT },
+    { $project: { trashedAncestors: 0 } },
+    ...fileLookupStages,
+  ]);
+
+  return Promise.all(documents.map((doc) => serializeDocumentForClient(doc)));
+};
+
 export const listDocuments = async (user: AuthUserType, params: ListDocumentsParams) => {
+  if (params.recent === "true") {
+    return { files: await listRecentDocuments(user, params), breadcrumbs: [] };
+  }
+
   const userId = user._id.toString();
   const source = params.source || "all";
   const userSentId = params.parentId;
