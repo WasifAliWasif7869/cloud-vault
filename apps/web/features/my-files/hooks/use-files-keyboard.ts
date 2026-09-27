@@ -69,9 +69,17 @@ export function useFilesKeyboard({
     return isControl && !!outlet?.contains(target);
   };
 
+  const releaseControlFocus = () => {
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && active.closest("a, button")) {
+      active.blur();
+    }
+  };
+
   const run = (event: KeyboardEvent, action: () => void) => {
     if (!ownsEvent(event)) return;
     event.preventDefault();
+    releaseControlFocus();
     action();
   };
 
@@ -229,6 +237,7 @@ export function useFilesKeyboard({
     const isModified = event.ctrlKey || event.metaKey || event.altKey;
     if (event.key.length !== 1 || event.key === " " || isModified) return;
     if (!ownsEvent(event)) return;
+    releaseControlFocus();
     const state = typeAhead.current;
     const character = event.key.toLowerCase();
     state.buffer =

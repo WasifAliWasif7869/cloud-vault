@@ -30,11 +30,13 @@ export const DocumentName = ({
   name,
   isEditing,
   onStopEditing,
+  className,
 }: {
   documentId: string;
   name: string;
   isEditing: boolean;
   onStopEditing: () => void;
+  className?: string;
 }) => {
   const { mutate: rename } = useRenameDocument();
 
@@ -91,7 +93,10 @@ export const DocumentName = ({
       data-editing={isEditing || undefined}
       contentEditable={isEditing}
       suppressContentEditableWarning
-      className="text-xs line-clamp-2 text-center wrap-anywhere not-data-editing:select-none data-editing:line-clamp-none data-editing:cursor-text data-editing:rounded-sm data-editing:bg-surface-1 data-editing:px-1 data-editing:ring-2 data-editing:ring-ring data-editing:outline-none"
+      className={cn(
+        "text-xs line-clamp-2 text-center wrap-anywhere not-data-editing:select-none data-editing:line-clamp-none data-editing:cursor-text data-editing:rounded-sm data-editing:bg-surface-1 data-editing:px-1 data-editing:ring-2 data-editing:ring-ring data-editing:outline-none",
+        className,
+      )}
       onKeyDown={handleKeyDown}
       onBlur={(e) => {
         if (isEditing) commit(e.currentTarget);

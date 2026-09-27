@@ -23,6 +23,7 @@ export default function FileNameCell({
         name={document.name}
         isEditing={isEditing}
         onStopEditing={onStopEditing}
+        className="min-w-0 text-left"
       />
       <DocumentStatusBadge document={document} />
       {document.type === "folder" && (

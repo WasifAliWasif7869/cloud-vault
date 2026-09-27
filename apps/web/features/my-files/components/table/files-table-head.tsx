@@ -72,7 +72,10 @@ export default function FilesTableHead({
         draggable
         data-sorted={isSorted || undefined}
         className="flex h-full w-full cursor-pointer items-center gap-1 px-3 transition-colors duration-(--duration-fast) ease-out-quad hover:bg-primary/10 hover:text-foreground-strong data-sorted:text-foreground-strong"
-        onClick={() => setSort(columnId)}
+        onClick={(e) => {
+          setSort(columnId);
+          if (e.detail > 0) e.currentTarget.blur();
+        }}
         onDragStart={(e) => {
           e.dataTransfer.setData(COLUMN_DRAG_TYPE, columnId);
           e.dataTransfer.effectAllowed = "move";
