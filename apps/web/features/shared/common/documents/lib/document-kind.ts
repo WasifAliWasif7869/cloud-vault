@@ -36,3 +36,25 @@ export const isWordDocument = (document: DocumentItem) =>
     ["application/vnd.openxmlformats-officedocument.wordprocessingml.document"],
     ["docx"],
   );
+
+const extensionLabel = (document: DocumentItem) =>
+  (document.fileExtension ?? document.name.match(/\.([^.]+)$/)?.[1] ?? "")
+    .replace(/^\./, "")
+    .toUpperCase();
+
+export const documentKindLabel = (document: DocumentItem) => {
+  if (document.type === "folder") return "File folder";
+  if (isWordDocument(document)) return "Word document";
+  if (isWorkbookDocument(document)) return "Spreadsheet";
+  if (isCsvDocument(document)) return "CSV file";
+  if (isMarkdownDocument(document)) return "Markdown document";
+  if (document.mimeType === "application/pdf") return "PDF document";
+  if (document.mimeType.includes("presentation")) return "Presentation";
+  const extension = extensionLabel(document);
+  const [group] = document.mimeType.split("/");
+  if (group === "image") return `${extension} image`.trim();
+  if (group === "video") return `${extension} video`.trim();
+  if (group === "audio") return `${extension} audio`.trim();
+  if (group === "text") return "Text document";
+  return extension ? `${extension} file` : "File";
+};

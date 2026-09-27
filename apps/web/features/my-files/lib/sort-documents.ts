@@ -1,3 +1,4 @@
+import { documentKindLabel } from "@/features/shared/common/documents/lib/document-kind";
 import { DocumentItem } from "@/features/shared/types/documents";
 import { SortField } from "../hooks/use-files-view";
 
@@ -7,10 +8,12 @@ const compareValue = (document: DocumentItem, field: SortField) => {
       return document.name.toLowerCase();
     case "size":
       return document.size;
+    case "createdAt":
+      return new Date(document.createdAt).getTime();
     case "updatedAt":
       return new Date(document.updatedAt).getTime();
     case "type":
-      return document.fileExtension?.toLowerCase() ?? "";
+      return documentKindLabel(document).toLowerCase();
   }
 };
 

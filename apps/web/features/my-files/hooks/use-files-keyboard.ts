@@ -63,10 +63,10 @@ export function useFilesKeyboard({
     const target = event.target;
     if (target === document.body) return true;
     if (!(target instanceof Element)) return false;
+    const isControl = !!target.closest("a, button");
+    if (isControl && (event.key === "Enter" || event.key === " ")) return false;
     if (containerRef.current?.contains(target)) return true;
-    const isToolbarControl =
-      !!outlet?.contains(target) && !!target.closest("a, button");
-    return isToolbarControl && event.key !== "Enter" && event.key !== " ";
+    return isControl && !!outlet?.contains(target);
   };
 
   const run = (event: KeyboardEvent, action: () => void) => {

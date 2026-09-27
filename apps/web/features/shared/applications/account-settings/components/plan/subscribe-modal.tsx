@@ -11,7 +11,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { buildStripeAppearance, stripeFonts, stripePromise } from "@/lib/stripe";
+import {
+  buildStripeAppearance,
+  stripeFonts,
+  stripePromise,
+} from "@/lib/stripe";
 import { Elements } from "@stripe/react-stripe-js";
 import { CreditCard } from "lucide-react";
 import { useMemo, useState } from "react";

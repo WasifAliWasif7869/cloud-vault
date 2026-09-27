@@ -8,7 +8,12 @@ export default function AudioPlayer({ document }: { document: DocumentItem }) {
       <p className="text-sm text-foreground-strong text-center">
         {document.name}
       </p>
-      <audio controls autoPlay src={document.fileUri!} className="w-full max-w-md">
+      <audio
+        controls
+        autoPlay
+        src={document.fileUri!}
+        className="w-full max-w-md"
+      >
         Your browser does not support the audio element.
       </audio>
     </div>

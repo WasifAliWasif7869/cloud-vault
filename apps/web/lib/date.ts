@@ -10,7 +10,9 @@ export type DateFormat =
   /** Jun 11, 2026 */
   | "MMM d, yyyy"
   /** Jun 11, 2026, 4:09 PM */
-  | "MMM d, yyyy, h:mm a";
+  | "MMM d, yyyy, h:mm a"
+  /** Jun 11, 2026, 4:09:32 PM */
+  | "MMM d, yyyy, h:mm:ss a";
 
 export function formatDate(
   date: Date | string | number,

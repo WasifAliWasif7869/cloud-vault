@@ -1,6 +1,7 @@
 import type { SortField } from "@/features/my-files/hooks/use-files-view";
 import {
   CalendarClockIcon,
+  CalendarPlusIcon,
   CaseSensitiveIcon,
   HardDriveIcon,
   ShapesIcon,
@@ -23,11 +24,17 @@ export const SORT_OPTIONS: Record<
     asc: "Smallest first",
     desc: "Largest first",
   },
+  createdAt: {
+    label: "Date created",
+    Icon: CalendarPlusIcon,
+    asc: "Oldest first",
+    desc: "Newest first",
+  },
   updatedAt: {
     label: "Date modified",
     Icon: CalendarClockIcon,
     asc: "Oldest first",
     desc: "Newest first",
   },
-  type: { label: "Type", Icon: ShapesIcon, asc: "A to Z", desc: "Z to A" },
+  type: { label: "Kind", Icon: ShapesIcon, asc: "A to Z", desc: "Z to A" },
 };

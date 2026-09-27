@@ -1,6 +1,12 @@
 import { parseAsStringEnum, useQueryStates } from "nuqs";
 
-export const SORT_FIELDS = ["name", "size", "updatedAt", "type"] as const;
+export const SORT_FIELDS = [
+  "name",
+  "size",
+  "createdAt",
+  "updatedAt",
+  "type",
+] as const;
 export type SortField = (typeof SORT_FIELDS)[number];
 
 export const useFilesView = () => {

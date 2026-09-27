@@ -1,21 +1,14 @@
 "use client";
 
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuTrigger,
-} from "@/components/ui/context-menu";
-import {
-  DocumentCount,
-  DocumentIcon,
-  DocumentName,
-  DocumentStatusBadge,
-} from "@/features/shared/common/documents/components";
+import { documentKindLabel } from "@/features/shared/common/documents/lib/document-kind";
 import { DocumentItem } from "@/features/shared/types/documents";
-import { formatRelativeTime } from "@/lib/date";
+import { formatDate } from "@/lib/date";
 import { formatBytes } from "@/lib/format";
+import { useFilesTableColumns } from "@/stores/use-files-table-columns";
 import {
+  columnOrderingFeature,
+  columnResizingFeature,
+  columnSizingFeature,
   createColumnHelper,
   metaHelper,
   tableFeatures,
@@ -24,15 +17,16 @@ import {
 import dynamic from "next/dynamic";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useDeleteWithUndo } from "../hooks/use-delete-with-undo";
-import { useDocumentSelectionHandlers } from "../hooks/use-document-selection-handlers";
 import { useDocumentsSection } from "../hooks/use-documents-section";
 import { useFilesKeyboard } from "../hooks/use-files-keyboard";
+import { SortField } from "../hooks/use-files-view";
 import { useMarqueeSelection } from "../hooks/use-marquee-selection";
-import { useOpenDocument } from "../hooks/use-open-document";
-import RestoreDocumentItem from "./restore-document-item";
-import RetryProcessingItem from "./retry-processing-item";
+import { FILES_TABLE_COLUMNS } from "../lib/files-table-columns";
 import SelectionActionBar from "./selection-action-bar";
 import SelectionMarquee from "./selection-marquee";
+import FileNameCell from "./table/file-name-cell";
+import FileRow from "./table/file-row";
+import FilesTableHead from "./table/files-table-head";
 
 const DeleteDocumentModal = dynamic(
   () => import("@/features/shared/common/delete-document-modal"),
@@ -40,36 +34,58 @@ const DeleteDocumentModal = dynamic(
 );
 
 interface FilesTableMeta {
-  orderedIds: string[];
   editingId: string | null;
-  onStartEditing: (documentId: string) => void;
   onStopEditing: () => void;
-  onDelete: (documentId: string) => void;
 }
 
-const features = tableFeatures({ tableMeta: metaHelper<FilesTableMeta>() });
+const DATE_FORMAT = "MMM d, yyyy, h:mm:ss a";
+
+const features = tableFeatures({
+  columnOrderingFeature,
+  columnSizingFeature,
+  columnResizingFeature,
+  tableMeta: metaHelper<FilesTableMeta>(),
+});
 const columnHelper = createColumnHelper<typeof features, DocumentItem>();
+
+const sizing = (id: SortField) => ({
+  size: FILES_TABLE_COLUMNS[id].size,
+  minSize: FILES_TABLE_COLUMNS[id].minSize,
+});
 
 const columns = columnHelper.columns([
   columnHelper.accessor("name", {
-    header: "Name",
-    cell: (info) => (
-      <FileNameCell
-        document={info.row.original}
-        meta={info.table.options.meta as FilesTableMeta}
-      />
-    ),
+    ...sizing("name"),
+    cell: (info) => {
+      const meta = info.table.options.meta as FilesTableMeta;
+      return (
+        <FileNameCell
+          document={info.row.original}
+          isEditing={meta.editingId === info.row.original.documentId}
+          onStopEditing={meta.onStopEditing}
+        />
+      );
+    },
+  }),
+  columnHelper.accessor((document) => documentKindLabel(document), {
+    id: "type",
+    ...sizing("type"),
+    cell: (info) => info.getValue(),
   }),
   columnHelper.accessor("size", {
-    header: "Size",
+    ...sizing("size"),
     cell: (info) =>
       info.row.original.type === "folder"
         ? "—"
         : formatBytes(info.row.original.size),
   }),
+  columnHelper.accessor("createdAt", {
+    ...sizing("createdAt"),
+    cell: (info) => formatDate(info.row.original.createdAt, DATE_FORMAT),
+  }),
   columnHelper.accessor("updatedAt", {
-    header: "Modified",
-    cell: (info) => formatRelativeTime(info.row.original.updatedAt),
+    ...sizing("updatedAt"),
+    cell: (info) => formatDate(info.row.original.updatedAt, DATE_FORMAT),
   }),
 ]);
 
@@ -80,6 +96,12 @@ export default function FilesTable({ files }: { files: DocumentItem[] }) {
   const deleteWithUndo = useDeleteWithUndo();
   const containerRef = useRef<HTMLDivElement>(null);
   const marquee = useMarqueeSelection();
+  const columnOrder = useFilesTableColumns((state) => state.columnOrder);
+  const columnSizing = useFilesTableColumns((state) => state.columnSizing);
+  const setColumnOrder = useFilesTableColumns((state) => state.setColumnOrder);
+  const setColumnSizing = useFilesTableColumns(
+    (state) => state.setColumnSizing,
+  );
 
   const orderedIds = useMemo(
     () => files.map((document) => document.documentId),
@@ -104,17 +126,22 @@ export default function FilesTable({ files }: { files: DocumentItem[] }) {
   });
 
   const meta = useMemo<FilesTableMeta>(
-    () => ({
-      orderedIds,
-      editingId,
-      onStartEditing: setEditingId,
-      onStopEditing: () => setEditingId(null),
-      onDelete: (documentId) => requestDelete([documentId]),
-    }),
-    [orderedIds, editingId, requestDelete],
+    () => ({ editingId, onStopEditing: () => setEditingId(null) }),
+    [editingId],
   );
 
-  const table = useTable({ features, columns, data: files, meta });
+  const table = useTable({
+    features,
+    columns,
+    data: files,
+    meta,
+    state: { columnOrder, columnSizing },
+    onColumnOrderChange: setColumnOrder,
+    onColumnSizingChange: setColumnSizing,
+    columnResizeMode: "onChange",
+  });
+
+  const headers = table.getHeaderGroups()[0]?.headers ?? [];
 
   return (
     <div className="relative flex min-h-0 grow flex-col">
@@ -123,36 +150,50 @@ export default function FilesTable({ files }: { files: DocumentItem[] }) {
         className="relative grow overflow-auto"
         {...marquee.handlers}
       >
-        <table className="w-full border-collapse text-sm">
-          <thead>
-            {table.getHeaderGroups().map((group) => (
-              <tr key={group.id} className="border-b border-border">
-                {group.headers.map((header) => (
-                  <th
-                    key={header.id}
-                    className="px-3 py-2 text-left text-xs font-medium text-muted-foreground first:pl-4"
-                  >
-                    {header.isPlaceholder ? null : (
-                      <table.FlexRender header={header} />
-                    )}
-                  </th>
-                ))}
-              </tr>
-            ))}
+        <table className="w-full table-fixed border-collapse text-sm">
+          <thead onPointerDown={(e) => e.stopPropagation()}>
+            <tr className="border-b border-border">
+              {headers.map((header) => (
+                <FilesTableHead
+                  key={header.id}
+                  columnId={header.column.id as SortField}
+                  width={header.getSize()}
+                  isResizing={header.column.getIsResizing()}
+                  onResizeStart={header.getResizeHandler()}
+                  onResetSize={() => header.column.resetSize()}
+                />
+              ))}
+              <th aria-hidden />
+            </tr>
           </thead>
           <tbody>
-            {table.getRowModel().rows.map((row) => (
-              <tr
-                key={row.id}
-                className="border-b border-border last:border-b-0"
-              >
-                {row.getAllCells().map((cell) => (
-                  <td key={cell.id} className="px-3 py-1.5 first:pl-4">
-                    <table.FlexRender cell={cell} />
-                  </td>
-                ))}
-              </tr>
-            ))}
+            {table.getRowModel().rows.map((row) => {
+              const cells = row.getAllCellsByColumnId();
+              const document = row.original;
+              return (
+                <FileRow
+                  key={row.id}
+                  document={document}
+                  orderedIds={orderedIds}
+                  onStartEditing={() => setEditingId(document.documentId)}
+                  onDelete={() => requestDelete([document.documentId])}
+                >
+                  {headers.map((header) => {
+                    const cell = cells[header.column.id];
+                    return (
+                      <td
+                        key={cell.id}
+                        data-truncate={header.column.id !== "name" || undefined}
+                        className="px-3 py-1.5 data-truncate:truncate"
+                      >
+                        <table.FlexRender cell={cell} />
+                      </td>
+                    );
+                  })}
+                  <td aria-hidden />
+                </FileRow>
+              );
+            })}
           </tbody>
         </table>
         <SelectionMarquee rect={marquee.rect} />
@@ -169,69 +210,5 @@ export default function FilesTable({ files }: { files: DocumentItem[] }) {
         />
       ) : null}
     </div>
-  );
-}
-
-function FileNameCell({
-  document,
-  meta,
-}: {
-  document: DocumentItem;
-  meta: FilesTableMeta;
-}) {
-  const { isTrashed } = useDocumentsSection();
-  const openDocument = useOpenDocument();
-  const { isSelected, isCursor, handleClick, handleContextMenu } =
-    useDocumentSelectionHandlers(document.documentId, meta.orderedIds);
-  const isEditing = meta.editingId === document.documentId;
-
-  return (
-    <ContextMenu>
-      <ContextMenuTrigger onContextMenu={handleContextMenu}>
-        <div
-          className="flex items-center gap-2 rounded-sm px-1 py-0.5 cursor-pointer transition-colors duration-(--duration-fast) ease-out-quad hover:bg-primary/15 data-active:bg-primary/25! data-cursor:outline-1 data-cursor:outline-dashed data-cursor:outline-primary/60"
-          data-active={isSelected || undefined}
-          data-cursor={(isCursor && !isSelected) || undefined}
-          data-document={document.documentId}
-          onClick={handleClick}
-          onDoubleClick={() => openDocument(document)}
-        >
-          <DocumentIcon document={document} className="size-6 shrink-0" />
-          <DocumentName
-            documentId={document.documentId}
-            name={document.name}
-            isEditing={isEditing}
-            onStopEditing={meta.onStopEditing}
-          />
-          <DocumentStatusBadge document={document} />
-          {document.type === "folder" && (
-            <DocumentCount>{document.childCount ?? 0}</DocumentCount>
-          )}
-        </div>
-      </ContextMenuTrigger>
-      <ContextMenuContent>
-        <ContextMenuItem
-          disabled={isTrashed && document.type === "folder"}
-          onClick={() => {
-            if (document.type === "folder") openDocument(document);
-          }}
-        >
-          Open
-        </ContextMenuItem>
-        <RestoreDocumentItem documentId={document.documentId} />
-        <RetryProcessingItem document={document} />
-        <ContextMenuItem
-          onClick={() => meta.onStartEditing(document.documentId)}
-        >
-          Rename
-        </ContextMenuItem>
-        <ContextMenuItem
-          variant="destructive"
-          onClick={() => meta.onDelete(document.documentId)}
-        >
-          {isTrashed ? "Delete permanently" : "Delete"}
-        </ContextMenuItem>
-      </ContextMenuContent>
-    </ContextMenu>
   );
 }

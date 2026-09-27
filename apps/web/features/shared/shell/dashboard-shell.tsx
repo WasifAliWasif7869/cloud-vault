@@ -11,6 +11,7 @@ import { WINDOW_REGISTRY } from "@/features/shared/shell/lib/window-registry";
 import TopBar from "@/features/shared/shell/top-bar";
 import { useWindowsHydrated } from "@/hooks/use-windows-hydrated";
 import { useBrowserStore } from "@/stores/use-browser-store";
+import { useFilesTableColumns } from "@/stores/use-files-table-columns";
 import { useWindowsStore } from "@/stores/use-windows-store";
 import dynamic from "next/dynamic";
 import React, { useEffect } from "react";
@@ -30,6 +31,7 @@ export default function DashboardShell({
   useEffect(() => {
     useWindowsStore.persist.rehydrate();
     useBrowserStore.persist.rehydrate();
+    useFilesTableColumns.persist.rehydrate();
   }, []);
 
   return (
