@@ -34,7 +34,7 @@ export const applyProcessedMedia = async (job: MediaProcessedJob) => {
   }
 
   if (!result.ok) {
-    if (job.type === "video") {
+    if (job.type !== "image") {
       await FileModel.updateOne({ _id: target.fileId }, { $set: { status: "failed" } });
       await broadcastFileUpdate(target.fileId);
     }

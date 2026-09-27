@@ -54,9 +54,16 @@ export const serializeDocumentForClient = async (doc: DocumentWithFile) => {
       typeof meta.hlsPrefix === "string" ? meta.hlsPrefix : null;
     const spriteUris = meta.spriteUris;
     const hasSprites = Array.isArray(spriteUris) && spriteUris.length > 0;
+    const previewKey =
+      typeof meta.previewKey === "string" ? meta.previewKey : null;
     delete meta.spriteUris;
     delete meta.storyboardVtt;
     delete meta.hlsPrefix;
+    delete meta.previewKey;
+    const preview = previewKey
+      ? (edgeMediaUrl(doc.documentId, "preview", version) ??
+        (await storage.generateSignedUrl(previewKey)))
+      : null;
     const storyboard = hlsPrefix
       ? (edgeMediaUrl(doc.documentId, "hls/thumbnails.vtt") ??
         `${documentUrl}/storyboard.vtt`)
@@ -65,7 +72,7 @@ export const serializeDocumentForClient = async (doc: DocumentWithFile) => {
         : null;
     const original =
       doc.source === "uploaded" && file?.bucketKey
-        ? edgeMediaUrl(doc.documentId, "original")
+        ? edgeMediaUrl(doc.documentId, "original", version)
         : null;
     const fileUri =
       status !== "ready" && mimeType.startsWith("video/")
@@ -81,7 +88,7 @@ export const serializeDocumentForClient = async (doc: DocumentWithFile) => {
       status,
       thumbnail,
       fileUri,
-      meta: { ...meta, storyboard },
+      meta: { ...meta, storyboard, preview },
     };
   }
 

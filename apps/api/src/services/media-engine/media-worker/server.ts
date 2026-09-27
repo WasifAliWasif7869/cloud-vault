@@ -1,8 +1,10 @@
 import { type Job, Queue, UnrecoverableError, Worker } from "bullmq";
 import { config } from "./src/config.ts";
+import { processDocument } from "./src/document.ts";
 import { detectVideoEncoder } from "./src/encoder.ts";
 import { generateImageThumbnail } from "./src/image.ts";
 import {
+  type DocumentMeta,
   MEDIA_PROCESSED_QUEUE,
   MEDIA_PROCESSING_QUEUE,
   type MediaProcessedJob,
@@ -23,11 +25,14 @@ const mediaProcessedQueue = new Queue<MediaProcessedJob>(MEDIA_PROCESSED_QUEUE, 
   },
 });
 
-const processMedia = async (job: Job<MediaProcessingJob>): Promise<VideoMeta | null> => {
+const processMedia = async (job: Job<MediaProcessingJob>): Promise<VideoMeta | DocumentMeta | null> => {
   const { data } = job;
   if (data.type === "image") {
     await generateImageThumbnail(data.sourceKey, data.thumbnailKey);
     return null;
+  }
+  if (data.type === "document") {
+    return await processDocument(data);
   }
   if (data.type === "video") {
     return await processVideo({

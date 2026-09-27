@@ -26,7 +26,7 @@ interface ProbeResult {
   format: { duration?: string };
 }
 
-const runProcess = (command: string, args: string[], onStdout?: (chunk: string) => void) =>
+export const runProcess = (command: string, args: string[], onStdout?: (chunk: string) => void) =>
   new Promise<string>((resolve, reject) => {
     const child = spawn(command, args);
     let stdout = "";

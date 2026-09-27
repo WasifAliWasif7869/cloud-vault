@@ -21,15 +21,38 @@ export const fileBucketKeys = (file: FilesModelType) => {
   if (Array.isArray(meta.spriteUris)) {
     keys.push(...meta.spriteUris.filter((key): key is string => typeof key === "string"));
   }
+  const previewKey = filePreviewKey(file);
+  if (previewKey) keys.push(previewKey);
   return keys;
 };
 
-export const initialFileStatus = (mimeType?: string | null) =>
-  mimeType?.startsWith("video/") ? ("processing" as const) : ("ready" as const);
+const OFFICE_PREVIEW_MIME_TYPES = [
+  "application/msword",
+  "application/rtf",
+  "text/rtf",
+  "application/vnd.oasis.opendocument.text",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "application/vnd.ms-powerpoint",
+  "application/vnd.oasis.opendocument.presentation",
+];
+const OFFICE_PREVIEW_EXTENSION = /\.(doc|rtf|odt|pptx|ppt|odp)$/i;
+
+export const needsDocumentConversion = (mimeType?: string | null, bucketKey?: string | null) =>
+  OFFICE_PREVIEW_MIME_TYPES.includes(mimeType ?? "") || OFFICE_PREVIEW_EXTENSION.test(bucketKey ?? "");
+
+export const initialFileStatus = (mimeType?: string | null, bucketKey?: string | null) =>
+  mimeType?.startsWith("video/") || needsDocumentConversion(mimeType, bucketKey)
+    ? ("processing" as const)
+    : ("ready" as const);
 
 export const fileHlsPrefix = (file: FilesModelType) => {
   const meta = (file.meta ?? {}) as unknown as Record<string, unknown>;
   return typeof meta.hlsPrefix === "string" ? meta.hlsPrefix : null;
+};
+
+export const filePreviewKey = (file: FilesModelType) => {
+  const meta = (file.meta ?? {}) as unknown as Record<string, unknown>;
+  return typeof meta.previewKey === "string" ? meta.previewKey : null;
 };
 
 export const purgeFileFromBucket = async (file: FilesModelType) => {

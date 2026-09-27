@@ -5,6 +5,7 @@ import type {
   NewFolderParams,
   RenameDocumentParams,
   StitchDocumentPayload,
+  UpdateDocumentContentPayload,
   UploadDocumentPayload,
 } from "./documents.schema.js";
 import { createNewFolder } from "./use-cases/create-folder.js";
@@ -21,6 +22,7 @@ import { retryDocumentProcessing } from "./use-cases/retry-processing.js";
 import { streamDocument } from "./use-cases/stream-document.js";
 import { terminateFileUpload } from "./use-cases/terminate-upload.js";
 import { trashExistingDocument } from "./use-cases/trash-document.js";
+import { updateExistingDocumentContent } from "./use-cases/update-document-content.js";
 
 export const listMyDocuments = async (req: Request, res: Response) => {
   const user = req.user;
@@ -81,6 +83,13 @@ export const retryProcessing = async (req: Request, res: Response) => {
   const documentId = req.params.documentId as string;
   await retryDocumentProcessing({ userId, documentId });
   return res.ok({ message: "Processing restarted" });
+};
+
+export const updateDocumentContent = async (req: Request, res: Response) => {
+  const documentId = req.params.documentId as string;
+  const { content } = req.body as UpdateDocumentContentPayload;
+  await updateExistingDocumentContent({ user: req.user, documentId, content });
+  return res.ok({ message: "Document saved" });
 };
 
 export const uploadDocument = async (req: Request, res: Response) => {

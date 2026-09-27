@@ -19,6 +19,7 @@ const CONTENT_TYPES: Record<string, string> = {
   vtt: "text/vtt",
   webp: "image/webp",
   jpg: "image/jpeg",
+  pdf: "application/pdf",
 };
 
 const corsHeaders = (request: Request, env: Env) => {
