@@ -339,8 +339,22 @@ const processUpload = async (
       parentId,
       source,
       connectorId,
-      signal,
     });
+
+    if (result.status !== "exist") {
+      const isCancelled = !useUploadStore
+        .getState()
+        .files.some((f) => f.id === id);
+      if (isCancelled) {
+        await terminateUpload(result.id);
+        return;
+      }
+      const existing = sessionJobs.get(id);
+      if (existing) sessionJobs.set(id, { ...existing, documentId: result.id });
+      await updateUploadJobInDB(id, { documentId: result.id });
+    }
+
+    if (signal.aborted) return;
 
     if (result.source === "drive") {
       if (result.status === "exist") {
@@ -355,10 +369,6 @@ const processUpload = async (
         deleteUploadJobFromDB(id);
         return;
       }
-
-      const existing = sessionJobs.get(id);
-      if (existing) sessionJobs.set(id, { ...existing, documentId: result.id });
-      updateUploadJobInDB(id, { documentId: result.id });
 
       await processDriveUpload(
         id,

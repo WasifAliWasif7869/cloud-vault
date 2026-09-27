@@ -67,7 +67,6 @@ export interface UploadFileApiParams {
   parentId?: string;
   source?: string;
   connectorId?: string;
-  signal: AbortSignal;
 }
 
 interface UploadFileApiNewFile {

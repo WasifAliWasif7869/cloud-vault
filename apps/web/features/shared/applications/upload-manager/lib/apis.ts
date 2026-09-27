@@ -11,22 +11,17 @@ export const initiateFileUpload = async ({
   parentId,
   source,
   connectorId,
-  signal,
 }: UploadFileApiParams) => {
   return (
-    await post<UploadFileApiResponse>(
-      `/documents/initiate`,
-      {
-        name: file.name,
-        size: file.size,
-        hash,
-        mimeType: await getMimeType(file),
-        parentId,
-        source,
-        ...(connectorId ? { connectorId } : {}),
-      },
-      { signal },
-    )
+    await post<UploadFileApiResponse>(`/documents/initiate`, {
+      name: file.name,
+      size: file.size,
+      hash,
+      mimeType: await getMimeType(file),
+      parentId,
+      source,
+      ...(connectorId ? { connectorId } : {}),
+    })
   ).data.result;
 };
 
