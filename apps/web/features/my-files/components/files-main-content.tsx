@@ -12,6 +12,7 @@ import FilesEmptyState from "./files-empty-state";
 import FilesList from "./files-list";
 import FilesSkeletonGrid from "./files-skeleton-grid";
 import FilesTable from "./files-table";
+import FolderBackgroundDropZone from "./folder-background-drop-zone";
 
 export default function FilesMainContent() {
   const { data, isPending } = useGetDocuments();
@@ -42,5 +43,9 @@ export default function FilesMainContent() {
     return content;
   }
 
-  return <FilesAreaContextMenu>{content}</FilesAreaContextMenu>;
+  return (
+    <FilesAreaContextMenu>
+      <FolderBackgroundDropZone>{content}</FolderBackgroundDropZone>
+    </FilesAreaContextMenu>
+  );
 }

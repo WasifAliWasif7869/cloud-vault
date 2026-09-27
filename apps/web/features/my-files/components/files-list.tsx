@@ -6,9 +6,15 @@ import { useDeleteWithUndo } from "../hooks/use-delete-with-undo";
 import { useDocumentsSection } from "../hooks/use-documents-section";
 import { useFilesKeyboard } from "../hooks/use-files-keyboard";
 import { useMarqueeSelection } from "../hooks/use-marquee-selection";
+import { useMoveRequest } from "../hooks/use-move-request";
 import FileTile from "./file-tile";
 import SelectionActionBar from "./selection-action-bar";
 import SelectionMarquee from "./selection-marquee";
+
+const MoveDocumentsModal = dynamic(
+  () => import("@/features/shared/common/move-documents-modal"),
+  { ssr: false },
+);
 
 const DeleteDocumentModal = dynamic(
   () => import("@/features/shared/common/delete-document-modal"),
@@ -23,6 +29,7 @@ export default function FilesList({ files }: { files: DocumentItem[] }) {
   const { ref, getCount } = useGetColumnCount();
   const containerRef = useRef<HTMLDivElement>(null);
   const marquee = useMarqueeSelection();
+  const { movingIds, requestMove, closeMove } = useMoveRequest();
 
   const requestDelete = (documentIds: string[]) => {
     if (isTrashed) setDeletingIds(documentIds);
@@ -40,7 +47,7 @@ export default function FilesList({ files }: { files: DocumentItem[] }) {
     getColumnCount: getCount,
     // Disable navigation/open shortcuts while renaming so keystrokes go to the
     // editable name instead of moving the selection.
-    enabled: editingId === null && deletingIds === null,
+    enabled: editingId === null && deletingIds === null && movingIds === null,
     onStartEditing: setEditingId,
     onDelete: requestDelete,
     onPermanentDelete: setDeletingIds,
@@ -68,12 +75,22 @@ export default function FilesList({ files }: { files: DocumentItem[] }) {
               onStartEditing={() => setEditingId(document.documentId)}
               onStopEditing={() => setEditingId(null)}
               onDelete={() => requestDelete([document.documentId])}
+              onMove={() => requestMove([document.documentId])}
             />
           ))}
         </div>
         <SelectionMarquee rect={marquee.rect} />
       </div>
-      <SelectionActionBar onDelete={requestDelete} />
+      <SelectionActionBar onDelete={requestDelete} onMove={requestMove} />
+      {movingIds ? (
+        <MoveDocumentsModal
+          documentIds={movingIds}
+          open={!!movingIds}
+          setOpen={(value) => {
+            if (!value) closeMove();
+          }}
+        />
+      ) : null}
       {deletingIds ? (
         <DeleteDocumentModal
           documentId={deletingIds}

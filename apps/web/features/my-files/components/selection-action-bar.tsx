@@ -1,14 +1,18 @@
 import { Button } from "@/components/ui/button";
 import { useDocumentSelection } from "@/stores/use-document-selection";
-import { Trash2Icon, XIcon } from "lucide-react";
+import { FolderInputIcon, Trash2Icon, XIcon } from "lucide-react";
+import { useDocumentsSection } from "../hooks/use-documents-section";
 import { useGetDocuments } from "../hooks/use-get-documents";
 import { useSelectionLocation } from "../hooks/use-selection-location";
 
 export default function SelectionActionBar({
   onDelete,
+  onMove,
 }: {
   onDelete: (documentIds: string[]) => void;
+  onMove: (documentIds: string[]) => void;
 }) {
+  const { isTrashed } = useDocumentsSection();
   const location = useSelectionLocation();
   const { data } = useGetDocuments();
   const ids = useDocumentSelection((state) => state.byLocation[location]?.ids);
@@ -24,6 +28,16 @@ export default function SelectionActionBar({
       <span className="px-1 text-sm text-foreground-strong">
         {selectedIds.length} selected
       </span>
+      {!isTrashed && (
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          onClick={() => onMove(selectedIds)}
+          aria-label="Move selected"
+        >
+          <FolderInputIcon />
+        </Button>
+      )}
       <Button
         size="icon-sm"
         variant="hover-destructive"

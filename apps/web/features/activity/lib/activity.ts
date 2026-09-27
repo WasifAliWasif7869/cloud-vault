@@ -8,6 +8,7 @@ import {
   CreditCard,
   FilePen,
   FilePlus,
+  FolderInput,
   FolderPlus,
   HardDrive,
   KeyRound,
@@ -72,6 +73,12 @@ export const ACTIVITY_ACTIONS = {
     label: "Retried processing for",
     icon: RotateCcw,
     tone: "neutral",
+  },
+  "file.moved": { label: "Moved", icon: FolderInput, tone: "info" },
+  "folder.moved": {
+    label: "Moved folder",
+    icon: FolderInput,
+    tone: "info",
   },
   "folder.created": {
     label: "Created folder",
@@ -224,4 +231,11 @@ export function getLocationRoot(activity: ActivityItem) {
 
 export function getContextLabel(context: ActivityItem["context"]) {
   return [context.browser, context.os, context.ip].filter(Boolean).join(" • ");
+}
+
+export function getPreviousLocation(activity: ActivityItem) {
+  const previous = activity.metadata.previousLocation;
+  return Array.isArray(previous)
+    ? (previous as ActivityItem["location"])
+    : null;
 }

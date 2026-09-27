@@ -11,22 +11,31 @@ const CRUMB_CLASS =
 
 export default function ActivityLocation({
   activity,
+  path = activity.location,
+  label,
 }: {
   activity: ActivityItem;
+  path?: ActivityItem["location"];
+  label?: string;
 }) {
   if (!isDocumentTarget(activity)) return null;
   const root = getLocationRoot(activity);
 
   return (
     <nav
-      aria-label="Location"
+      aria-label={label ? `${label} location` : "Location"}
       className="flex min-w-0 flex-wrap items-center gap-0.5"
     >
+      {label && (
+        <span className="w-9 shrink-0 text-xs text-muted-foreground">
+          {label}
+        </span>
+      )}
       <FolderIcon className="mr-0.5 size-3.5 shrink-0" />
       <Link variant="none" href={root.href} className={CRUMB_CLASS}>
         {root.label}
       </Link>
-      {activity.location.map((folder) => (
+      {path.map((folder) => (
         <Fragment key={folder.id}>
           <ChevronRight className="size-3 shrink-0 text-muted-foreground" />
           <Link

@@ -15,7 +15,7 @@ export interface ActivityItem {
     source: string | null;
   } | null;
   location: { id: string; name: string | null }[];
-  metadata: Record<string, string | number | boolean | null>;
+  metadata: Record<string, unknown>;
   context: {
     ip: string | null;
     browser: string | null;

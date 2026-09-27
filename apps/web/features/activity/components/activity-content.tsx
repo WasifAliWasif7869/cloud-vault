@@ -6,6 +6,7 @@ import ActivityContext from "./activity-context";
 import ActivityEmptyState from "./activity-empty-state";
 import ActivityLeadingIcon from "./activity-leading-icon";
 import ActivityLocation from "./activity-location";
+import ActivityMoveLocations from "./activity-move-locations";
 import ActivityRow from "./activity-row";
 import ActivitySkeleton from "./activity-skeleton";
 import ActivitySummary from "./activity-summary";
@@ -44,7 +45,9 @@ export default function ActivityContent() {
                   <ActivityLeadingIcon activity={activity} />
                   <div className="flex min-w-0 flex-1 flex-col gap-1">
                     <ActivitySummary activity={activity} />
-                    <ActivityLocation activity={activity} />
+                    <ActivityMoveLocations activity={activity}>
+                      <ActivityLocation activity={activity} />
+                    </ActivityMoveLocations>
                     <ActivityContext activity={activity} />
                   </div>
                 </ActivityRow>

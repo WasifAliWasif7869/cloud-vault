@@ -44,7 +44,12 @@ export function useMarqueeSelection() {
     const isOnScrollbar =
       e.clientX - bounds.left > container.clientWidth ||
       e.clientY - bounds.top > container.clientHeight;
-    if (e.button !== 0 || isOnScrollbar || target.closest("[data-document]")) {
+    if (
+      e.button !== 0 ||
+      isOnScrollbar ||
+      !container.contains(target) ||
+      target.closest("[data-document]")
+    ) {
       return;
     }
     const isAdditive = e.ctrlKey || e.metaKey || e.shiftKey;

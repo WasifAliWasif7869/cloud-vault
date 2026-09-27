@@ -21,12 +21,18 @@ import { useDocumentsSection } from "../hooks/use-documents-section";
 import { useFilesKeyboard } from "../hooks/use-files-keyboard";
 import { SortField } from "../hooks/use-files-view";
 import { useMarqueeSelection } from "../hooks/use-marquee-selection";
+import { useMoveRequest } from "../hooks/use-move-request";
 import { FILES_TABLE_COLUMNS } from "../lib/files-table-columns";
 import SelectionActionBar from "./selection-action-bar";
 import SelectionMarquee from "./selection-marquee";
 import FileNameCell from "./table/file-name-cell";
 import FileRow from "./table/file-row";
 import FilesTableHead from "./table/files-table-head";
+
+const MoveDocumentsModal = dynamic(
+  () => import("@/features/shared/common/move-documents-modal"),
+  { ssr: false },
+);
 
 const DeleteDocumentModal = dynamic(
   () => import("@/features/shared/common/delete-document-modal"),
@@ -96,6 +102,7 @@ export default function FilesTable({ files }: { files: DocumentItem[] }) {
   const deleteWithUndo = useDeleteWithUndo();
   const containerRef = useRef<HTMLDivElement>(null);
   const marquee = useMarqueeSelection();
+  const { movingIds, requestMove, closeMove } = useMoveRequest();
   const columnOrder = useFilesTableColumns((state) => state.columnOrder);
   const columnSizing = useFilesTableColumns((state) => state.columnSizing);
   const setColumnOrder = useFilesTableColumns((state) => state.setColumnOrder);
@@ -119,7 +126,7 @@ export default function FilesTable({ files }: { files: DocumentItem[] }) {
   useFilesKeyboard({
     files,
     containerRef,
-    enabled: editingId === null && deletingIds === null,
+    enabled: editingId === null && deletingIds === null && movingIds === null,
     onStartEditing: setEditingId,
     onDelete: requestDelete,
     onPermanentDelete: setDeletingIds,
@@ -177,6 +184,8 @@ export default function FilesTable({ files }: { files: DocumentItem[] }) {
                   orderedIds={orderedIds}
                   onStartEditing={() => setEditingId(document.documentId)}
                   onDelete={() => requestDelete([document.documentId])}
+                  onMove={() => requestMove([document.documentId])}
+                  isEditing={editingId === document.documentId}
                 >
                   {headers.map((header) => {
                     const cell = cells[header.column.id];
@@ -198,7 +207,16 @@ export default function FilesTable({ files }: { files: DocumentItem[] }) {
         </table>
         <SelectionMarquee rect={marquee.rect} />
       </div>
-      <SelectionActionBar onDelete={requestDelete} />
+      <SelectionActionBar onDelete={requestDelete} onMove={requestMove} />
+      {movingIds ? (
+        <MoveDocumentsModal
+          documentIds={movingIds}
+          open={!!movingIds}
+          setOpen={(value) => {
+            if (!value) closeMove();
+          }}
+        />
+      ) : null}
       {deletingIds ? (
         <DeleteDocumentModal
           documentId={deletingIds}
