@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { formatBytes } from "@/lib/format";
 import { useDocumentSelection } from "@/stores/use-document-selection";
 import { FolderInputIcon, Trash2Icon, XIcon } from "lucide-react";
 import { useDocumentsSection } from "../hooks/use-documents-section";
@@ -17,9 +18,11 @@ export default function SelectionActionBar({
   const { data } = useGetDocuments();
   const ids = useDocumentSelection((state) => state.byLocation[location]?.ids);
   const clear = useDocumentSelection((state) => state.clear);
-  const selectedIds = (data?.data.files ?? [])
-    .map((file) => file.documentId)
-    .filter((id) => ids?.has(id));
+  const selectedFiles = (data?.data.files ?? []).filter((file) =>
+    ids?.has(file.documentId),
+  );
+  const selectedIds = selectedFiles.map((file) => file.documentId);
+  const totalSize = selectedFiles.reduce((sum, file) => sum + file.size, 0);
 
   if (selectedIds.length < 2) return null;
 
@@ -27,6 +30,10 @@ export default function SelectionActionBar({
     <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full border border-border bg-surface-4 px-4 py-2 shadow-window">
       <span className="px-1 text-sm text-foreground-strong">
         {selectedIds.length} selected
+        <span className="text-muted-foreground tabular-nums">
+          {" · "}
+          {formatBytes(totalSize)}
+        </span>
       </span>
       {!isTrashed && (
         <Button

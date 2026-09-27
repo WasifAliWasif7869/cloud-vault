@@ -80,10 +80,7 @@ const columns = columnHelper.columns([
   }),
   columnHelper.accessor("size", {
     ...sizing("size"),
-    cell: (info) =>
-      info.row.original.type === "folder"
-        ? "—"
-        : formatBytes(info.row.original.size),
+    cell: (info) => formatBytes(info.row.original.size),
   }),
   columnHelper.accessor("createdAt", {
     ...sizing("createdAt"),

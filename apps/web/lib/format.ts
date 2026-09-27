@@ -34,3 +34,8 @@ export function formatPrice(
 export function formatMinorAmount(amount: number, currency = "PKR") {
   return formatPrice(amount / 100, { currency, decimals: 2 });
 }
+
+export function formatFolderSummary(itemCount: number, bytes: number) {
+  const items = `${itemCount} ${itemCount === 1 ? "item" : "items"}`;
+  return bytes > 0 ? `${items} · ${formatBytes(bytes)}` : items;
+}

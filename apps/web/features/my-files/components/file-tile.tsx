@@ -11,7 +11,7 @@ import {
 } from "@/features/shared/common/documents/components";
 import { DOCUMENT_STATUS } from "@/features/shared/common/documents/lib/document-status";
 import { DocumentItem } from "@/features/shared/types/documents";
-import { formatBytes } from "@/lib/format";
+import { formatBytes, formatFolderSummary } from "@/lib/format";
 import { useDocumentDragSource } from "../hooks/use-document-drag-source";
 import { useDocumentSelectionHandlers } from "../hooks/use-document-selection-handlers";
 import { useDocumentsSection } from "../hooks/use-documents-section";
@@ -82,7 +82,7 @@ export default function FileTile({
           />
           <DocumentCount>
             {document.type === "folder"
-              ? (document.childCount ?? 0)
+              ? formatFolderSummary(document.childCount ?? 0, document.size)
               : document.status && document.status !== "ready"
                 ? DOCUMENT_STATUS[document.status].label
                 : formatBytes(document.size)}
