@@ -43,6 +43,16 @@ export const moveDocumentsSchema = z.object({
 });
 export type MoveDocumentsParams = z.infer<typeof moveDocumentsSchema>;
 
+export const zipDocumentsSchema = z.object({
+  documentIds: z
+    .array(z.string("documentIds must be strings").min(1, "documentIds cannot be empty"), {
+      error: "documentIds is required",
+    })
+    .min(1, "Select at least one item to download")
+    .max(500, "You can download up to 500 selected items at once"),
+});
+export type ZipDocumentsParams = z.infer<typeof zipDocumentsSchema>;
+
 export const renameDocumentSchema = z.object({ name: z.string("Invalid Name").min(1, "Name is required") });
 export type RenameDocumentParams = z.infer<typeof renameDocumentSchema>;
 

@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import { writeZip } from "../../../lib/zip-stream.js";
 import { documentAction, documentTarget, recordActivity } from "../activity/activity.shared.js";
 import type {
   InitiateUploadPayload,
@@ -9,7 +10,9 @@ import type {
   StitchDocumentPayload,
   UpdateDocumentContentPayload,
   UploadDocumentPayload,
+  ZipDocumentsParams,
 } from "./documents.schema.js";
+import { buildZipEntries } from "./use-cases/build-zip-entries.js";
 import { createNewFolder } from "./use-cases/create-folder.js";
 import { createUploadUrls } from "./use-cases/create-upload-urls.js";
 import { downloadDocument } from "./use-cases/download-document.js";
@@ -236,4 +239,32 @@ export const downloadMyDocument = async (req: Request, res: Response) => {
     res.destroy(err);
   });
   stream.pipe(res);
+};
+
+export const downloadDocumentsAsZip = async (req: Request, res: Response) => {
+  const { documentIds } = req.body as ZipDocumentsParams;
+  const { archiveName, entries, fileCount, totalSize } = await buildZipEntries({
+    userId: req.user._id,
+    documentIds,
+  });
+  await recordActivity(req, {
+    action: "file.zip_downloaded",
+    target: { name: archiveName, type: "file", mimeType: "application/zip" },
+    metadata: { fileCount, size: totalSize },
+  });
+
+  res.writeHead(200, {
+    "Content-Type": "application/zip",
+    "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(archiveName)}`,
+    "Cache-Control": "no-store",
+  });
+  const controller = new AbortController();
+  res.on("close", () => controller.abort());
+  try {
+    await writeZip(entries, res, controller.signal);
+    res.end();
+  } catch (err) {
+    if (!controller.signal.aborted) console.error("ZIP download failed:", err);
+    res.destroy(err instanceof Error ? err : undefined);
+  }
 };
