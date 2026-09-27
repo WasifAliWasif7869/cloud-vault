@@ -3,6 +3,7 @@ import { documentAction, documentTarget, recordActivity } from "../activity/acti
 import type {
   InitiateUploadPayload,
   ListDocumentsParams,
+  MoveDocumentsParams,
   NewFolderParams,
   RenameDocumentParams,
   StitchDocumentPayload,
@@ -17,6 +18,7 @@ import { hardDeleteTrashedDocument } from "./use-cases/hard-delete-document.js";
 import { initiateFileUpload } from "./use-cases/initiate-upload.js";
 import { listDocuments } from "./use-cases/list-documents.js";
 import { mergeDocumentChunks } from "./use-cases/merge-document-chunks.js";
+import { moveDocuments } from "./use-cases/move-documents.js";
 import { renameExistingDocument } from "./use-cases/rename-document.js";
 import { restoreExistingDocument } from "./use-cases/restore-document.js";
 import { retryDocumentProcessing } from "./use-cases/retry-processing.js";
@@ -62,6 +64,26 @@ export const renameDocument = async (req: Request, res: Response) => {
     metadata: { previousName: previous.name },
   });
   return res.ok({ message: "Folder renamed successfully" });
+};
+
+export const moveDocumentsToFolder = async (req: Request, res: Response) => {
+  const { documentIds, targetParentId } = req.body as MoveDocumentsParams;
+  const { moved, parentId } = await moveDocuments({ user: req.user, documentIds, targetParentId });
+  for (const document of moved) {
+    await recordActivity(req, {
+      action: documentAction(document, "moved"),
+      target: documentTarget(document),
+      previousParentId: document.previousParentId,
+    });
+  }
+  return res.ok({
+    message: moved.length === 1 ? "Item moved successfully" : `${moved.length} items moved successfully`,
+    moved: moved.map((document) => ({
+      documentId: document.documentId,
+      previousParentId: document.previousParentId,
+    })),
+    parentId,
+  });
 };
 
 export const trashDocument = async (req: Request, res: Response) => {

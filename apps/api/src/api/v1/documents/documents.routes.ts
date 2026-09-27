@@ -26,6 +26,11 @@ documentsRouter.patch(
   validateSchema(documentsSchema.renameDocumentSchema),
   documentsController.renameDocument,
 );
+documentsRouter.patch(
+  "/move",
+  validateSchema(documentsSchema.moveDocumentsSchema),
+  documentsController.moveDocumentsToFolder,
+);
 documentsRouter.delete("/trash/:documentId", documentsController.trashDocument);
 documentsRouter.delete("/hard-delete/:documentId", documentsController.hardDeleteDocument);
 documentsRouter.patch("/restore/:documentId", documentsController.restoreDocument);

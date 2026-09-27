@@ -32,6 +32,17 @@ export const newFolderSchema = z.object({
 });
 export type NewFolderParams = z.infer<typeof newFolderSchema>;
 
+export const moveDocumentsSchema = z.object({
+  documentIds: z
+    .array(z.string("documentIds must be strings").min(1, "documentIds cannot be empty"), {
+      error: "documentIds is required",
+    })
+    .min(1, "Select at least one item to move")
+    .max(500, "You can move up to 500 items at once"),
+  targetParentId: z.string("targetParentId must be a string").nullable().optional(),
+});
+export type MoveDocumentsParams = z.infer<typeof moveDocumentsSchema>;
+
 export const renameDocumentSchema = z.object({ name: z.string("Invalid Name").min(1, "Name is required") });
 export type RenameDocumentParams = z.infer<typeof renameDocumentSchema>;
 

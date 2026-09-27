@@ -79,7 +79,7 @@ const resolveLocation = async (userId: string, parentId?: string | null) => {
 
 export const documentAction = (
   document: DocumentLike,
-  verb: "renamed" | "trashed" | "restored" | "deleted",
+  verb: "renamed" | "trashed" | "restored" | "deleted" | "moved",
 ): ActivityAction => (document.type === "folder" ? `folder.${verb}` : `file.${verb}`);
 
 export const recordActivity = async (
@@ -89,11 +89,13 @@ export const recordActivity = async (
     action,
     target,
     metadata,
+    previousParentId,
   }: {
     userId?: string;
     action: ActivityAction;
     target?: ActivityTarget;
     metadata?: Record<string, unknown>;
+    previousParentId?: string | null;
   },
 ) => {
   if (!userId) return;
@@ -111,7 +113,9 @@ export const recordActivity = async (
       targetMimeType: target?.mimeType ?? null,
       targetSource: target?.source ?? null,
       location: await resolveLocation(userId.toString(), target?.parentId),
-      metadata: metadata ?? {},
+      metadata: previousParentId
+        ? { ...metadata, previousLocation: await resolveLocation(userId.toString(), previousParentId) }
+        : (metadata ?? {}),
       ip,
       browser: [browser.name, browser.major].filter(Boolean).join(" ") || null,
       os: [os.name, os.version].filter(Boolean).join(" ") || null,
