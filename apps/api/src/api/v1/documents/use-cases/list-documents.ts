@@ -138,6 +138,21 @@ export const listDocuments = async (user: AuthUserType, params: ListDocumentsPar
           },
         },
         {
+          $graphLookup: {
+            from: "documents",
+            startWith: "$documentId",
+            connectFromField: "documentId",
+            connectToField: "parentId",
+            maxDepth: 50,
+            restrictSearchWithMatch: {
+              userId: matchStage.userId,
+              type: { $in: ["file", "folder"] },
+              ...(trashed ? {} : { trashed: { $ne: true } }),
+            },
+            as: "descendants",
+          },
+        },
+        {
           $lookup: {
             from: "files",
             localField: "fileId",
@@ -150,12 +165,30 @@ export const listDocuments = async (user: AuthUserType, params: ListDocumentsPar
             childCount: {
               $arrayElemAt: ["$childData.count", 0],
             },
+            size: {
+              $cond: [
+                { $eq: ["$type", "folder"] },
+                {
+                  $sum: {
+                    $map: {
+                      input: {
+                        $filter: { input: "$descendants", as: "item", cond: { $eq: ["$$item.type", "file"] } },
+                      },
+                      as: "item",
+                      in: { $ifNull: ["$$item.size", 0] },
+                    },
+                  },
+                },
+                "$size",
+              ],
+            },
             file: { $ifNull: [{ $arrayElemAt: ["$fileData", 0] }, null] },
           },
         },
         {
           $project: {
             childData: 0,
+            descendants: 0,
             fileData: 0,
           },
         },
