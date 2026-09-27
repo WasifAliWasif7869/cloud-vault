@@ -37,7 +37,8 @@ export interface DocumentItem {
     interval?: number;
     duration?: number;
     storyboard?: string;
-  } & Record<string, string | number | boolean>;
+    preview?: string | null;
+  } & Record<string, string | number | boolean | null>;
 }
 
 export interface DocumentsListResponse {

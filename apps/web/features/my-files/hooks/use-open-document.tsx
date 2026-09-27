@@ -1,3 +1,9 @@
+import {
+  isCsvDocument,
+  isMarkdownDocument,
+  isWordDocument,
+  isWorkbookDocument,
+} from "@/features/shared/common/documents/lib/document-kind";
 import { pendingStatus } from "@/features/shared/common/documents/lib/document-status";
 import { DocumentItem } from "@/features/shared/types/documents";
 import { useWindowsStore } from "@/stores/use-windows-store";
@@ -26,11 +32,32 @@ export function useOpenDocument() {
         data: document,
         meta: { title: document.name, color: "violet" },
       });
-    } else if (document.mimeType === "application/pdf") {
+    } else if (
+      document.mimeType === "application/pdf" ||
+      document.meta.preview
+    ) {
       openWindow({
         id: "pdf-viewer",
         data: document,
         meta: { title: document.name, color: "rose" },
+      });
+    } else if (isCsvDocument(document) || isWorkbookDocument(document)) {
+      openWindow({
+        id: "spreadsheet-viewer",
+        data: document,
+        meta: { title: document.name, color: "emerald" },
+      });
+    } else if (isWordDocument(document)) {
+      openWindow({
+        id: "word-viewer",
+        data: document,
+        meta: { title: document.name, color: "blue" },
+      });
+    } else if (isMarkdownDocument(document)) {
+      openWindow({
+        id: "markdown-editor",
+        data: document,
+        meta: { title: document.name, color: "slate" },
       });
     } else if (document.mimeType.startsWith("audio/")) {
       openWindow({

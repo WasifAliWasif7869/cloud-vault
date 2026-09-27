@@ -2,13 +2,38 @@ import ImageViewerAppIcon from "@/components/icons/image-viewer-app-icon";
 import VlcAppIcon from "@/components/icons/vlc-app-icon";
 import AudioPlayer from "@/features/shared/applications/audio-player";
 import ImageViewer from "@/features/shared/applications/image-viewer";
-import PdfViewer from "@/features/shared/applications/pdf-viewer";
 import TextViewer from "@/features/shared/applications/text-viewer";
 import VideoPlayer from "@/features/shared/applications/video-player";
 import type { DocumentItem } from "@/features/shared/types/documents";
-import { FileAudioIcon, FileTextIcon } from "lucide-react";
+import {
+  FileAudioIcon,
+  FilePenLineIcon,
+  FileSpreadsheetIcon,
+  FileTextIcon,
+} from "lucide-react";
+import dynamic from "next/dynamic";
 import type { WindowKind } from "@/components/shared/floating-window/host";
 import { SHELL_APPS } from "./apps";
+
+const PdfViewer = dynamic(
+  () => import("@/features/shared/applications/pdf-viewer"),
+  { ssr: false },
+);
+
+const SpreadsheetViewer = dynamic(
+  () => import("@/features/shared/applications/spreadsheet-viewer"),
+  { ssr: false },
+);
+
+const WordViewer = dynamic(
+  () => import("@/features/shared/applications/word-viewer"),
+  { ssr: false },
+);
+
+const MarkdownEditor = dynamic(
+  () => import("@/features/shared/applications/markdown-editor"),
+  { ssr: false },
+);
 
 export const WINDOW_REGISTRY: Record<string, WindowKind> = {
   ...Object.fromEntries(
@@ -36,5 +61,17 @@ export const WINDOW_REGISTRY: Record<string, WindowKind> = {
   "text-viewer": {
     Icon: FileTextIcon,
     render: (data) => <TextViewer document={data as DocumentItem} />,
+  },
+  "spreadsheet-viewer": {
+    Icon: FileSpreadsheetIcon,
+    render: (data) => <SpreadsheetViewer document={data as DocumentItem} />,
+  },
+  "word-viewer": {
+    Icon: FileTextIcon,
+    render: (data) => <WordViewer document={data as DocumentItem} />,
+  },
+  "markdown-editor": {
+    Icon: FilePenLineIcon,
+    render: (data) => <MarkdownEditor document={data as DocumentItem} />,
   },
 };
