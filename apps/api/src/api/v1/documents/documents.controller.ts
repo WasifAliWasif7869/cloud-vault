@@ -12,6 +12,8 @@ import type {
 } from "./documents.schema.js";
 import { createNewFolder } from "./use-cases/create-folder.js";
 import { createUploadUrls } from "./use-cases/create-upload-urls.js";
+import { downloadDocument } from "./use-cases/download-document.js";
+import { getDownloadSource } from "./use-cases/get-download-source.js";
 import { getHlsPlaylist } from "./use-cases/get-hls-playlist.js";
 import { getStoryboardVtt } from "./use-cases/get-storyboard-vtt.js";
 import { hardDeleteTrashedDocument } from "./use-cases/hard-delete-document.js";
@@ -204,6 +206,33 @@ export const streamMedia = async (req: Request, res: Response) => {
   res.on("close", () => stream.destroy());
   stream.on("error", (err) => {
     console.error(`Stream error for document ${documentId}:`, err);
+    res.destroy(err);
+  });
+  stream.pipe(res);
+};
+
+export const getMyDownloadSource = async (req: Request, res: Response) => {
+  const documentId = req.params.documentId as string;
+  const source = await getDownloadSource({ userId: req.user._id, documentId });
+  await recordActivity(req, {
+    action: "file.downloaded",
+    target: { id: documentId, name: source.name, type: "file", mimeType: source.mimeType },
+    metadata: { size: source.size },
+  });
+  return res.ok({ message: "Download ready", source });
+};
+
+export const downloadMyDocument = async (req: Request, res: Response) => {
+  const documentId = req.params.documentId as string;
+  const { statusCode, headers, stream } = await downloadDocument({
+    userId: req.user._id,
+    documentId,
+    range: req.headers.range,
+  });
+  res.writeHead(statusCode, headers);
+  res.on("close", () => stream.destroy());
+  stream.on("error", (err) => {
+    console.error(`Download error for document ${documentId}:`, err);
     res.destroy(err);
   });
   stream.pipe(res);

@@ -10,6 +10,7 @@ export const ACTIVITY_ACTIONS = [
   "file.deleted",
   "file.processing_retried",
   "file.moved",
+  "file.downloaded",
   "folder.created",
   "folder.renamed",
   "folder.trashed",

@@ -48,6 +48,8 @@ documentsRouter.put(
 documentsRouter.get("/:documentId/storyboard.vtt", documentsController.getStoryboard);
 documentsRouter.get("/:documentId/hls/:playlist", documentsController.getHlsPlaylistFile);
 documentsRouter.get("/:documentId/stream", documentsController.streamMedia);
+documentsRouter.get("/:documentId/download-source", documentsController.getMyDownloadSource);
+documentsRouter.get("/:documentId/download", documentsController.downloadMyDocument);
 documentsRouter.get(
   "{/:parentId}",
   validateSchema(documentsSchema.listDocumentsParamsSchema),
