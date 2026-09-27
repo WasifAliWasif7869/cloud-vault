@@ -21,6 +21,11 @@ const UploadManager = dynamic(
   { ssr: false },
 );
 
+const DownloadManager = dynamic(
+  () => import("@/features/shared/applications/download-manager"),
+  { ssr: false },
+);
+
 export default function DashboardShell({
   children,
 }: {
@@ -50,6 +55,7 @@ export default function DashboardShell({
           <Desktop />
           {hydrated && <FloatingWindowsHost registry={WINDOW_REGISTRY} />}
           <UploadManager />
+          <DownloadManager />
         </main>
       </div>
       <FilesOutlet>{children}</FilesOutlet>

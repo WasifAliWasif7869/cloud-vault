@@ -11,6 +11,7 @@ import { useDocumentSelectionHandlers } from "../../hooks/use-document-selection
 import { useDocumentsSection } from "../../hooks/use-documents-section";
 import { useFolderDropTarget } from "../../hooks/use-folder-drop-target";
 import { useOpenDocument } from "../../hooks/use-open-document";
+import DownloadDocumentItem from "../download-document-item";
 import MoveDocumentItem from "../move-document-item";
 import RestoreDocumentItem from "../restore-document-item";
 import RetryProcessingItem from "../retry-processing-item";
@@ -76,6 +77,7 @@ export default function FileRow({
         </ContextMenuItem>
         <RestoreDocumentItem documentId={document.documentId} />
         <RetryProcessingItem document={document} />
+        <DownloadDocumentItem document={document} />
         <MoveDocumentItem onMove={onMove} />
         <ContextMenuItem onClick={onStartEditing}>Rename</ContextMenuItem>
         <ContextMenuItem variant="destructive" onClick={onDelete}>

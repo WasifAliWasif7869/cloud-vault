@@ -1,5 +1,6 @@
 "use client";
 
+import { useDraggablePanel } from "@/hooks/use-draggable-panel";
 import { useUploadStore } from "@/stores/use-upload-store";
 import { useEffect, useState } from "react";
 import { CompletedFiles } from "./components/groups/completed-files";
@@ -13,6 +14,7 @@ import { restoreUploads } from "./lib/upload-manager";
 export default function UploadManager() {
   const hasFiles = useUploadStore((s) => s.files.length > 0);
   const [collapsed, setCollapsed] = useState(false);
+  const { setPanelRef, setHandleRef } = useDraggablePanel();
 
   useEffect(() => {
     restoreUploads();
@@ -22,13 +24,16 @@ export default function UploadManager() {
 
   return (
     <section
+      ref={setPanelRef}
       aria-label="Uploads"
       className="bg-window shadow-window absolute right-4 bottom-4 z-30 flex max-h-[min(28rem,70%)] w-96 flex-col overflow-hidden rounded-window border border-window-border"
     >
-      <UploadManagerHeader
-        collapsed={collapsed}
-        onToggleCollapsed={() => setCollapsed((value) => !value)}
-      />
+      <div ref={setHandleRef}>
+        <UploadManagerHeader
+          collapsed={collapsed}
+          onToggleCollapsed={() => setCollapsed((value) => !value)}
+        />
+      </div>
       {!collapsed && (
         <div className="min-h-0 flex-1 overflow-y-auto">
           <VerifyingFiles />
