@@ -6,6 +6,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { DocumentItem } from "../../../types/documents";
 import { downloadFile } from "../lib/download-file";
+import Hint from "@/components/shared/hint";
 
 export default function DownloadButton({
   document,
@@ -26,14 +27,16 @@ export default function DownloadButton({
   };
 
   return (
-    <Button
-      size="icon-sm"
-      variant="ghost"
-      aria-label="Download"
-      disabled={downloading}
-      onClick={handleClick}
-    >
-      {downloading ? <Loader2 className="animate-spin" /> : <DownloadIcon />}
-    </Button>
+    <Hint label="Download image">
+      <Button
+        size="icon-sm"
+        variant="ghost"
+        aria-label="Download"
+        disabled={downloading}
+        onClick={handleClick}
+      >
+        {downloading ? <Loader2 className="animate-spin" /> : <DownloadIcon />}
+      </Button>
+    </Hint>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import Hint from "@/components/shared/hint";
 import { useImageView } from "../lib/image-view-context";
 
 export default function ResetViewButton() {
@@ -9,15 +10,17 @@ export default function ResetViewButton() {
     zoom === 1 && rotation === 0 && offset.x === 0 && offset.y === 0;
 
   return (
-    <Button
-      size="sm"
-      variant="ghost"
-      aria-label={`Zoom ${Math.round(zoom * 100)}%, reset view`}
-      disabled={untouched}
-      onClick={resetView}
-      className="min-w-14 tabular-nums disabled:opacity-100"
-    >
-      {Math.round(zoom * 100)}%
-    </Button>
+    <Hint label="Reset zoom and rotation">
+      <Button
+        size="sm"
+        variant="ghost"
+        aria-label={`Zoom ${Math.round(zoom * 100)}%, reset view`}
+        disabled={untouched}
+        onClick={resetView}
+        className="min-w-14 tabular-nums disabled:opacity-100"
+      >
+        {Math.round(zoom * 100)}%
+      </Button>
+    </Hint>
   );
 }

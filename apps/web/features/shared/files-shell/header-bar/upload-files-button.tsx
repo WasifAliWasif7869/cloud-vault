@@ -2,6 +2,7 @@
 
 import UploadIcon from "@/components/icons/upload-icon";
 import { Button } from "@/components/ui/button";
+import Hint from "@/components/shared/hint";
 import { useGetStorageUsage } from "@/hooks/use-get-storage-usage";
 import { initUpload } from "@/features/shared/applications/upload-manager/lib/upload-manager";
 import { useParams } from "next/navigation";
@@ -30,22 +31,31 @@ export default function UploadFilesButton() {
   }, [queryClient]);
 
   return (
-    <Button
-      size="sm"
-      variant="ghost"
-      disabled={!isReady}
-      title={isReady ? undefined : "Pick a Drive account first"}
-      onClick={() =>
-        initUpload(
-          parentId,
-          source,
-          connectorId ?? undefined,
-          source === "drive" ? undefined : storage?.storage.available,
-        )
+    <Hint
+      label={
+        isReady
+          ? "Upload files from your computer"
+          : "Pick a Drive account first"
       }
     >
-      <UploadIcon data-icon="inline-start" />
-      <span>Upload</span>
-    </Button>
+      <span className="inline-flex">
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={!isReady}
+          onClick={() =>
+            initUpload(
+              parentId,
+              source,
+              connectorId ?? undefined,
+              source === "drive" ? undefined : storage?.storage.available,
+            )
+          }
+        >
+          <UploadIcon data-icon="inline-start" />
+          <span>Upload</span>
+        </Button>
+      </span>
+    </Hint>
   );
 }

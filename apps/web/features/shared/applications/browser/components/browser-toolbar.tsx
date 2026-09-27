@@ -17,6 +17,7 @@ import { useBookmarks } from "../hooks/use-bookmarks";
 import AddShortcutDialog from "./new-tab/add-shortcut-dialog";
 import FilesButton from "./files/files-button";
 import ToggleBookmarksButton from "./toggle-bookmarks-button";
+import Hint from "@/components/shared/hint";
 
 export default function BrowserToolbar() {
   const activeTabId = useBrowserStore((state) => state.activeTabId);
@@ -48,33 +49,39 @@ export default function BrowserToolbar() {
 
   return (
     <div className="flex h-11 shrink-0 items-center gap-1 bg-surface-3 px-2">
-      <Button
-        size="icon-sm"
-        variant="ghost"
-        aria-label="Back"
-        disabled={!connected}
-        onClick={() => sendBrowserInput({ type: "back" })}
-      >
-        <ArrowLeft />
-      </Button>
-      <Button
-        size="icon-sm"
-        variant="ghost"
-        aria-label="Forward"
-        disabled={!connected}
-        onClick={() => sendBrowserInput({ type: "forward" })}
-      >
-        <ArrowRight />
-      </Button>
-      <Button
-        size="icon-sm"
-        variant="ghost"
-        aria-label="Reload"
-        disabled={!connected}
-        onClick={() => sendBrowserInput({ type: "reload" })}
-      >
-        <RotateCw />
-      </Button>
+      <Hint label="Back">
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          aria-label="Back"
+          disabled={!connected}
+          onClick={() => sendBrowserInput({ type: "back" })}
+        >
+          <ArrowLeft />
+        </Button>
+      </Hint>
+      <Hint label="Forward">
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          aria-label="Forward"
+          disabled={!connected}
+          onClick={() => sendBrowserInput({ type: "forward" })}
+        >
+          <ArrowRight />
+        </Button>
+      </Hint>
+      <Hint label="Reload page">
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          aria-label="Reload"
+          disabled={!connected}
+          onClick={() => sendBrowserInput({ type: "reload" })}
+        >
+          <RotateCw />
+        </Button>
+      </Hint>
 
       <form onSubmit={handleSubmit} className="min-w-0 flex-1">
         <div className="flex h-8 items-center gap-2 rounded-full border border-transparent bg-input px-3.5 transition-colors duration-(--duration-fast) ease-out-quad hover:bg-accent focus-within:border-ring focus-within:bg-input">
@@ -96,18 +103,19 @@ export default function BrowserToolbar() {
       </form>
 
       {isAnonymous(mode) ? null : (
-        <Button
-          size="icon-sm"
-          variant="ghost"
-          aria-label={bookmarked ? "Bookmarked" : "Bookmark this page"}
-          title={bookmarked ? "Bookmarked" : "Bookmark this page"}
-          disabled={!activeTab?.url || bookmarked}
-          data-active={bookmarked || undefined}
-          className="data-active:text-primary-text disabled:data-active:opacity-100"
-          onClick={() => setBookmarking(true)}
-        >
-          <Star className="in-data-active:fill-current" />
-        </Button>
+        <Hint label={bookmarked ? "Bookmarked" : "Bookmark this page"}>
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-label={bookmarked ? "Bookmarked" : "Bookmark this page"}
+            disabled={!activeTab?.url || bookmarked}
+            data-active={bookmarked || undefined}
+            className="data-active:text-primary-text disabled:data-active:opacity-100"
+            onClick={() => setBookmarking(true)}
+          >
+            <Star className="in-data-active:fill-current" />
+          </Button>
+        </Hint>
       )}
       <ToggleBookmarksButton />
       <FilesButton />

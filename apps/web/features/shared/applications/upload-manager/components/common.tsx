@@ -11,6 +11,7 @@ import {
 import type { PropsWithChildren } from "react";
 import { cancelUpload } from "../lib/upload-manager";
 import type { StatusEnum } from "../types";
+import Hint from "@/components/shared/hint";
 
 export function UploadGroupHeader({ children }: PropsWithChildren) {
   return (
@@ -31,14 +32,16 @@ export function CancelFileButton({ id }: { id: string }) {
 
 export function RemoveFileButton({ id }: { id: string }) {
   return (
-    <Button
-      variant="hover-destructive"
-      size="icon-sm"
-      aria-label="Remove"
-      onClick={() => cancelUpload(id)}
-    >
-      <X />
-    </Button>
+    <Hint label="Remove from list">
+      <Button
+        variant="hover-destructive"
+        size="icon-sm"
+        aria-label="Remove"
+        onClick={() => cancelUpload(id)}
+      >
+        <X />
+      </Button>
+    </Hint>
   );
 }
 

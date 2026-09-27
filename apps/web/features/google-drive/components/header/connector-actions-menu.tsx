@@ -14,14 +14,18 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { useActiveConnector } from "../../hooks/use-active-connector";
 import { useSyncConnector } from "../../hooks/use-sync-connector";
+import Hint from "@/components/shared/hint";
 
 const RenameConnectorModal = dynamic(
   () => import("../rename-connector-modal"),
   { ssr: false },
 );
-const DisconnectDriveModal = dynamic(() => import("../disconnect-drive-modal"), {
-  ssr: false,
-});
+const DisconnectDriveModal = dynamic(
+  () => import("../disconnect-drive-modal"),
+  {
+    ssr: false,
+  },
+);
 
 export default function ConnectorActionsMenu() {
   const [dialog, setDialog] = useState<"rename" | "disconnect" | null>(null);
@@ -35,13 +39,19 @@ export default function ConnectorActionsMenu() {
   return (
     <>
       <ActionMenu>
-        <ActionMenuTrigger
-          render={
-            <Button variant="ghost" size="icon-sm" aria-label="Drive actions" />
-          }
-        >
-          <MoreVertical />
-        </ActionMenuTrigger>
+        <Hint label="Drive account actions">
+          <ActionMenuTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Drive actions"
+              />
+            }
+          >
+            <MoreVertical />
+          </ActionMenuTrigger>
+        </Hint>
         <ActionMenuContent align="end">
           <ActionMenuItem onClick={() => setDialog("rename")}>
             <PencilIcon />

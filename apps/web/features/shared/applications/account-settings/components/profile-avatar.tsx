@@ -20,6 +20,7 @@ import {
   ViewTransition,
 } from "react";
 import { toast } from "sonner";
+import Hint from "@/components/shared/hint";
 
 const ACCEPTED_IMAGE_TYPES = [
   "image/jpeg",
@@ -125,15 +126,17 @@ export default function ProfileAvatar() {
           onClick={closePreview}
           className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-overlay p-6"
         >
-          <Button
-            variant="ghost"
-            size="icon-lg"
-            onClick={closePreview}
-            aria-label="Close preview"
-            className="absolute top-4 right-4"
-          >
-            <X />
-          </Button>
+          <Hint label="Close preview">
+            <Button
+              variant="ghost"
+              size="icon-lg"
+              onClick={closePreview}
+              aria-label="Close preview"
+              className="absolute top-4 right-4"
+            >
+              <X />
+            </Button>
+          </Hint>
 
           <div onClick={(event) => event.stopPropagation()}>
             <ViewTransition name="profile-photo" default="none" share="auto">

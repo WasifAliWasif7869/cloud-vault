@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { useUploadStore } from "@/stores/use-upload-store";
 import { ChevronDown, CloudUpload, Trash2 } from "lucide-react";
 import { DismissUploadsButton } from "./dismiss-uploads-button";
+import Hint from "@/components/shared/hint";
 
 export function UploadManagerHeader({
   collapsed,
@@ -33,28 +34,31 @@ export function UploadManagerHeader({
       </div>
       <div className="flex items-center gap-1">
         {completed.length > 0 && !collapsed ? (
+          <Hint label="Clear completed uploads">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Clear completed"
+              onClick={() => completed.forEach((f) => removeFile(f.id))}
+            >
+              <Trash2 />
+            </Button>
+          </Hint>
+        ) : null}
+        <Hint label={collapsed ? "Expand uploads" : "Collapse uploads"}>
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label="Clear completed"
-            title="Clear completed"
-            onClick={() => completed.forEach((f) => removeFile(f.id))}
+            aria-label={collapsed ? "Expand uploads" : "Collapse uploads"}
+            aria-expanded={!collapsed}
+            onClick={onToggleCollapsed}
           >
-            <Trash2 />
+            <ChevronDown
+              data-collapsed={collapsed || undefined}
+              className="transition-transform duration-(--duration-fast) ease-out-quad data-collapsed:rotate-180"
+            />
           </Button>
-        ) : null}
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={collapsed ? "Expand uploads" : "Collapse uploads"}
-          aria-expanded={!collapsed}
-          onClick={onToggleCollapsed}
-        >
-          <ChevronDown
-            data-collapsed={collapsed || undefined}
-            className="transition-transform duration-(--duration-fast) ease-out-quad data-collapsed:rotate-180"
-          />
-        </Button>
+        </Hint>
         <DismissUploadsButton />
       </div>
     </div>

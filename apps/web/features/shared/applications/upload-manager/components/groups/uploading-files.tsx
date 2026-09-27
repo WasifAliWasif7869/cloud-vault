@@ -4,6 +4,7 @@ import { Pause, X } from "lucide-react";
 import { cancelUpload, pauseUpload } from "../../lib/upload-manager";
 import { UploadGroupHeader } from "../common";
 import { UploadFile } from "../upload-file";
+import Hint from "@/components/shared/hint";
 
 export function UploadingFiles() {
   const files = useUploadStore((s) => s.files);
@@ -16,14 +17,16 @@ export function UploadingFiles() {
       <UploadGroupHeader>Uploading ({uploading.length})</UploadGroupHeader>
       {uploading.map((file) => (
         <UploadFile key={file.id} file={file}>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Pause"
-            onClick={() => pauseUpload(file.id)}
-          >
-            <Pause />
-          </Button>
+          <Hint label="Pause upload">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Pause"
+              onClick={() => pauseUpload(file.id)}
+            >
+              <Pause />
+            </Button>
+          </Hint>
           <Button
             variant="ghost"
             size="sm"

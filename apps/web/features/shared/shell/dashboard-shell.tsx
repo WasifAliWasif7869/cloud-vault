@@ -9,6 +9,7 @@ import Dock from "@/features/shared/shell/dock";
 import FilesOutlet from "@/features/shared/shell/files-window/files-outlet";
 import { WINDOW_REGISTRY } from "@/features/shared/shell/lib/window-registry";
 import TopBar from "@/features/shared/shell/top-bar";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { useWindowsHydrated } from "@/hooks/use-windows-hydrated";
 import { useBrowserStore } from "@/stores/use-browser-store";
 import { useFilesTableColumns } from "@/stores/use-files-table-columns";
@@ -40,27 +41,29 @@ export default function DashboardShell({
   }, []);
 
   return (
-    <div className="isolate relative flex h-screen flex-col overflow-hidden">
-      <BackgroundImage />
-      <TopBar />
-      <div
-        data-hydrated={hydrated || undefined}
-        className="relative flex min-h-0 grow opacity-0 transition-opacity duration-(--duration-fast) ease-out-quad data-hydrated:opacity-100"
-      >
-        <Dock />
-        <main
-          data-slot="workarea"
-          className="relative min-w-0 grow overflow-hidden"
+    <TooltipProvider delay={500}>
+      <div className="isolate relative flex h-screen flex-col overflow-hidden">
+        <BackgroundImage />
+        <TopBar />
+        <div
+          data-hydrated={hydrated || undefined}
+          className="relative flex min-h-0 grow opacity-0 transition-opacity duration-(--duration-fast) ease-out-quad data-hydrated:opacity-100"
         >
-          <Desktop />
-          {hydrated && <FloatingWindowsHost registry={WINDOW_REGISTRY} />}
-          <UploadManager />
-          <DownloadManager />
-        </main>
+          <Dock />
+          <main
+            data-slot="workarea"
+            className="relative min-w-0 grow overflow-hidden"
+          >
+            <Desktop />
+            {hydrated && <FloatingWindowsHost registry={WINDOW_REGISTRY} />}
+            <UploadManager />
+            <DownloadManager />
+          </main>
+        </div>
+        <FilesOutlet>{children}</FilesOutlet>
+        <ActivitiesOverlay />
+        <BootSplash />
       </div>
-      <FilesOutlet>{children}</FilesOutlet>
-      <ActivitiesOverlay />
-      <BootSplash />
-    </div>
+    </TooltipProvider>
   );
 }

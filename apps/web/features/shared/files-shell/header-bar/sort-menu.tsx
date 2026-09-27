@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import Hint from "@/components/shared/hint";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -28,18 +29,22 @@ export default function SortMenu() {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={`Sort by ${active.label}, ${active[order]}`}
-            className="data-popup-open:bg-secondary"
-          />
-        }
+      <Hint
+        label={`Sort by ${active.label.toLowerCase()}, ${active[order].toLowerCase()}`}
       >
-        {order === "asc" ? <ArrowDownAZIcon /> : <ArrowUpAZIcon />}
-      </DropdownMenuTrigger>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={`Sort by ${active.label}, ${active[order]}`}
+              className="data-popup-open:bg-secondary"
+            />
+          }
+        >
+          {order === "asc" ? <ArrowDownAZIcon /> : <ArrowUpAZIcon />}
+        </DropdownMenuTrigger>
+      </Hint>
       <DropdownMenuContent align="end" className="w-56 p-1.5">
         <DropdownMenuRadioGroup
           value={sort}

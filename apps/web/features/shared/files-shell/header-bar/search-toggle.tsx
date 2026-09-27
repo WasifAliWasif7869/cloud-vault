@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import Hint from "@/components/shared/hint";
 import {
   InputGroup,
   InputGroupAddon,
@@ -49,15 +50,17 @@ export default function SearchToggle() {
       className="h-7 w-7 shrink-0 overflow-hidden border-transparent transition-[width,border-color,background-color] duration-(--duration-normal) ease-out-quad dark:bg-transparent data-open:w-48 data-open:border-input data-open:dark:bg-input/30"
     >
       <InputGroupAddon align="inline-start" className="pl-0 has-[>button]:ml-0">
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          className="size-6.5"
-          aria-label="Search files"
-          onClick={expand}
-        >
-          <Search />
-        </Button>
+        <Hint label="Search files" shortcut={FILE_HOTKEYS.search[0]}>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="size-6.5"
+            aria-label="Search files"
+            onClick={expand}
+          >
+            <Search />
+          </Button>
+        </Hint>
       </InputGroupAddon>
       <InputGroupInput
         ref={inputRef}
@@ -78,18 +81,20 @@ export default function SearchToggle() {
       />
       {isOpen ? (
         <InputGroupAddon align="inline-end">
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            className="size-6"
-            aria-label="Clear search"
-            onClick={() => {
-              setSearchQuery("");
-              setOpen(false);
-            }}
-          >
-            <X />
-          </Button>
+          <Hint label="Clear search">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="size-6"
+              aria-label="Clear search"
+              onClick={() => {
+                setSearchQuery("");
+                setOpen(false);
+              }}
+            >
+              <X />
+            </Button>
+          </Hint>
         </InputGroupAddon>
       ) : null}
     </InputGroup>

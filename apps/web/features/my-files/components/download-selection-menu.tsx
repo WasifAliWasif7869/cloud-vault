@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import Hint from "@/components/shared/hint";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -42,18 +43,20 @@ export default function DownloadSelectionMenu({
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            aria-label="Download selected"
-            className="data-popup-open:bg-secondary"
-          />
-        }
-      >
-        <DownloadIcon />
-      </DropdownMenuTrigger>
+      <Hint label="Download selected">
+        <DropdownMenuTrigger
+          render={
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              aria-label="Download selected"
+              className="data-popup-open:bg-secondary"
+            />
+          }
+        >
+          <DownloadIcon />
+        </DropdownMenuTrigger>
+      </Hint>
       <DropdownMenuContent side="top" align="center" className="w-64 p-1.5">
         <DropdownMenuItem
           className={ITEM_CLASS}

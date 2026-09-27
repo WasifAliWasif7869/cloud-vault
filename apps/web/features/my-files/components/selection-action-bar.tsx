@@ -6,6 +6,7 @@ import { useDocumentsSection } from "../hooks/use-documents-section";
 import { useGetDocuments } from "../hooks/use-get-documents";
 import { useSelectionLocation } from "../hooks/use-selection-location";
 import DownloadSelectionMenu from "./download-selection-menu";
+import Hint from "@/components/shared/hint";
 
 export default function SelectionActionBar({
   onDelete,
@@ -38,31 +39,37 @@ export default function SelectionActionBar({
       </span>
       <DownloadSelectionMenu documents={selectedFiles} />
       {!isTrashed && (
+        <Hint label="Move to another folder">
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            onClick={() => onMove(selectedIds)}
+            aria-label="Move selected"
+          >
+            <FolderInputIcon />
+          </Button>
+        </Hint>
+      )}
+      <Hint label="Move selected items to trash">
+        <Button
+          size="icon-sm"
+          variant="hover-destructive"
+          onClick={() => onDelete(selectedIds)}
+          aria-label="Delete selected"
+        >
+          <Trash2Icon />
+        </Button>
+      </Hint>
+      <Hint label="Clear selection">
         <Button
           size="icon-sm"
           variant="ghost"
-          onClick={() => onMove(selectedIds)}
-          aria-label="Move selected"
+          onClick={() => clear(location)}
+          aria-label="Clear selection"
         >
-          <FolderInputIcon />
+          <XIcon />
         </Button>
-      )}
-      <Button
-        size="icon-sm"
-        variant="hover-destructive"
-        onClick={() => onDelete(selectedIds)}
-        aria-label="Delete selected"
-      >
-        <Trash2Icon />
-      </Button>
-      <Button
-        size="icon-sm"
-        variant="ghost"
-        onClick={() => clear(location)}
-        aria-label="Clear selection"
-      >
-        <XIcon />
-      </Button>
+      </Hint>
     </div>
   );
 }

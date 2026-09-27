@@ -3,6 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { RotateCcwIcon, RotateCwIcon } from "lucide-react";
 import { useImageView } from "../lib/image-view-context";
+import Hint from "@/components/shared/hint";
 
 export default function RotateButton({
   direction,
@@ -12,13 +13,15 @@ export default function RotateButton({
   const { rotateBy } = useImageView();
 
   return (
-    <Button
-      size="icon-sm"
-      variant="ghost"
-      aria-label={`Rotate ${direction}`}
-      onClick={() => rotateBy(direction === "left" ? -90 : 90)}
-    >
-      {direction === "left" ? <RotateCcwIcon /> : <RotateCwIcon />}
-    </Button>
+    <Hint label={`Rotate ${direction}`}>
+      <Button
+        size="icon-sm"
+        variant="ghost"
+        aria-label={`Rotate ${direction}`}
+        onClick={() => rotateBy(direction === "left" ? -90 : 90)}
+      >
+        {direction === "left" ? <RotateCcwIcon /> : <RotateCwIcon />}
+      </Button>
+    </Hint>
   );
 }

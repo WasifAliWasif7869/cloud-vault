@@ -2,6 +2,7 @@
 
 import NewFolderIcon from "@/components/icons/new-folder-icon";
 import { Button } from "@/components/ui/button";
+import Hint from "@/components/shared/hint";
 import { useDocumentTarget } from "@/features/shared/hooks/use-document-target";
 import { FILE_HOTKEYS } from "@/features/my-files/lib/file-hotkeys";
 import { useBrowserStore } from "@/stores/use-browser-store";
@@ -35,16 +36,22 @@ export default function CreateFolderButton() {
 
   return (
     <>
-      <Button
-        size="sm"
-        variant="ghost"
-        disabled={!isReady}
-        title={isReady ? undefined : "Pick a Drive account first"}
-        onClick={() => setOpen(true)}
+      <Hint
+        label={isReady ? "New folder" : "Pick a Drive account first"}
+        shortcut={isReady ? FILE_HOTKEYS.newFolder[0] : undefined}
       >
-        <NewFolderIcon data-icon="inline-start" />
-        <span>New Folder</span>
-      </Button>
+        <span className="inline-flex">
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={!isReady}
+            onClick={() => setOpen(true)}
+          >
+            <NewFolderIcon data-icon="inline-start" />
+            <span>New Folder</span>
+          </Button>
+        </span>
+      </Hint>
       {open ? <CreateFolderModal open={open} setOpen={setOpen} /> : null}
     </>
   );

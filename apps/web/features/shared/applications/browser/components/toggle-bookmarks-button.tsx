@@ -2,6 +2,7 @@
 
 import { useFloatingWindowContext } from "@/components/shared/floating-window";
 import { Button } from "@/components/ui/button";
+import Hint from "@/components/shared/hint";
 import { useBrowserStore } from "@/stores/use-browser-store";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { BookMarked } from "lucide-react";
@@ -30,17 +31,18 @@ export default function ToggleBookmarksButton() {
   const label = showBookmarksBar ? "Hide bookmarks bar" : "Show bookmarks bar";
 
   return (
-    <Button
-      size="icon-sm"
-      variant="ghost"
-      aria-label={label}
-      aria-pressed={showBookmarksBar}
-      title={`${label} (Ctrl/⌘+Shift+B)`}
-      data-active={showBookmarksBar || undefined}
-      className="data-active:text-primary-text"
-      onClick={toggleBookmarksBar}
-    >
-      <BookMarked />
-    </Button>
+    <Hint label={label} shortcut="Mod+Shift+B">
+      <Button
+        size="icon-sm"
+        variant="ghost"
+        aria-label={label}
+        aria-pressed={showBookmarksBar}
+        data-active={showBookmarksBar || undefined}
+        className="data-active:text-primary-text"
+        onClick={toggleBookmarksBar}
+      >
+        <BookMarked />
+      </Button>
+    </Hint>
   );
 }

@@ -1,10 +1,11 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import Hint from "@/components/shared/hint";
 import { FILE_HOTKEYS } from "@/features/my-files/lib/file-hotkeys";
 import { useBrowserStore } from "@/stores/use-browser-store";
 import { useWindowsStore } from "@/stores/use-windows-store";
-import { formatForDisplay, useHotkeys } from "@tanstack/react-hotkeys";
+import { useHotkeys } from "@tanstack/react-hotkeys";
 import { KeyboardIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useState } from "react";
@@ -30,15 +31,16 @@ export default function ShortcutsButton() {
 
   return (
     <>
-      <Button
-        size="icon-sm"
-        variant="ghost"
-        onClick={() => setOpen(true)}
-        aria-label="Keyboard shortcuts"
-        title={`Keyboard shortcuts (${formatForDisplay(FILE_HOTKEYS.help[0])})`}
-      >
-        <KeyboardIcon />
-      </Button>
+      <Hint label="Keyboard shortcuts" shortcut={FILE_HOTKEYS.help[0]}>
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          onClick={() => setOpen(true)}
+          aria-label="Keyboard shortcuts"
+        >
+          <KeyboardIcon />
+        </Button>
+      </Hint>
       {open ? <ShortcutsModal open={open} setOpen={setOpen} /> : null}
     </>
   );

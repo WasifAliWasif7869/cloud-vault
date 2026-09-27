@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Play, RotateCcw } from "lucide-react";
 import { resumeDownload } from "../lib/download-manager";
+import Hint from "@/components/shared/hint";
 
 export default function ResumeDownloadButton({
   id,
@@ -10,13 +11,15 @@ export default function ResumeDownloadButton({
   isRetry?: boolean;
 }) {
   return (
-    <Button
-      variant="ghost"
-      size="icon-sm"
-      aria-label={isRetry ? "Retry" : "Resume"}
-      onClick={() => resumeDownload(id)}
-    >
-      {isRetry ? <RotateCcw /> : <Play />}
-    </Button>
+    <Hint label={isRetry ? "Retry download" : "Resume download"}>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label={isRetry ? "Retry" : "Resume"}
+        onClick={() => resumeDownload(id)}
+      >
+        {isRetry ? <RotateCcw /> : <Play />}
+      </Button>
+    </Hint>
   );
 }

@@ -5,6 +5,7 @@ import { useBrowserStore } from "@/stores/use-browser-store";
 import { Plus } from "lucide-react";
 import { sendBrowserInput } from "../lib/rbi-session";
 import BrowserTabButton from "./browser-tab";
+import Hint from "@/components/shared/hint";
 
 export default function TabStrip() {
   const tabs = useBrowserStore((state) => state.tabs);
@@ -16,19 +17,21 @@ export default function TabStrip() {
       {tabs.map((tab) => (
         <BrowserTabButton key={tab.id} tab={tab} />
       ))}
-      <Button
-        size="icon-sm"
-        variant="ghost"
-        aria-label="New tab"
-        className="mb-1 shrink-0 rounded-full"
-        onClick={() =>
-          connection === "connected"
-            ? sendBrowserInput({ type: "newTab" })
-            : openTab()
-        }
-      >
-        <Plus />
-      </Button>
+      <Hint label="New tab">
+        <Button
+          size="icon-sm"
+          variant="ghost"
+          aria-label="New tab"
+          className="mb-1 shrink-0 rounded-full"
+          onClick={() =>
+            connection === "connected"
+              ? sendBrowserInput({ type: "newTab" })
+              : openTab()
+          }
+        >
+          <Plus />
+        </Button>
+      </Hint>
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { ChevronDown, DownloadCloud, Trash2 } from "lucide-react";
 import { isActiveDownload } from "../lib/download-format";
 import { removeDownload } from "../lib/download-manager";
 import DismissDownloadsButton from "./dismiss-downloads-button";
+import Hint from "@/components/shared/hint";
 
 export default function DownloadManagerHeader({
   collapsed,
@@ -34,28 +35,33 @@ export default function DownloadManagerHeader({
       </div>
       <div className="flex items-center gap-1">
         {completed.length > 0 && !collapsed ? (
+          <Hint label="Clear completed downloads">
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Clear completed"
+              onClick={() =>
+                completed.forEach((item) => removeDownload(item.id))
+              }
+            >
+              <Trash2 />
+            </Button>
+          </Hint>
+        ) : null}
+        <Hint label={collapsed ? "Expand downloads" : "Collapse downloads"}>
           <Button
             variant="ghost"
             size="icon-sm"
-            aria-label="Clear completed"
-            title="Clear completed"
-            onClick={() => completed.forEach((item) => removeDownload(item.id))}
+            aria-label={collapsed ? "Expand downloads" : "Collapse downloads"}
+            aria-expanded={!collapsed}
+            onClick={onToggleCollapsed}
           >
-            <Trash2 />
+            <ChevronDown
+              data-collapsed={collapsed || undefined}
+              className="transition-transform duration-(--duration-fast) ease-out-quad data-collapsed:rotate-180"
+            />
           </Button>
-        ) : null}
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={collapsed ? "Expand downloads" : "Collapse downloads"}
-          aria-expanded={!collapsed}
-          onClick={onToggleCollapsed}
-        >
-          <ChevronDown
-            data-collapsed={collapsed || undefined}
-            className="transition-transform duration-(--duration-fast) ease-out-quad data-collapsed:rotate-180"
-          />
-        </Button>
+        </Hint>
         <DismissDownloadsButton />
       </div>
     </div>

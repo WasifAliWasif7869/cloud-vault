@@ -1,5 +1,6 @@
 "use client";
 
+import Hint from "@/components/shared/hint";
 import { Button, type ButtonProps } from "@/components/ui/button";
 import { ReactNode } from "react";
 
@@ -22,18 +23,19 @@ export default function DockItem({
 }: DockItemProps) {
   return (
     <div className="group relative flex flex-col items-center">
-      <Button
-        variant="ghost"
-        aria-label={label}
-        title={label}
-        onClick={onClick}
-        nativeButton={!render}
-        render={render}
-        data-focused={focused || undefined}
-        className="hover:bg-dock-hover data-focused:bg-dock-hover size-12 rounded-2xl p-0 text-foreground [&_svg]:size-6"
-      >
-        {icon}
-      </Button>
+      <Hint label={label} side="right">
+        <Button
+          variant="ghost"
+          aria-label={label}
+          onClick={onClick}
+          nativeButton={!render}
+          render={render}
+          data-focused={focused || undefined}
+          className="hover:bg-dock-hover data-focused:bg-dock-hover size-12 rounded-2xl p-0 text-foreground [&_svg]:size-6"
+        >
+          {icon}
+        </Button>
+      </Hint>
       <span
         data-active={running || undefined}
         aria-hidden

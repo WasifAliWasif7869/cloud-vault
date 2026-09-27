@@ -8,6 +8,7 @@ import dynamic from "next/dynamic";
 import { useState } from "react";
 import { useCreateSetupIntent } from "../../hooks/use-create-setup-intent";
 import { hasLiveSubscription } from "../../lib/subscription";
+import Hint from "@/components/shared/hint";
 
 const UpdatePaymentMethodModal = dynamic(
   () => import("./update-payment-method-modal"),
@@ -31,16 +32,18 @@ export default function UpdatePaymentMethodButton() {
 
   return (
     <>
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        onClick={handleClick}
-        disabled={isPending}
-        aria-busy={isPending || undefined}
-        aria-label="Edit payment method"
-      >
-        {isPending ? <Loader className="grow-0" /> : <Pencil />}
-      </Button>
+      <Hint label="Edit payment method">
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          onClick={handleClick}
+          disabled={isPending}
+          aria-busy={isPending || undefined}
+          aria-label="Edit payment method"
+        >
+          {isPending ? <Loader className="grow-0" /> : <Pencil />}
+        </Button>
+      </Hint>
       {clientSecret && (
         <UpdatePaymentMethodModal
           clientSecret={clientSecret}

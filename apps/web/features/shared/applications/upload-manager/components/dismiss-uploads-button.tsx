@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { useUploadStore } from "@/stores/use-upload-store";
 import { X } from "lucide-react";
 import { cancelUpload } from "../lib/upload-manager";
+import Hint from "@/components/shared/hint";
 
 export function DismissUploadsButton() {
   const files = useUploadStore((s) => s.files);
@@ -15,13 +16,15 @@ export function DismissUploadsButton() {
   if (hasPending) return null;
 
   return (
-    <Button
-      variant="ghost"
-      size="icon-sm"
-      aria-label="Dismiss uploads"
-      onClick={() => files.forEach((f) => cancelUpload(f.id))}
-    >
-      <X />
-    </Button>
+    <Hint label="Close upload panel">
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label="Dismiss uploads"
+        onClick={() => files.forEach((f) => cancelUpload(f.id))}
+      >
+        <X />
+      </Button>
+    </Hint>
   );
 }
