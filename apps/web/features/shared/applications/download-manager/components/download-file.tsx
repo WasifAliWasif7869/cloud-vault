@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 import {
   formatEta,
   getProgressPercent,
-  isActiveDownload,
   STATUS_LABEL,
 } from "../lib/download-format";
 import type { DownloadItem } from "../types";
@@ -37,7 +36,9 @@ export default function DownloadFile({
           <p className="text-xs text-muted-foreground">
             {item.status === "completed"
               ? formatBytes(item.size)
-              : `${formatBytes(item.received)} / ${formatBytes(item.size)}`}
+              : item.kind === "zip"
+                ? `ZIP · ${formatBytes(item.received)} of ~${formatBytes(item.size)}`
+                : `${formatBytes(item.received)} / ${formatBytes(item.size)}`}
           </p>
         </div>
         <div className="flex items-center">{children}</div>
@@ -50,9 +51,9 @@ export default function DownloadFile({
       <div className="mt-1 flex items-center justify-between gap-2 text-xs">
         <span
           data-status={item.status}
-          className="truncate font-medium data-[status=preparing]:text-info-text data-[status=downloading]:text-primary-text data-[status=paused]:text-muted-foreground data-[status=completed]:text-success-text data-[status=error]:text-destructive-text"
+          className="truncate font-medium data-[status=preparing]:text-info-text data-[status=queued]:text-muted-foreground data-[status=downloading]:text-primary-text data-[status=paused]:text-muted-foreground data-[status=completed]:text-success-text data-[status=error]:text-destructive-text"
         >
-          {isActiveDownload(item) && item.status !== "preparing"
+          {item.status === "downloading"
             ? `${Math.floor(progress)}%`
             : item.status === "error" && item.error
               ? item.error
@@ -61,7 +62,8 @@ export default function DownloadFile({
         {isDownloading ? (
           <span className="shrink-0 text-muted-foreground tabular-nums">
             {formatBytes(item.speed)}/s
-            {eta ? ` · ${eta}` : ""} · {item.connections}×
+            {eta ? ` · ${eta}` : ""}
+            {item.kind === "file" ? ` · ${item.connections}×` : ""}
           </span>
         ) : null}
       </div>

@@ -1,5 +1,7 @@
+export type DownloadKind = "file" | "zip";
+
 export type DownloadStatus =
-  "preparing" | "downloading" | "paused" | "completed" | "error";
+  "queued" | "preparing" | "downloading" | "paused" | "completed" | "error";
 
 export interface DownloadSegment {
   start: number;
@@ -16,6 +18,7 @@ export interface DownloadSegmentProgress {
 
 export interface DownloadItem {
   id: string;
+  kind: DownloadKind;
   documentId: string;
   name: string;
   size: number;
@@ -32,7 +35,9 @@ export interface DownloadItem {
 
 export interface DownloadJobRecord {
   id: string;
+  kind: DownloadKind;
   documentId: string;
+  documentIds?: string[];
   name: string;
   size: number;
   mimeType: string;

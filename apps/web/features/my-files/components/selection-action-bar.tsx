@@ -5,6 +5,7 @@ import { FolderInputIcon, Trash2Icon, XIcon } from "lucide-react";
 import { useDocumentsSection } from "../hooks/use-documents-section";
 import { useGetDocuments } from "../hooks/use-get-documents";
 import { useSelectionLocation } from "../hooks/use-selection-location";
+import DownloadSelectionMenu from "./download-selection-menu";
 
 export default function SelectionActionBar({
   onDelete,
@@ -35,6 +36,7 @@ export default function SelectionActionBar({
           {formatBytes(totalSize)}
         </span>
       </span>
+      <DownloadSelectionMenu documents={selectedFiles} />
       {!isTrashed && (
         <Button
           size="icon-sm"
