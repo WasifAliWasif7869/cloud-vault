@@ -15,24 +15,24 @@ import {
 import { DocumentItem } from "@/features/shared/types/documents";
 import { formatRelativeTime } from "@/lib/date";
 import { formatBytes } from "@/lib/format";
-import { useBrowserStore } from "@/stores/use-browser-store";
-import { useDocumentSelection } from "@/stores/use-document-selection";
 import {
   createColumnHelper,
   metaHelper,
   tableFeatures,
   useTable,
 } from "@tanstack/react-table";
-import { useHotkeys } from "@tanstack/react-hotkeys";
 import dynamic from "next/dynamic";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { useDeleteWithUndo } from "../hooks/use-delete-with-undo";
 import { useDocumentSelectionHandlers } from "../hooks/use-document-selection-handlers";
 import { useDocumentsSection } from "../hooks/use-documents-section";
+import { useFilesKeyboard } from "../hooks/use-files-keyboard";
+import { useMarqueeSelection } from "../hooks/use-marquee-selection";
 import { useOpenDocument } from "../hooks/use-open-document";
 import RestoreDocumentItem from "./restore-document-item";
 import RetryProcessingItem from "./retry-processing-item";
 import SelectionActionBar from "./selection-action-bar";
+import SelectionMarquee from "./selection-marquee";
 
 const DeleteDocumentModal = dynamic(
   () => import("@/features/shared/common/delete-document-modal"),
@@ -78,8 +78,8 @@ export default function FilesTable({ files }: { files: DocumentItem[] }) {
   const [deletingIds, setDeletingIds] = useState<string[] | null>(null);
   const { isTrashed } = useDocumentsSection();
   const deleteWithUndo = useDeleteWithUndo();
-  const openDocument = useOpenDocument();
-  const keyboardCaptured = useBrowserStore((state) => state.keyboardCaptured);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const marquee = useMarqueeSelection();
 
   const orderedIds = useMemo(
     () => files.map((document) => document.documentId),
@@ -94,40 +94,14 @@ export default function FilesTable({ files }: { files: DocumentItem[] }) {
     [isTrashed, deleteWithUndo],
   );
 
-  const handleDelete = () => {
-    const { ids } = useDocumentSelection.getState();
-    if (ids.size > 0) requestDelete(Array.from(ids));
-  };
-
-  useHotkeys(
-    [
-      {
-        hotkey: "Mod+A",
-        callback: (e) => {
-          e.preventDefault();
-          useDocumentSelection.getState().selectAll(orderedIds);
-        },
-      },
-      { hotkey: "Delete", callback: handleDelete },
-      {
-        hotkey: "Backspace",
-        callback: handleDelete,
-        options: { conflictBehavior: "allow" },
-      },
-      {
-        hotkey: "Space",
-        callback: (e) => {
-          e.preventDefault();
-          const { cursorId } = useDocumentSelection.getState();
-          const document = files.find((f) => f.documentId === cursorId);
-          if (document) openDocument(document);
-        },
-      },
-    ],
-    {
-      enabled: editingId === null && deletingIds === null && !keyboardCaptured,
-    },
-  );
+  useFilesKeyboard({
+    files,
+    containerRef,
+    enabled: editingId === null && deletingIds === null,
+    onStartEditing: setEditingId,
+    onDelete: requestDelete,
+    onPermanentDelete: setDeletingIds,
+  });
 
   const meta = useMemo<FilesTableMeta>(
     () => ({
@@ -143,49 +117,51 @@ export default function FilesTable({ files }: { files: DocumentItem[] }) {
   const table = useTable({ features, columns, data: files, meta });
 
   return (
-    <div
-      className="relative grow overflow-auto"
-      onClick={(e) => {
-        const isDocument = !!(e.target as HTMLElement).closest(
-          "[data-document]",
-        );
-        if (isDocument) return;
-        useDocumentSelection.getState().clear();
-      }}
-    >
-      <table className="w-full border-collapse text-sm">
-        <thead>
-          {table.getHeaderGroups().map((group) => (
-            <tr key={group.id} className="border-b border-border">
-              {group.headers.map((header) => (
-                <th
-                  key={header.id}
-                  className="px-3 py-2 text-left text-xs font-medium text-muted-foreground first:pl-4"
-                >
-                  {header.isPlaceholder ? null : (
-                    <table.FlexRender header={header} />
-                  )}
-                </th>
-              ))}
-            </tr>
-          ))}
-        </thead>
-        <tbody>
-          {table.getRowModel().rows.map((row) => (
-            <tr key={row.id} className="border-b border-border last:border-b-0">
-              {row.getAllCells().map((cell) => (
-                <td key={cell.id} className="px-3 py-1.5 first:pl-4">
-                  <table.FlexRender cell={cell} />
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div className="relative flex min-h-0 grow flex-col">
+      <div
+        ref={containerRef}
+        className="relative grow overflow-auto"
+        {...marquee.handlers}
+      >
+        <table className="w-full border-collapse text-sm">
+          <thead>
+            {table.getHeaderGroups().map((group) => (
+              <tr key={group.id} className="border-b border-border">
+                {group.headers.map((header) => (
+                  <th
+                    key={header.id}
+                    className="px-3 py-2 text-left text-xs font-medium text-muted-foreground first:pl-4"
+                  >
+                    {header.isPlaceholder ? null : (
+                      <table.FlexRender header={header} />
+                    )}
+                  </th>
+                ))}
+              </tr>
+            ))}
+          </thead>
+          <tbody>
+            {table.getRowModel().rows.map((row) => (
+              <tr
+                key={row.id}
+                className="border-b border-border last:border-b-0"
+              >
+                {row.getAllCells().map((cell) => (
+                  <td key={cell.id} className="px-3 py-1.5 first:pl-4">
+                    <table.FlexRender cell={cell} />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <SelectionMarquee rect={marquee.rect} />
+      </div>
       <SelectionActionBar onDelete={requestDelete} />
       {deletingIds ? (
         <DeleteDocumentModal
           documentId={deletingIds}
+          permanent
           open={!!deletingIds}
           setOpen={(value) => {
             if (!value) setDeletingIds(null);
@@ -205,7 +181,7 @@ function FileNameCell({
 }) {
   const { isTrashed } = useDocumentsSection();
   const openDocument = useOpenDocument();
-  const { isSelected, handleClick, handleContextMenu } =
+  const { isSelected, isCursor, handleClick, handleContextMenu } =
     useDocumentSelectionHandlers(document.documentId, meta.orderedIds);
   const isEditing = meta.editingId === document.documentId;
 
@@ -213,9 +189,10 @@ function FileNameCell({
     <ContextMenu>
       <ContextMenuTrigger onContextMenu={handleContextMenu}>
         <div
-          className="flex items-center gap-2 rounded-sm px-1 py-0.5 cursor-pointer transition-colors duration-(--duration-fast) ease-out-quad hover:bg-primary/15 data-active:bg-primary/25!"
+          className="flex items-center gap-2 rounded-sm px-1 py-0.5 cursor-pointer transition-colors duration-(--duration-fast) ease-out-quad hover:bg-primary/15 data-active:bg-primary/25! data-cursor:outline-1 data-cursor:outline-dashed data-cursor:outline-primary/60"
           data-active={isSelected || undefined}
-          data-document
+          data-cursor={(isCursor && !isSelected) || undefined}
+          data-document={document.documentId}
           onClick={handleClick}
           onDoubleClick={() => openDocument(document)}
         >

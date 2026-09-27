@@ -20,15 +20,18 @@ export default function DeleteDocumentModal({
   documentId,
   open,
   setOpen,
+  permanent = false,
 }: {
   documentId: string | string[];
   open: boolean;
   setOpen: (value: boolean) => void;
+  permanent?: boolean;
 }) {
   const { isTrashed } = useDocumentsSection();
+  const isPermanent = permanent || isTrashed;
   const trashDocument = useTrashDocument();
   const hardDeleteDocument = useHardDeleteDocument();
-  const { mutateAsync, isPending } = isTrashed
+  const { mutateAsync, isPending } = isPermanent
     ? hardDeleteDocument
     : trashDocument;
   const documentIds = Array.isArray(documentId) ? documentId : [documentId];
@@ -46,11 +49,11 @@ export default function DeleteDocumentModal({
             <Trash2Icon />
           </IconChip>
           <DialogTitle>
-            {isTrashed ? "Delete permanently" : "Delete document"}
+            {isPermanent ? "Delete permanently" : "Delete document"}
           </DialogTitle>
         </DialogHeader>
         <p className="text-sm text-muted-foreground">
-          {isTrashed
+          {isPermanent
             ? "This document will be deleted permanently. This action cannot be undone."
             : "This document will be moved to the recycle bin. It will stay there for 15 days, after which it will be removed permanently."}
         </p>
@@ -62,7 +65,7 @@ export default function DeleteDocumentModal({
             onClick={onConfirm}
           >
             {isPending ? <Loader /> : <Trash2Icon />}
-            {isTrashed ? "Yes, delete permanently" : "Yes, delete"}
+            {isPermanent ? "Yes, delete permanently" : "Yes, delete"}
           </Button>
         </DialogFooter>
       </DialogContent>

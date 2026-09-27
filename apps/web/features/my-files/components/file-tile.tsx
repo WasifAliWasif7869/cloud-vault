@@ -35,7 +35,7 @@ export default function FileTile({
 }) {
   const { isTrashed } = useDocumentsSection();
   const openDocument = useOpenDocument();
-  const { isSelected, handleClick, handleContextMenu } =
+  const { isSelected, isCursor, handleClick, handleContextMenu } =
     useDocumentSelectionHandlers(document.documentId, orderedIds);
 
   return (
@@ -45,10 +45,11 @@ export default function FileTile({
         className="relative"
       >
         <div
-          className="max-h-32 p-2 items-center h-fit overflow-hidden flex flex-col gap-1 rounded-md cursor-pointer transition-[background-color,transform] duration-(--duration-fast) ease-out-quad hover:bg-primary/15 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-active:bg-primary/25! data-active:ring-1 data-active:ring-primary/40"
+          className="max-h-32 p-2 items-center h-fit overflow-hidden flex flex-col gap-1 rounded-md cursor-pointer transition-[background-color,transform] duration-(--duration-fast) ease-out-quad hover:bg-primary/15 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-active:bg-primary/25! data-active:ring-1 data-active:ring-primary/40 data-cursor:outline-1 data-cursor:outline-dashed data-cursor:outline-primary/60"
           data-active={isSelected || undefined}
+          data-cursor={(isCursor && !isSelected) || undefined}
           tabIndex={isSelected ? 0 : undefined}
-          data-document
+          data-document={document.documentId}
           onClick={handleClick}
           onDoubleClick={() => openDocument(document)}
         >

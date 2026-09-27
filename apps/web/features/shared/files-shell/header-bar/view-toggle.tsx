@@ -12,6 +12,7 @@ export default function ViewToggle() {
       <Button
         size="icon-sm"
         variant="active-primary"
+        className="size-6"
         data-active={view === "grid" || undefined}
         onClick={() => setView("grid")}
         aria-label="Grid view"
@@ -21,6 +22,7 @@ export default function ViewToggle() {
       <Button
         size="icon-sm"
         variant="active-primary"
+        className="size-6"
         data-active={view === "list" || undefined}
         onClick={() => setView("list")}
         aria-label="List view"

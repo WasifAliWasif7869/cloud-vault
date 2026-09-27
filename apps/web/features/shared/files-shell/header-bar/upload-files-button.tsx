@@ -44,7 +44,7 @@ export default function UploadFilesButton() {
         )
       }
     >
-      <UploadIcon />
+      <UploadIcon data-icon="inline-start" />
       <span>Upload</span>
     </Button>
   );

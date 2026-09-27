@@ -6,8 +6,10 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from "@/components/ui/input-group";
+import { FILE_HOTKEYS } from "@/features/my-files/lib/file-hotkeys";
 import { debounce } from "@/lib/helpers";
-import { useHotkey } from "@tanstack/react-hotkeys";
+import { useWindowsStore } from "@/stores/use-windows-store";
+import { useHotkeys } from "@tanstack/react-hotkeys";
 import { Search, X } from "lucide-react";
 import { parseAsString, useQueryState } from "nuqs";
 import { useRef, useState } from "react";
@@ -19,38 +21,49 @@ export default function SearchToggle() {
     parseAsString.withDefault(""),
   );
   const inputRef = useRef<HTMLInputElement>(null);
+  const isFilesFocused = useWindowsStore(
+    (state) => state.focusedId === "files",
+  );
   const setSearch = debounce((value: string) => {
     setSearchQuery(value);
   }, 300);
 
-  useHotkey("Mod+F", (e) => {
-    e.preventDefault();
+  const isOpen = open || !!search;
+
+  const expand = () => {
     setOpen(true);
     inputRef.current?.focus();
-  });
+  };
 
-  if (!open && !search) {
-    return (
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        aria-label="Search files"
-        onClick={() => {
-          setOpen(true);
-          requestAnimationFrame(() => inputRef.current?.focus());
-        }}
-      >
-        <Search />
-      </Button>
-    );
-  }
+  useHotkeys(
+    FILE_HOTKEYS.search.map((hotkey) => ({
+      hotkey,
+      callback: expand,
+    })),
+    { enabled: isFilesFocused },
+  );
 
   return (
-    <InputGroup className="shrink-0 w-48 h-auto ring-1 ring-border">
+    <InputGroup
+      data-open={isOpen || undefined}
+      className="h-7 w-7 shrink-0 overflow-hidden border-transparent transition-[width,border-color,background-color] duration-(--duration-normal) ease-out-quad dark:bg-transparent data-open:w-48 data-open:border-input data-open:dark:bg-input/30"
+    >
+      <InputGroupAddon align="inline-start" className="pl-0 has-[>button]:ml-0">
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          className="size-6.5"
+          aria-label="Search files"
+          onClick={expand}
+        >
+          <Search />
+        </Button>
+      </InputGroupAddon>
       <InputGroupInput
         ref={inputRef}
         className="text-xs h-auto text-foreground-strong placeholder:text-muted-foreground"
         placeholder="Search Files"
+        tabIndex={isOpen ? undefined : -1}
         defaultValue={search}
         onChange={(e) => setSearch(e.target.value)}
         onBlur={() => {
@@ -63,19 +76,22 @@ export default function SearchToggle() {
           inputRef.current?.blur();
         }}
       />
-      <InputGroupAddon align="inline-end">
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label="Clear search"
-          onClick={() => {
-            setSearchQuery("");
-            setOpen(false);
-          }}
-        >
-          <X />
-        </Button>
-      </InputGroupAddon>
+      {isOpen ? (
+        <InputGroupAddon align="inline-end">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="size-6"
+            aria-label="Clear search"
+            onClick={() => {
+              setSearchQuery("");
+              setOpen(false);
+            }}
+          >
+            <X />
+          </Button>
+        </InputGroupAddon>
+      ) : null}
     </InputGroup>
   );
 }

@@ -1,8 +1,10 @@
 "use client";
+import { FILE_HOTKEYS } from "@/features/my-files/lib/file-hotkeys";
 import { useBrowserStore } from "@/stores/use-browser-store";
-import { useDocumentSelection } from "@/stores/use-document-selection";
+import { useFilesWindow } from "@/stores/use-files-window";
 import { useNavigationStack } from "@/stores/use-navigation-stack";
-import { useHotkey } from "@tanstack/react-hotkeys";
+import { useWindowsStore } from "@/stores/use-windows-store";
+import { HotkeyCallback, useHotkeys } from "@tanstack/react-hotkeys";
 import { Route } from "next";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
@@ -14,23 +16,44 @@ export default function NavigationStack() {
   const { pushPath, setCurrentIndex, stack, currentIndex } = useNavigationStack(
     (state) => state,
   );
-  const hasSelection = useDocumentSelection((state) => state.ids.size > 0);
+  const outlet = useFilesWindow((state) => state.outlet);
+  const isFilesFocused = useWindowsStore(
+    (state) => state.focusedId === "files",
+  );
   const keyboardCaptured = useBrowserStore((state) => state.keyboardCaptured);
   const url = (
     searchParams ? `${pathname}?${searchParams}` : pathname
   ) as Route;
 
-  useHotkey(
-    "Backspace",
-    () => {
-      const previousPath = stack[currentIndex - 1];
-      if (!previousPath) return;
-      setCurrentIndex(currentIndex - 1);
-      router.push(previousPath);
-    },
+  const goTo =
+    (index: number): HotkeyCallback =>
+    (event) => {
+      const target = event.target;
+      const isInFiles =
+        target === document.body ||
+        (target instanceof Node && !!outlet?.contains(target));
+      const path = stack[index];
+      if (!isInFiles || !path) return;
+      event.preventDefault();
+      setCurrentIndex(index);
+      router.push(path);
+    };
+
+  useHotkeys(
+    [
+      ...FILE_HOTKEYS.back.map((hotkey) => ({
+        hotkey,
+        callback: goTo(currentIndex - 1),
+      })),
+      ...FILE_HOTKEYS.forward.map((hotkey) => ({
+        hotkey,
+        callback: goTo(currentIndex + 1),
+      })),
+    ],
     {
-      enabled: !hasSelection && !keyboardCaptured,
-      conflictBehavior: "allow",
+      enabled: isFilesFocused && !keyboardCaptured,
+      preventDefault: false,
+      ignoreInputs: true,
     },
   );
 

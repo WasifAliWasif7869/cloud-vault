@@ -22,7 +22,7 @@ export default function FilesAreaContextMenu({ children }: PropsWithChildren) {
   return (
     <>
       <ContextMenu>
-        <ContextMenuTrigger className="flex grow flex-col">
+        <ContextMenuTrigger className="flex min-h-0 grow flex-col">
           {children}
         </ContextMenuTrigger>
         <ContextMenuContent>
