@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { writeZip } from "../../../lib/zip-stream.js";
+import { writeZipRange } from "../../../lib/zip-layout.js";
 import { documentAction, documentTarget, recordActivity } from "../activity/activity.shared.js";
 import type {
   InitiateUploadPayload,
@@ -11,10 +11,11 @@ import type {
   UpdateDocumentContentPayload,
   UploadDocumentPayload,
   ZipDocumentsParams,
+  ZipRangeParams,
 } from "./documents.schema.js";
-import { buildZipEntries } from "./use-cases/build-zip-entries.js";
 import { createNewFolder } from "./use-cases/create-folder.js";
 import { createUploadUrls } from "./use-cases/create-upload-urls.js";
+import { createZipPlan } from "./use-cases/create-zip-plan.js";
 import { downloadDocument } from "./use-cases/download-document.js";
 import { getDownloadSource } from "./use-cases/get-download-source.js";
 import { getHlsPlaylist } from "./use-cases/get-hls-playlist.js";
@@ -24,6 +25,7 @@ import { initiateFileUpload } from "./use-cases/initiate-upload.js";
 import { listDocuments } from "./use-cases/list-documents.js";
 import { mergeDocumentChunks } from "./use-cases/merge-document-chunks.js";
 import { moveDocuments } from "./use-cases/move-documents.js";
+import { prepareZipRange } from "./use-cases/prepare-zip-range.js";
 import { renameExistingDocument } from "./use-cases/rename-document.js";
 import { restoreExistingDocument } from "./use-cases/restore-document.js";
 import { retryDocumentProcessing } from "./use-cases/retry-processing.js";
@@ -241,30 +243,43 @@ export const downloadMyDocument = async (req: Request, res: Response) => {
   stream.pipe(res);
 };
 
-export const downloadDocumentsAsZip = async (req: Request, res: Response) => {
-  const { documentIds } = req.body as ZipDocumentsParams;
-  const { archiveName, entries, fileCount, totalSize } = await buildZipEntries({
-    userId: req.user._id,
-    documentIds,
-  });
+export const createDocumentsZipPlan = async (req: Request, res: Response) => {
+  const { documentIds, requestId } = req.body as ZipDocumentsParams;
+  const zip = await createZipPlan({ userId: req.user._id, documentIds, requestId });
   await recordActivity(req, {
     action: "file.zip_downloaded",
-    target: { name: archiveName, type: "file", mimeType: "application/zip" },
-    metadata: { fileCount, size: totalSize },
+    target: { name: zip.name, type: "file", mimeType: "application/zip" },
+    metadata: { fileCount: zip.fileCount, size: zip.size },
+  });
+  return res.ok({ message: "ZIP ready", zip });
+};
+
+export const downloadDocumentsZipRange = async (req: Request, res: Response) => {
+  const { plan, signature } = req.body as ZipRangeParams;
+  const { layout, start, end, partial, name, openFileRange } = await prepareZipRange({
+    userId: req.user._id,
+    plan,
+    signature,
+    range: req.headers.range,
   });
 
-  res.writeHead(200, {
+  const headers: Record<string, string> = {
     "Content-Type": "application/zip",
-    "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(archiveName)}`,
+    "Content-Length": String(end - start + 1),
+    "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(name)}`,
+    "Accept-Ranges": "bytes",
     "Cache-Control": "no-store",
-  });
+  };
+  if (partial) headers["Content-Range"] = `bytes ${start}-${end}/${layout.totalSize}`;
+  res.writeHead(partial ? 206 : 200, headers);
+
   const controller = new AbortController();
   res.on("close", () => controller.abort());
   try {
-    await writeZip(entries, res, controller.signal);
+    await writeZipRange({ layout, start, end, out: res, signal: controller.signal, openFileRange });
     res.end();
   } catch (err) {
-    if (!controller.signal.aborted) console.error("ZIP download failed:", err);
+    if (!controller.signal.aborted) console.error("ZIP range failed:", err);
     res.destroy(err instanceof Error ? err : undefined);
   }
 };

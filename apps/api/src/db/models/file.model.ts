@@ -10,6 +10,7 @@ const filesConfig = {
   meta: { type: Map, of: mongoose.Schema.Types.Mixed, required: false, default: {} },
   refCount: { type: Number, required: false, default: 0 },
   userCount: { type: Number, required: false, default: 0 },
+  crc32: { type: Number, required: false, default: null },
 } as const;
 
 export type FilesModelType = InferRawDocType<typeof filesConfig>;

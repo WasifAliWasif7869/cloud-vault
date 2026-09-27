@@ -105,6 +105,7 @@ export const toDocumentInsertOp = (
           connectorId: connector._id,
           thumbnail: file.thumbnailLink ?? null,
           ...(durationMillis != null ? { "meta.duration": Number(durationMillis) / 1000 } : {}),
+          ...(file.md5Checksum ? { "meta.md5": file.md5Checksum } : {}),
         },
       },
       upsert: true,

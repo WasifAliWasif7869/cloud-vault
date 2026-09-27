@@ -8,6 +8,7 @@ import * as storage from "../../../../lib/storage.js";
 import { createDriveDocumentFromUpload } from "../../integrations/use-cases/create-drive-document-from-upload.js";
 import type { StitchDocumentPayload } from "../documents.schema.js";
 import { initialFileStatus, syncFileCounts } from "../files.shared.js";
+import { computeChecksumQueue } from "../queues/compute-checksum.js";
 import { generateThumbnailQueue } from "../queues/generate-thumbnail.js";
 
 export const mergeDocumentChunks = async ({
@@ -98,6 +99,7 @@ export const mergeDocumentChunks = async ({
 
   await syncFileCounts(storedFile._id);
   await generateThumbnailQueue.add("generateThumbnail", { fileId: storedFile._id.toString() });
+  await computeChecksumQueue.add("computeChecksum", { fileId: storedFile._id.toString() });
 
   return document;
 };

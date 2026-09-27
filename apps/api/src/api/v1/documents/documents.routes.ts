@@ -32,9 +32,14 @@ documentsRouter.patch(
   documentsController.moveDocumentsToFolder,
 );
 documentsRouter.post(
-  "/zip",
+  "/zip/plan",
   validateSchema(documentsSchema.zipDocumentsSchema),
-  documentsController.downloadDocumentsAsZip,
+  documentsController.createDocumentsZipPlan,
+);
+documentsRouter.post(
+  "/zip/download",
+  validateSchema(documentsSchema.zipRangeSchema),
+  documentsController.downloadDocumentsZipRange,
 );
 documentsRouter.delete("/trash/:documentId", documentsController.trashDocument);
 documentsRouter.delete("/hard-delete/:documentId", documentsController.hardDeleteDocument);

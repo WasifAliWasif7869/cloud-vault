@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { Readable } from "node:stream";
+import { crc32 } from "node:zlib";
 import type { UploadedFile } from "express-fileupload";
 import DocumentsModel from "../../../../db/models/documents.model.js";
 import FileModel from "../../../../db/models/file.model.js";
@@ -37,6 +38,7 @@ const resolveStoredFile = async ({
     size: content.size,
     mimeType,
     bucketKey,
+    crc32: crc32(content.data),
     status: "ready",
     refCount: 0,
     userCount: 0,

@@ -3,7 +3,12 @@ import cors from "cors";
 import express, { type Express } from "express";
 import fileUpload from "express-fileupload";
 import { v1Router } from "./api/v1/index.js";
-import { MAX_SIMPLE_FILES_SIZE, STRIPE_WEBHOOK_PATH } from "./config/constants.js";
+import {
+  MAX_SIMPLE_FILES_SIZE,
+  STRIPE_WEBHOOK_PATH,
+  ZIP_PLAN_BODY_LIMIT,
+  ZIP_ROUTES_PATH,
+} from "./config/constants.js";
 import { deviceMiddleware } from "./middleware/device.middleware.js";
 import { errorMiddleware } from "./middleware/error.middleware.js";
 import { AttachHandlers } from "./middleware/handlers.js";
@@ -18,6 +23,7 @@ export const createApp: () => Express = () => {
   app.use(cors({ origin: config.allowedOrigins, credentials: true }));
   app.use(AttachHandlers);
   app.use(STRIPE_WEBHOOK_PATH, express.raw({ type: "application/json" }));
+  app.use(ZIP_ROUTES_PATH, express.json({ limit: ZIP_PLAN_BODY_LIMIT }));
   app.use(express.json());
   app.set("trust proxy", true);
   app.use(

@@ -11,6 +11,7 @@ import { getContainer } from "../../../../services/rbi-engine/container-manager.
 import { workerFetch } from "../../../../services/rbi-engine/worker-client.js";
 import { type BrowserTransferPayload, emitBrowserTransfer, emitDocumentsAdded } from "../../../../types/socket.js";
 import { findOwnDocumentByHash, initialFileStatus, syncFileCounts } from "../../documents/files.shared.js";
+import { computeChecksumQueue } from "../../documents/queues/compute-checksum.js";
 import { generateThumbnailQueue } from "../../documents/queues/generate-thumbnail.js";
 import { finishTransfer, reserveTransfer, startTransfer } from "../browser-transfers.js";
 
@@ -93,7 +94,10 @@ const createDocument = async (context: TransferContext, bucketKey: string, hash:
   }
 
   await syncFileCounts(file._id);
-  if (!reused) await generateThumbnailQueue.add("generateThumbnail", { fileId: file._id.toString() });
+  if (!reused) {
+    await generateThumbnailQueue.add("generateThumbnail", { fileId: file._id.toString() });
+    await computeChecksumQueue.add("computeChecksum", { fileId: file._id.toString() });
+  }
   emitDocumentsAdded(userId, [document.documentId!]);
   return { status: "saved" as const, documentId: document.documentId ?? undefined };
 };

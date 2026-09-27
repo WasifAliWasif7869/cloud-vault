@@ -23,3 +23,5 @@ export const PROVIDERS = {
 export const DRIVE_FOLDER_MIME_TYPE = "application/vnd.google-apps.folder";
 
 export const STRIPE_WEBHOOK_PATH = "/api/v1/webhooks/stripe";
+export const ZIP_ROUTES_PATH = "/api/v1/documents/zip";
+export const ZIP_PLAN_BODY_LIMIT = "5mb";

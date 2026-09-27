@@ -29,7 +29,16 @@ export interface ProcessingProgressPayload {
   progress: number;
 }
 
+export interface ZipPlanProgressPayload {
+  requestId: string;
+  checkedFiles: number;
+  totalFiles: number;
+  checkedBytes: number;
+  totalBytes: number;
+}
+
 export interface ServerToClientEvents {
+  "zip-plan-progress": (data: ZipPlanProgressPayload) => void;
   "browser-transfer": (data: BrowserTransferPayload) => void;
   "processing-progress": (data: ProcessingProgressPayload) => void;
   "thumbnail-generated": (data: ThumbnailGeneratedPayload) => void;
@@ -101,4 +110,8 @@ export const emitBrowserTransfer = (userId: string, data: BrowserTransferPayload
 
 export const emitActivityAdded = (userId: string, activity: ClientActivity) => {
   socketEmitter.to(userId).emit("activity-added", { activity });
+};
+
+export const emitZipPlanProgress = (userId: string, data: ZipPlanProgressPayload) => {
+  socketEmitter.to(userId).emit("zip-plan-progress", data);
 };

@@ -50,8 +50,15 @@ export const zipDocumentsSchema = z.object({
     })
     .min(1, "Select at least one item to download")
     .max(500, "You can download up to 500 selected items at once"),
+  requestId: z.string("requestId must be a string").max(100, "requestId is too long").optional(),
 });
 export type ZipDocumentsParams = z.infer<typeof zipDocumentsSchema>;
+
+export const zipRangeSchema = z.object({
+  plan: z.string({ error: "plan is required" }).min(1, { error: "plan cannot be empty" }),
+  signature: z.string({ error: "signature is required" }).min(1, { error: "signature cannot be empty" }),
+});
+export type ZipRangeParams = z.infer<typeof zipRangeSchema>;
 
 export const renameDocumentSchema = z.object({ name: z.string("Invalid Name").min(1, "Name is required") });
 export type RenameDocumentParams = z.infer<typeof renameDocumentSchema>;

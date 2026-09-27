@@ -44,7 +44,7 @@ export const runGoogleDriveDeltaSync = async (connectorId: string) => {
         pageToken: cursor,
         spaces: "drive",
         fields:
-          "nextPageToken, newStartPageToken, changes(removed, fileId, file(id, name, fileExtension, mimeType, parents, thumbnailLink, webViewLink, size, starred, trashed, trashedTime, videoMediaMetadata(durationMillis)))",
+          "nextPageToken, newStartPageToken, changes(removed, fileId, file(id, name, fileExtension, mimeType, parents, thumbnailLink, webViewLink, size, md5Checksum, starred, trashed, trashedTime, videoMediaMetadata(durationMillis)))",
       });
       return res.data;
     });

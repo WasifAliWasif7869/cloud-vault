@@ -15,7 +15,8 @@ export const createDriveDocumentFromUpload = async ({
   const drive = createDriveClientForConnector(connector);
   const { data: file } = await drive.files.get({
     fileId,
-    fields: "id, name, fileExtension, mimeType, parents, thumbnailLink, webViewLink, size, starred, trashed",
+    fields:
+      "id, name, fileExtension, mimeType, parents, thumbnailLink, webViewLink, size, md5Checksum, starred, trashed",
   });
 
   await DocumentsModel.bulkWrite([toDocumentInsertOp(connector, file)], { ordered: false });
