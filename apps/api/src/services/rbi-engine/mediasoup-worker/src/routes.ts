@@ -5,6 +5,7 @@ import express, { type Request, type RequestHandler, type Response } from "expre
 import { AppError } from "./app-error.ts";
 import { config } from "./config.ts";
 import { getRouter } from "./mediasoup.ts";
+import type { Session } from "./session.ts";
 import { sessionManager } from "./session-manager.ts";
 
 const asHandler =
@@ -35,7 +36,15 @@ const requireSession: RequestHandler = (req, res, next) => {
   const session = sessionManager.getOwned(req.params.id as string, req.ownerId);
   if (!session) return res.status(404).json({ error: "Session not found" });
   req.session = session;
+  applyStorage(req, session);
   next();
+};
+
+const applyStorage = (req: Request, session: Session) => {
+  const storageBytes = Number(req.get("x-rbi-storage"));
+  if (session.browser && Number.isFinite(storageBytes) && storageBytes >= 0) {
+    session.home.storageBytes = storageBytes;
+  }
 };
 
 export const createRoutes = () => {
@@ -61,6 +70,7 @@ export const createRoutes = () => {
     asHandler(async (req, res) => {
       const mode = req.body?.mode === "anonymous" ? "anonymous" : "persistent";
       const session = await sessionManager.create(req.ownerId, mode);
+      applyStorage(req, session);
       res.json({
         sessionId: session.id,
         routerRtpCapabilities: getRouter().rtpCapabilities,

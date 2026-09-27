@@ -5,7 +5,14 @@ import { join } from "node:path";
 import type { types } from "mediasoup";
 import type { WebSocket } from "ws";
 import { AppError } from "./app-error.ts";
-import { type DownloadInfo, type FileChooserInfo, type InputMessage, SessionBrowser, type TabInfo } from "./browser.ts";
+import {
+  type DownloadInfo,
+  type FileChooserInfo,
+  type InputMessage,
+  type RejectedDownloadInfo,
+  SessionBrowser,
+  type TabInfo,
+} from "./browser.ts";
 import { config } from "./config.ts";
 import { Display } from "./display.ts";
 import { Capture, type IngestPorts } from "./ffmpeg.ts";
@@ -16,6 +23,7 @@ type OutboundMessage =
   | { type: "cursor"; cursor: string }
   | ({ type: "fileChooser" } & FileChooserInfo)
   | ({ type: "download" } & DownloadInfo)
+  | ({ type: "downloadRejected" } & RejectedDownloadInfo)
   | { type: "closed" }
   | { type: "clipboard"; text: string };
 
@@ -115,6 +123,7 @@ export class Session {
       onCursorChanged: (cursor) => this.broadcast({ type: "cursor", cursor }),
       onFileChooser: (chooser) => this.broadcast({ type: "fileChooser", ...chooser }),
       onDownload: (download) => this.broadcast({ type: "download", ...download }),
+      onDownloadRejected: (download) => this.broadcast({ type: "downloadRejected", ...download }),
       onClipboard: (text) => this.broadcast({ type: "clipboard", text }),
       onClosed: () => {
         this.broadcast({ type: "closed" });

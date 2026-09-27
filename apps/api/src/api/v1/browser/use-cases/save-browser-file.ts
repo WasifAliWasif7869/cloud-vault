@@ -10,14 +10,9 @@ import * as storage from "../../../../lib/storage.js";
 import { getContainer } from "../../../../services/rbi-engine/container-manager.js";
 import { workerFetch } from "../../../../services/rbi-engine/worker-client.js";
 import { type BrowserTransferPayload, emitBrowserTransfer, emitDocumentsAdded } from "../../../../types/socket.js";
-import {
-  assertStorageQuota,
-  findOwnDocumentByHash,
-  initialFileStatus,
-  syncFileCounts,
-} from "../../documents/files.shared.js";
+import { findOwnDocumentByHash, initialFileStatus, syncFileCounts } from "../../documents/files.shared.js";
 import { generateThumbnailQueue } from "../../documents/queues/generate-thumbnail.js";
-import { finishTransfer, startTransfer } from "../browser-transfers.js";
+import { finishTransfer, reserveTransfer, startTransfer } from "../browser-transfers.js";
 
 const PROGRESS_INTERVAL_MS = 500;
 
@@ -33,13 +28,19 @@ interface TransferContext {
   size: number;
 }
 
-const resolveStoredFile = async (userId: string, bucketKey: string, hash: string, size: number) => {
+const resolveStoredFile = async (
+  { user, userId, transferId, size }: TransferContext,
+  bucketKey: string,
+  hash: string,
+) => {
   const existing = await findOwnDocumentByHash(userId, hash);
   const existingFile = existing?.fileId ? await FileModel.findById(existing.fileId).lean() : null;
   if (existingFile) {
     await storage.deleteFileFromBucket(bucketKey).catch(() => {});
     return { file: existingFile, reused: true };
   }
+
+  await reserveTransfer(user, transferId, size);
 
   const mimeType = await storage.detectMimeTypeFromKey(bucketKey);
   const file = await FileModel.insertOne({
@@ -54,8 +55,9 @@ const resolveStoredFile = async (userId: string, bucketKey: string, hash: string
   return { file, reused: false };
 };
 
-const createDocument = async ({ user, userId, name, size }: TransferContext, bucketKey: string, hash: string) => {
-  const { file, reused } = await resolveStoredFile(userId, bucketKey, hash, size);
+const createDocument = async (context: TransferContext, bucketKey: string, hash: string) => {
+  const { user, userId, name, size } = context;
+  const { file, reused } = await resolveStoredFile(context, bucketKey, hash);
 
   const session = await mongoose.startSession();
   session.startTransaction();
@@ -111,21 +113,31 @@ const runTransfer = async (context: TransferContext) => {
   body.on("data", (chunk: Buffer) => {
     hasher.update(chunk);
     loaded += chunk.length;
+    if (loaded > size) {
+      source.destroy(AppError.badRequest("The file changed while it was being saved"));
+      return;
+    }
     const now = Date.now();
     if (now - lastEmit < PROGRESS_INTERVAL_MS) return;
     lastEmit = now;
     emit({ loaded, status: "transferring" });
   });
-  source.on("error", (error) => body.destroy(error));
+  let sourceError: unknown = null;
+  source.on("error", (error) => {
+    sourceError = error;
+    body.destroy(error);
+  });
   signal.addEventListener("abort", () => source.destroy(new Error("cancelled")), { once: true });
   source.pipe(body);
 
   try {
     await storage.uploadFileWithStream(bucketKey, body);
     if (signal.aborted) throw new Error("cancelled");
+    if (sourceError) throw sourceError;
     const result = await createDocument(context, bucketKey, hasher.digest("hex"));
     emit({ loaded: size, ...result });
-  } catch (error) {
+  } catch (uploadError) {
+    const error = sourceError ?? uploadError;
     await storage.deleteFileFromBucket(bucketKey).catch(() => {});
     if (signal.aborted) {
       emit({ loaded, status: "cancelled" });
@@ -159,11 +171,14 @@ export const saveBrowserFile = async (user: AuthUserType, sessionId: string, pat
     throw fetchError ?? AppError.internal("The browser returned an empty file");
   }
 
-  const size = Number(response.headers.get("content-length") ?? 0);
+  const size = Number(response.headers.get("content-length") ?? Number.NaN);
   const name = decodeURIComponent(response.headers.get("x-file-name") ?? "") || "file";
   const source = Readable.fromWeb(response.body as WebReadableStream<Uint8Array>);
 
-  const [quotaError] = await tryFn(() => assertStorageQuota({ user, size }));
+  const [quotaError] = await tryFn(async () => {
+    if (!Number.isSafeInteger(size) || size < 0) throw AppError.badRequest("The browser did not report the file size");
+    await reserveTransfer(user, transferId, size);
+  });
   if (quotaError) {
     source.destroy();
     finishTransfer(transferId);

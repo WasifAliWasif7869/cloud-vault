@@ -1,7 +1,9 @@
 import type { Readable } from "node:stream";
+import { config } from "../../../../config/index.js";
 import DocumentsModel from "../../../../db/models/documents.model.js";
 import FileModel from "../../../../db/models/file.model.js";
 import { AppError } from "../../../../lib/app-error.js";
+import { formatBytes } from "../../../../lib/global-functions.js";
 import { getFileStream } from "../../../../lib/storage.js";
 import { getContainer } from "../../../../services/rbi-engine/container-manager.js";
 import { workerFetch } from "../../../../services/rbi-engine/worker-client.js";
@@ -19,6 +21,13 @@ export const importBrowserFiles = async (userId: string, sessionId: string, docu
   if (documents.length !== new Set(documentIds).size) throw AppError.notFound("Some files could not be found");
   if (documents.some((doc) => doc.source !== "uploaded" || !doc.fileId)) {
     throw AppError.badRequest("Only files uploaded to CloudVault can be used here");
+  }
+  const oversized = documents.find((doc) => (doc.size ?? 0) > config.rbi.maxImportBytes);
+  if (oversized) {
+    throw new AppError(
+      413,
+      `${oversized.name} is larger than the ${formatBytes(config.rbi.maxImportBytes)} browser upload limit`,
+    );
   }
 
   const fileIds = documents.flatMap((doc) => (doc.fileId ? [doc.fileId] : []));

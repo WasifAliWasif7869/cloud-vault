@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, readFile, readlink, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readlink, rm, stat, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { type BrowserContext, type CDPSession, chromium, type FileChooser, type Page } from "playwright";
 import { config } from "./config.ts";
@@ -81,6 +81,12 @@ export interface DownloadInfo {
   path: string;
 }
 
+export interface RejectedDownloadInfo {
+  name: string;
+  size: number;
+  available: number;
+}
+
 export interface FileChooserInfo {
   id: string;
   multiple: boolean;
@@ -152,6 +158,7 @@ export class SessionBrowser {
   onCursorChanged: ((cursor: string) => void) | undefined;
   onFileChooser: ((chooser: FileChooserInfo) => void) | undefined;
   onDownload: ((download: DownloadInfo) => void) | undefined;
+  onDownloadRejected: ((download: RejectedDownloadInfo) => void) | undefined;
   onClosed: (() => void) | undefined;
   onClipboard: ((text: string) => void) | undefined;
   clipboard: string;
@@ -184,6 +191,7 @@ export class SessionBrowser {
     onCursorChanged,
     onFileChooser,
     onDownload,
+    onDownloadRejected,
     onClosed,
     onClipboard,
   }: {
@@ -196,6 +204,7 @@ export class SessionBrowser {
     onCursorChanged?: (cursor: string) => void;
     onFileChooser?: (chooser: FileChooserInfo) => void;
     onDownload?: (download: DownloadInfo) => void;
+    onDownloadRejected?: (download: RejectedDownloadInfo) => void;
     onClosed?: () => void;
     onClipboard?: (text: string) => void;
   }) {
@@ -208,6 +217,7 @@ export class SessionBrowser {
     this.onCursorChanged = onCursorChanged;
     this.onFileChooser = onFileChooser;
     this.onDownload = onDownload;
+    this.onDownloadRejected = onDownloadRejected;
     this.onClosed = onClosed;
     this.onClipboard = onClipboard;
     this.clipboard = "";
@@ -435,9 +445,18 @@ export class SessionBrowser {
     });
     page.on("filechooser", (chooser) => void this.#offerFileChooser(chooser));
     page.on("download", (download) => {
-      void this.home
-        .uniquePath("Downloads", download.suggestedFilename())
-        .then(async (target) => {
+      const name = download.suggestedFilename();
+      void download
+        .path()
+        .then(async (source) => {
+          const { size } = await stat(source);
+          const available = this.home.storageBytes;
+          if (available !== null && size > available) {
+            await download.delete();
+            this.onDownloadRejected?.({ name, size, available });
+            return;
+          }
+          const target = await this.home.uniquePath("Downloads", name);
           await download.saveAs(target);
           this.onDownload?.({ name: basename(target), path: this.home.toRelative(target) });
         })

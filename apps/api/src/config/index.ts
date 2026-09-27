@@ -53,6 +53,8 @@ export const config = {
     browserChannel: process.env.RBI_BROWSER_CHANNEL ?? "chrome",
     // Tabs reopened from the user's previous session; 0 turns tab restore off.
     maxRestoredTabs: Number(process.env.RBI_MAX_RESTORED_TABS ?? "8"),
+    // Largest single CloudVault file that can be copied into the browser's Home.
+    maxImportBytes: Number(process.env.RBI_MAX_IMPORT_BYTES ?? String(512 * 1024 * 1024)),
     // Concurrency cap: new sessions past this get a 503. ~1.5 cores each at 1080p60.
     maxContainers: Number(process.env.RBI_MAX_CONTAINERS ?? "4"),
     // A container with no connected client for this long is torn down.

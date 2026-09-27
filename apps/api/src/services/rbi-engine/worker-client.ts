@@ -6,6 +6,7 @@ interface WorkerRequestOptions {
   ownerId: string;
   body?: unknown;
   method?: "GET" | "POST" | "DELETE";
+  storageBytes?: number;
 }
 
 interface WorkerFetchOptions {
@@ -14,12 +15,13 @@ interface WorkerFetchOptions {
   stream?: Readable;
   json?: unknown;
   signal?: AbortSignal;
+  storageBytes?: number;
 }
 
 export const workerFetch = async (
   baseUrl: string,
   path: string,
-  { ownerId, method, stream, json, signal }: WorkerFetchOptions,
+  { ownerId, method, stream, json, signal, storageBytes }: WorkerFetchOptions,
 ): Promise<Response> => {
   const headers: Record<string, string> = {
     Authorization: `Bearer ${config.rbi.workerSecret}`,
@@ -27,6 +29,7 @@ export const workerFetch = async (
   };
   if (json !== undefined) headers["Content-Type"] = "application/json";
   if (stream) headers["Content-Type"] = "application/octet-stream";
+  if (storageBytes !== undefined) headers["X-RBI-Storage"] = String(storageBytes);
 
   let response: Response;
   try {
@@ -66,8 +69,8 @@ const workerError = (detail: string) => {
 export const workerRequest = async <T>(
   baseUrl: string,
   path: string,
-  { ownerId, body, method }: WorkerRequestOptions,
+  { ownerId, body, method, storageBytes }: WorkerRequestOptions,
 ): Promise<T> => {
-  const response = await workerFetch(baseUrl, path, { ownerId, method, json: body });
+  const response = await workerFetch(baseUrl, path, { ownerId, method, json: body, storageBytes });
   return (await response.json()) as T;
 };

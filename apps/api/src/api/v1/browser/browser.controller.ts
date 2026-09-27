@@ -26,9 +26,8 @@ import { startBrowserSession } from "./use-cases/start-browser-session.js";
 import { stopBrowserSession } from "./use-cases/stop-browser-session.js";
 
 export const startSession = async (req: Request, res: Response) => {
-  const userId = req.user._id;
   const { mode } = req.body as StartSessionParams;
-  const session = await startBrowserSession(userId, mode);
+  const session = await startBrowserSession(req.user, mode);
   return res.ok({ message: "Browser Session Ready!!", session });
 };
 
@@ -87,9 +86,8 @@ export const deleteBookmark = async (req: Request, res: Response) => {
 };
 
 export const listHome = async (req: Request, res: Response) => {
-  const userId = req.user._id;
   const { sessionId, path } = req.body as ListHomeParams;
-  const home = await listBrowserHome(userId, sessionId, path);
+  const home = await listBrowserHome(req.user, sessionId, path);
   return res.ok({ message: "Browser Files Fetched Successfully!!", ...home });
 };
 

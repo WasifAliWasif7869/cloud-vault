@@ -25,9 +25,11 @@ export const safeFileName = (name: string) => {
 
 export class Home {
   root: string;
+  storageBytes: number | null;
 
   constructor(root: string) {
     this.root = resolve(root);
+    this.storageBytes = null;
   }
 
   async ensure() {

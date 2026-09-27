@@ -104,6 +104,7 @@ const startContainer = async (userId: string, slot: number): Promise<ManagedCont
       `RBI_PROFILE_ROOT=${PROFILE_MOUNT}`,
       `RBI_BROWSER_CHANNEL=${config.rbi.browserChannel}`,
       `RBI_MAX_RESTORED_TABS=${config.rbi.maxRestoredTabs}`,
+      `RBI_MAX_IMPORT_BYTES=${config.rbi.maxImportBytes}`,
     ],
     ExposedPorts: exposedPorts,
     HostConfig: {
