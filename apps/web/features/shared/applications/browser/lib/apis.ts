@@ -1,5 +1,6 @@
 import { del, get, post } from "@/lib/axios";
 import type { BrowserMode } from "@/stores/use-browser-store";
+import { isAxiosError } from "axios";
 import type {
   ConsumerOptions,
   DtlsParameters,
@@ -140,6 +141,11 @@ export const importHomeFiles = async (
 export const saveHomeFile = async (sessionId: string, path: string) =>
   (await post<SaveHomeFileResponse>("/browser/home/save", { sessionId, path }))
     .data;
+
+export const apiErrorMessage = (error: unknown, fallback: string) =>
+  (isAxiosError<BaseApiResponse>(error)
+    ? error.response?.data.message
+    : undefined) ?? fallback;
 
 export const cancelHomeSave = async (transferId: string) =>
   del("/browser/home/save", { data: { transferId } });

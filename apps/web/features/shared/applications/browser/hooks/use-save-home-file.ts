@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { saveHomeFile } from "../lib/apis";
+import { apiErrorMessage, saveHomeFile } from "../lib/apis";
 import { getSessionId } from "../lib/rbi-session";
 import { showTransferToast } from "../lib/transfers";
 
@@ -15,5 +15,8 @@ export const useSaveHomeFile = () =>
         total: size,
         status: "transferring",
       }),
-    onError: () => toast.error("Could not save that file to CloudVault."),
+    onError: (error) =>
+      toast.error(
+        apiErrorMessage(error, "Could not save that file to CloudVault."),
+      ),
   });

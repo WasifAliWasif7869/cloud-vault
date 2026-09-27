@@ -1,7 +1,7 @@
 import { useBrowserStore } from "@/stores/use-browser-store";
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { importHomeFiles } from "../lib/apis";
+import { apiErrorMessage, importHomeFiles } from "../lib/apis";
 import type { PickedFile } from "../lib/files";
 import { getSessionId, sendBrowserInput } from "../lib/rbi-session";
 
@@ -26,6 +26,7 @@ export const useChooseFiles = () => {
       });
     },
     onSuccess: () => setFileChooser(null),
-    onError: () => toast.error("Could not attach those files."),
+    onError: (error) =>
+      toast.error(apiErrorMessage(error, "Could not attach those files.")),
   });
 };

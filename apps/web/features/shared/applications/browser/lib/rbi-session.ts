@@ -1,9 +1,11 @@
+import { formatBytes } from "@/lib/format";
 import { useBrowserStore } from "@/stores/use-browser-store";
 import { useWindowsStore } from "@/stores/use-windows-store";
 import { Device } from "mediasoup-client";
 import type { Transport } from "mediasoup-client/types";
 import { toast } from "sonner";
 import {
+  apiErrorMessage,
   connectBrowserTransport,
   consumeBrowserMedia,
   createBrowserTransport,
@@ -60,8 +62,10 @@ const saveDownload = async (path: string) => {
       total: size,
       status: "transferring",
     });
-  } catch {
-    toast.error("Could not save that file to CloudVault.");
+  } catch (error) {
+    toast.error(
+      apiErrorMessage(error, "Could not save that file to CloudVault."),
+    );
   }
 };
 
@@ -170,12 +174,23 @@ const establish = async () => {
             accept: string;
           }
         | { type: "download"; name: string; path: string }
+        | {
+            type: "downloadRejected";
+            name: string;
+            size: number;
+            available: number;
+          }
         | { type: "closed" }
         | { type: "clipboard"; text: string };
 
       const state = useBrowserStore.getState();
       if (message.type === "cursor") state.setCursor(message.cursor);
       if (message.type === "download") announceDownload(message);
+      if (message.type === "downloadRejected") {
+        toast.error(`${message.name} was not downloaded`, {
+          description: `It needs ${formatBytes(message.size)}, but only ${formatBytes(message.available)} of your storage is free.`,
+        });
+      }
       if (message.type === "clipboard") {
         void navigator.clipboard
           .writeText(message.text)
