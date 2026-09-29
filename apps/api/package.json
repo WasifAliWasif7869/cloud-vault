@@ -29,6 +29,8 @@
     "@aws-sdk/s3-request-presigner": "^3.1057.0",
     "@date-fns/tz": "^1.5.0",
     "@googleapis/drive": "^20.1.0",
+    "@huggingface/transformers": "^4.3.0",
+    "@qdrant/js-client-grpc": "^1.19.0",
     "@socket.io/redis-adapter": "^8.3.0",
     "@socket.io/redis-emitter": "^5.1.0",
     "bcrypt": "^6.0.0",
