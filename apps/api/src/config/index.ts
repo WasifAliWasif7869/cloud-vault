@@ -9,6 +9,7 @@ export const config = {
   mongodbUri: requireEnv("MONGODB_URI"),
   bcryptRounds: Number(process.env.BCRYPT_ROUNDS ?? "10"),
   redisUrl: requireEnv("REDIS_URL"),
+  qdrantUrl: requireEnv("QDRANT_URL"),
   frontendBaseUrl: requireEnv("FRONTEND_BASE_URL"),
   allowedOrigins: (process.env.ALLOWED_ORIGINS ?? requireEnv("FRONTEND_BASE_URL"))
     .split(",")

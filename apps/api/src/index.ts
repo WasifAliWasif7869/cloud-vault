@@ -6,6 +6,7 @@ import { createApp } from "./app.js";
 import { config } from "./config/index.js";
 import { connectToDB } from "./db/connection.js";
 import { socketAuthMiddleware } from "./middleware/socket.middleware.js";
+import connectToQdrant from "./qdrant/index.js";
 import connectToRedis from "./redis/index.js";
 import { startContainerManager, stopAllContainers } from "./services/rbi-engine/container-manager.js";
 import type { ClientToServerEvents, ServerToClientEvents, SocketData } from "./types/socket.js";
@@ -38,6 +39,7 @@ app.use((req, _res, next) => {
 
 await connectToDB();
 const res = await connectToRedis();
+await connectToQdrant();
 
 io.adapter(createAdapter(res.pubClient, res.subClient));
 
