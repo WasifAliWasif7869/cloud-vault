@@ -77,23 +77,45 @@ export const decodeAudioWindow = async (url: string, startSeconds: number, durat
   return new Float32Array(pcm.buffer.slice(pcm.byteOffset, pcm.byteOffset + pcm.byteLength));
 };
 
-export const extractKeyframes = (url: string, intervalSeconds: number, maxFrames: number) =>
+export const extractKeyframes = (
+  url: string,
+  {
+    sceneThreshold,
+    minGapSeconds,
+    fallbackSeconds,
+    maxFrames,
+  }: { sceneThreshold: number; minGapSeconds: number; fallbackSeconds: number; maxFrames: number },
+) =>
   withTempDir(async (dir) => {
+    const sinceLast = "t-prev_selected_t";
+    const select = [
+      "isnan(prev_selected_t)",
+      `gte(${sinceLast}\\,${fallbackSeconds})`,
+      `gt(scene\\,${sceneThreshold})*gte(${sinceLast}\\,${minGapSeconds})`,
+    ].join("+");
     await runProcess("ffmpeg", [
       "-loglevel",
       "error",
       "-i",
       url,
       "-vf",
-      `fps=1/${intervalSeconds},scale=-2:336`,
+      `scale=-2:336,select='${select}'`,
+      "-fps_mode",
+      "passthrough",
+      "-enc_time_base",
+      "1:1000",
+      "-frame_pts",
+      "1",
       "-frames:v",
       String(maxFrames),
-      path.join(dir, "frame-%05d.png"),
+      path.join(dir, "%d.png"),
     ]);
-    const files = (await fs.readdir(dir)).filter((file) => file.endsWith(".png")).sort();
+    const files = (await fs.readdir(dir))
+      .filter((file) => file.endsWith(".png"))
+      .sort((a, b) => Number.parseInt(a, 10) - Number.parseInt(b, 10));
     return await Promise.all(
-      files.map(async (file, index) => ({
-        timestamp: index * intervalSeconds,
+      files.map(async (file) => ({
+        timestamp: Number.parseInt(file, 10) / 1000,
         image: await fs.readFile(path.join(dir, file)),
       })),
     );

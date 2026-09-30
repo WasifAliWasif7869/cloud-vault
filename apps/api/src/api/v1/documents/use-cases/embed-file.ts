@@ -1,5 +1,7 @@
 import {
-  KEYFRAME_MIN_INTERVAL_SECONDS,
+  KEYFRAME_FALLBACK_SECONDS,
+  KEYFRAME_MIN_GAP_SECONDS,
+  KEYFRAME_SCENE_THRESHOLD,
   MAX_EMBEDDABLE_IMAGE_SIZE,
   MAX_EMBEDDABLE_PDF_SIZE,
   MAX_EMBEDDABLE_TEXT_SIZE,
@@ -71,8 +73,13 @@ const transcribe = async (url: string, duration: number) => {
 };
 
 const keyframes = async (url: string, duration: number): Promise<VisualFrame[]> => {
-  const interval = Math.max(KEYFRAME_MIN_INTERVAL_SECONDS, Math.ceil(duration / MAX_KEYFRAMES));
-  const frames = await extractKeyframes(url, interval, MAX_KEYFRAMES);
+  const minGapSeconds = Math.max(KEYFRAME_MIN_GAP_SECONDS, Math.ceil(duration / MAX_KEYFRAMES));
+  const frames = await extractKeyframes(url, {
+    sceneThreshold: KEYFRAME_SCENE_THRESHOLD,
+    minGapSeconds,
+    fallbackSeconds: Math.max(KEYFRAME_FALLBACK_SECONDS, minGapSeconds),
+    maxFrames: MAX_KEYFRAMES,
+  });
   const vectors = await embedImages(frames.map((frame) => frame.image));
   return frames.map((frame, index) => ({
     vector: vectors[index] ?? [],

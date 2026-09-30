@@ -29,8 +29,10 @@ export const MAX_EMBEDDABLE_PDF_SIZE = 100 * 1024 * 1024; // 100 MB
 export const MAX_EMBEDDABLE_IMAGE_SIZE = 50 * 1024 * 1024; // 50 MB
 export const TRANSCRIBE_WINDOW_SECONDS = 600; // 10 Minutes
 export const MAX_TRANSCRIBE_SECONDS = 3 * 60 * 60; // 3 Hours
-export const KEYFRAME_MIN_INTERVAL_SECONDS = 5;
-export const MAX_KEYFRAMES = 120;
+export const KEYFRAME_SCENE_THRESHOLD = 0.3; // ffmpeg scene score, 0-1
+export const KEYFRAME_MIN_GAP_SECONDS = 2;
+export const KEYFRAME_FALLBACK_SECONDS = 15;
+export const MAX_KEYFRAMES = 600;
 export const QDRANT_TEXT_COLLECTION = "text_chunks";
 export const QDRANT_VISUAL_COLLECTION = "visual_frames";
 
