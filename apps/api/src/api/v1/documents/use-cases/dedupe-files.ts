@@ -3,6 +3,7 @@ import DocumentsModel from "../../../../db/models/documents.model.js";
 import FileModel, { type FilesModelType } from "../../../../db/models/file.model.js";
 import { tryFn } from "../../../../lib/global-functions.js";
 import { bucketFileCleaner } from "../../../../queues/bucket-file-cleaner.js";
+import { enqueueEmbeddingDeletion, enqueueFileEmbedding } from "../embeddings.shared.js";
 import { fileBucketKeys, purgeFileFromBucket, syncFileCounts } from "../files.shared.js";
 
 type StoredFile = FilesModelType & { _id: mongoose.Types.ObjectId };
@@ -31,6 +32,8 @@ const mergeGroup = async (survivor: StoredFile, duplicates: StoredFile[]) => {
 
   await DocumentsModel.updateMany({ fileId: { $in: duplicateIds } }, { $set: { fileId: survivor._id } });
   await FileModel.deleteMany({ _id: { $in: duplicateIds } });
+  await enqueueEmbeddingDeletion(duplicateIds);
+  await enqueueFileEmbedding(donor ? { ...survivor, meta: donor.meta } : survivor);
 
   const { refCount, userCount } = await syncFileCounts(survivor._id);
 
@@ -83,6 +86,7 @@ export const dedupeStoredFiles = async () => {
     if (refCount > 0) continue;
     await purgeFileFromBucket(orphan);
     await FileModel.deleteOne({ _id: orphan._id });
+    await enqueueEmbeddingDeletion([orphan._id]);
     purged += 1;
   }
 

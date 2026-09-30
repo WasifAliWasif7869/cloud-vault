@@ -15,6 +15,24 @@ export const PENDING_UPLOAD_GRACE_PERIOD = 1000 * 60 * 60 * 24; // 1 Day (ms)
 export const ACTIVITY_RETENTION_PERIOD = 1000 * 60 * 60 * 24 * 90; // 90 Days (ms)
 export const ACTIVITY_PAGE_SIZE = 100;
 export const RECENT_DOCUMENTS_LIMIT = 100;
+export const TEXT_EMBEDDING_MODEL = "Xenova/bge-m3";
+export const TEXT_EMBEDDING_DIMENSIONS = 1024;
+export const SPEECH_MODEL = "Xenova/whisper-small";
+export const VISION_MODEL = "Xenova/clip-vit-large-patch14";
+export const VISION_EMBEDDING_DIMENSIONS = 768;
+export const MODEL_IDLE_TIMEOUT = 1000 * 5 * 60; // 5 Minutes (ms)
+export const EMBEDDING_BATCH_SIZE = 8;
+export const EMBEDDING_CHUNK_SIZE = 1200; // characters
+export const QDRANT_UPSERT_BATCH_SIZE = 64;
+export const MAX_EMBEDDABLE_TEXT_SIZE = 5 * 1024 * 1024; // 5 MB
+export const MAX_EMBEDDABLE_PDF_SIZE = 100 * 1024 * 1024; // 100 MB
+export const MAX_EMBEDDABLE_IMAGE_SIZE = 50 * 1024 * 1024; // 50 MB
+export const TRANSCRIBE_WINDOW_SECONDS = 600; // 10 Minutes
+export const MAX_TRANSCRIBE_SECONDS = 3 * 60 * 60; // 3 Hours
+export const KEYFRAME_MIN_INTERVAL_SECONDS = 5;
+export const MAX_KEYFRAMES = 120;
+export const QDRANT_TEXT_COLLECTION = "text_chunks";
+export const QDRANT_VISUAL_COLLECTION = "visual_frames";
 
 export const PROVIDERS = {
   GOOGLE: "google",

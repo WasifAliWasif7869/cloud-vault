@@ -10,4 +10,6 @@ import "../api/v1/documents/workers/media-processed-worker.js";
 import "../api/v1/documents/workers/media-progress-worker.js";
 import "../api/v1/documents/workers/delete-trashed-document-worker.js";
 import "../api/v1/documents/workers/file-dedup-worker.js";
+import "../api/v1/documents/workers/embed-file-worker.js";
+import "../api/v1/documents/workers/delete-file-embeddings-worker.js";
 import "../api/v1/payments/workers/sync-subscription-worker.js";

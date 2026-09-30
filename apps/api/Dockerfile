@@ -22,7 +22,13 @@ RUN pnpm run build
 
 FROM base AS runner
 ENV NODE_ENV=production \
-    PORT=4000
+    PORT=4000 \
+    MODEL_CACHE_DIR=/app/.models
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ffmpeg poppler-utils \
+    && rm -rf /var/lib/apt/lists/* \
+    && mkdir -p /app/.models \
+    && chown node:node /app/.models
 COPY --from=prod-deps --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/dist ./dist
 COPY --chown=node:node package.json ./

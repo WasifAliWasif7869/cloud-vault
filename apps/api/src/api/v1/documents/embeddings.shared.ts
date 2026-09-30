@@ -1,0 +1,164 @@
+import { createHash } from "node:crypto";
+import { EMBEDDING_CHUNK_SIZE } from "../../../config/constants.js";
+import type { FilesModelType } from "../../../db/models/file.model.js";
+import type { TranscriptSegment } from "../../../lib/ai-models.js";
+import { type FileIdLike, filePreviewKey, needsDocumentConversion } from "./files.shared.js";
+import { deleteFileEmbeddingsQueue } from "./queues/delete-file-embeddings.js";
+import { embedFileQueue } from "./queues/embed-file.js";
+
+const MARKDOWN_FILE = /\.(md|markdown)$/i;
+const PDF_FILE = /\.pdf$/i;
+const CODE_FILE =
+  /\.(ts|tsx|js|jsx|mjs|cjs|py|rb|go|rs|java|kt|swift|c|h|cc|cpp|hpp|cs|php|sh|bash|zsh|sql|ya?ml|toml|json|xml|html|css|scss|vue|svelte|dart|lua|r|scala)$/i;
+const TEXT_FILE = /\.(txt|csv|log)$/i;
+const VIDEO_FILE = /\.(mp4|mov|mkv|webm|avi|m4v)$/i;
+const AUDIO_FILE = /\.(mp3|wav|m4a|aac|flac|ogg|opus)$/i;
+const IMAGE_FILE = /\.(jpe?g|png|webp|gif|bmp|tiff?)$/i;
+const HEADING = /^(#{1,6})\s+(.*?)\s*#*\s*$/;
+const FENCE = /^\s*(```|~~~)/;
+
+export type EmbeddingKind = "markdown" | "pdf" | "document" | "code" | "text" | "video" | "audio" | "image";
+
+export type TextChunk = {
+  text: string;
+  heading?: string;
+  page?: number;
+  startLine?: number;
+  endLine?: number;
+  start?: number;
+  end?: number;
+};
+
+type EmbeddableFile = FilesModelType & { _id: FileIdLike };
+
+export const embeddingKind = (mimeType?: string | null, bucketKey?: string | null): EmbeddingKind | null => {
+  const key = bucketKey ?? "";
+  const mime = mimeType ?? "";
+  if (MARKDOWN_FILE.test(key)) return "markdown";
+  if (mime === "application/pdf" || PDF_FILE.test(key)) return "pdf";
+  if (needsDocumentConversion(mime, key)) return "document";
+  if (CODE_FILE.test(key)) return "code";
+  if (mime.startsWith("video/") || VIDEO_FILE.test(key)) return "video";
+  if (mime.startsWith("audio/") || AUDIO_FILE.test(key)) return "audio";
+  if (mime.startsWith("image/") || IMAGE_FILE.test(key)) return "image";
+  if (mime.startsWith("text/") || TEXT_FILE.test(key)) return "text";
+  return null;
+};
+
+export const enqueueFileEmbedding = async (file: EmbeddableFile) => {
+  const kind = embeddingKind(file.mimeType, file.bucketKey);
+  if (!kind) return;
+  if (kind === "document" && !filePreviewKey(file)) return;
+  const fileId = String(file._id);
+  await embedFileQueue.add("embedFile", { fileId }, { jobId: `embed-${fileId}` });
+};
+
+export const enqueueEmbeddingDeletion = async (fileIds: FileIdLike[]) => {
+  for (const fileId of new Set(fileIds.map(String))) {
+    await deleteFileEmbeddingsQueue.add("deleteFileEmbeddings", { fileId });
+  }
+};
+
+export const chunkPointId = (fileId: string, index: number) => {
+  const hex = createHash("sha256").update(`${fileId}:${index}`).digest("hex");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
+};
+
+const normalizeNewlines = (text: string) => text.replace(/\r\n?/g, "\n");
+
+const splitLongText = (text: string) => {
+  const pieces: string[] = [];
+  for (let start = 0; start < text.length; start += EMBEDDING_CHUNK_SIZE) {
+    pieces.push(text.slice(start, start + EMBEDDING_CHUNK_SIZE));
+  }
+  return pieces;
+};
+
+const packParagraphs = (body: string) => {
+  const chunks: string[] = [];
+  let current = "";
+  for (const paragraph of body.split(/\n\s*\n/)) {
+    const trimmed = paragraph.trim();
+    if (!trimmed) continue;
+    if (current && current.length + trimmed.length + 2 > EMBEDDING_CHUNK_SIZE) {
+      chunks.push(current);
+      current = "";
+    }
+    if (trimmed.length > EMBEDDING_CHUNK_SIZE) {
+      chunks.push(...splitLongText(trimmed));
+      continue;
+    }
+    current = current ? `${current}\n\n${trimmed}` : trimmed;
+  }
+  if (current) chunks.push(current);
+  return chunks;
+};
+
+export const chunkMarkdown = (markdown: string): TextChunk[] => {
+  const sections: { heading: string; lines: string[] }[] = [{ heading: "", lines: [] }];
+  const headingPath: string[] = [];
+  let inFence = false;
+
+  for (const line of normalizeNewlines(markdown).split("\n")) {
+    if (FENCE.test(line)) inFence = !inFence;
+    const match = inFence ? null : HEADING.exec(line);
+    if (match?.[1] && match[2]) {
+      headingPath.splice(match[1].length - 1);
+      headingPath[match[1].length - 1] = match[2];
+      sections.push({ heading: headingPath.filter(Boolean).join(" > "), lines: [] });
+      continue;
+    }
+    sections.at(-1)?.lines.push(line);
+  }
+
+  return sections.flatMap(({ heading, lines }) =>
+    packParagraphs(lines.join("\n")).map((body) => ({ heading, text: heading ? `${heading}\n\n${body}` : body })),
+  );
+};
+
+export const chunkPlainText = (text: string): TextChunk[] =>
+  packParagraphs(normalizeNewlines(text)).map((chunk) => ({ text: chunk }));
+
+export const chunkPdfPages = (pages: string[]): TextChunk[] =>
+  pages.flatMap((page, index) => packParagraphs(normalizeNewlines(page)).map((text) => ({ text, page: index + 1 })));
+
+export const chunkCode = (source: string): TextChunk[] => {
+  const chunks: TextChunk[] = [];
+  let lines: string[] = [];
+  let startLine = 1;
+  let length = 0;
+
+  const flush = (endLine: number) => {
+    const text = lines.join("\n").trim();
+    if (text) chunks.push({ text, startLine, endLine });
+    lines = [];
+    length = 0;
+    startLine = endLine + 1;
+  };
+
+  normalizeNewlines(source)
+    .split("\n")
+    .forEach((line, index) => {
+      if (length && length + line.length + 1 > EMBEDDING_CHUNK_SIZE) flush(index);
+      lines.push(line.slice(0, EMBEDDING_CHUNK_SIZE));
+      length += line.length + 1;
+    });
+  flush(startLine + lines.length - 1);
+  return chunks;
+};
+
+export const chunkTranscript = (segments: TranscriptSegment[]): TextChunk[] => {
+  const chunks: TextChunk[] = [];
+  let current: TextChunk | null = null;
+  for (const segment of segments) {
+    if (current && current.text.length + segment.text.length + 1 <= EMBEDDING_CHUNK_SIZE) {
+      current.text = `${current.text} ${segment.text}`;
+      current.end = segment.end;
+      continue;
+    }
+    if (current) chunks.push(current);
+    current = { text: segment.text, start: segment.start, end: segment.end };
+  }
+  if (current) chunks.push(current);
+  return chunks;
+};

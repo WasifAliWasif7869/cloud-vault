@@ -7,6 +7,7 @@ import { AppError } from "../../../lib/app-error.js";
 import { formatBytes } from "../../../lib/global-functions.js";
 import { bucketFileCleaner } from "../../../queues/bucket-file-cleaner.js";
 import { getStorageUsage } from "../profile/use-cases/get-storage-usage.js";
+import { enqueueEmbeddingDeletion } from "./embeddings.shared.js";
 
 export type FileIdLike = mongoose.Types.ObjectId | string;
 
@@ -92,6 +93,7 @@ export const releaseFileReferences = async (fileIds: FileIdLike[]) => {
     if (!file) continue;
     await purgeFileFromBucket(file);
     await FileModel.deleteOne({ _id: fileId });
+    await enqueueEmbeddingDeletion([fileId]);
   }
 };
 

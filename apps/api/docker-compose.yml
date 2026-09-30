@@ -126,6 +126,8 @@ services:
     volumes:
       # Root-equivalent: lets the backend create and destroy sibling containers.
       - /var/run/docker.sock:/var/run/docker.sock
+      # Downloaded embedding/speech/vision models, kept across container rebuilds.
+      - model-cache:/app/.models
     # The backend runs as non-root (node, uid 1000) but the mounted socket is
     # owned by root:root with mode 660. Joining gid 0 grants group access to it
     # without running the whole process as root.
@@ -147,3 +149,4 @@ volumes:
   mongo-data:
   redis-data:
   qdrant-data:
+  model-cache:

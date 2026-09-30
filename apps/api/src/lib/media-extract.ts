@@ -1,0 +1,110 @@
+import { spawn } from "node:child_process";
+import { createWriteStream } from "node:fs";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import type { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
+import { getFileStream } from "./storage.js";
+
+interface ProbeResult {
+  streams: { codec_type: string }[];
+  format: { duration?: string };
+}
+
+const runProcess = (command: string, args: string[]) =>
+  new Promise<Buffer>((resolve, reject) => {
+    const child = spawn(command, args);
+    const chunks: Buffer[] = [];
+    let stderr = "";
+    child.stdout.on("data", (chunk: Buffer) => chunks.push(chunk));
+    child.stderr.on("data", (chunk) => {
+      stderr = (stderr + chunk.toString()).slice(-4000);
+    });
+    child.on("error", reject);
+    child.on("close", (code) => {
+      if (code === 0) resolve(Buffer.concat(chunks));
+      else reject(new Error(`${command} exited with code ${code}: ${stderr}`));
+    });
+  });
+
+const withTempDir = async <T>(task: (dir: string) => Promise<T>) => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "cloudvault-embed-"));
+  try {
+    return await task(dir);
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true });
+  }
+};
+
+export const probeMedia = async (url: string) => {
+  const output = await runProcess("ffprobe", [
+    "-v",
+    "error",
+    "-show_entries",
+    "format=duration:stream=codec_type",
+    "-of",
+    "json",
+    url,
+  ]);
+  const { streams, format } = JSON.parse(output.toString()) as ProbeResult;
+  return {
+    duration: Number(format.duration ?? 0),
+    hasAudio: streams.some((stream) => stream.codec_type === "audio"),
+    hasVideo: streams.some((stream) => stream.codec_type === "video"),
+  };
+};
+
+export const decodeAudioWindow = async (url: string, startSeconds: number, durationSeconds: number) => {
+  const pcm = await runProcess("ffmpeg", [
+    "-loglevel",
+    "error",
+    "-ss",
+    String(startSeconds),
+    "-t",
+    String(durationSeconds),
+    "-i",
+    url,
+    "-vn",
+    "-ac",
+    "1",
+    "-ar",
+    "16000",
+    "-f",
+    "f32le",
+    "pipe:1",
+  ]);
+  return new Float32Array(pcm.buffer.slice(pcm.byteOffset, pcm.byteOffset + pcm.byteLength));
+};
+
+export const extractKeyframes = (url: string, intervalSeconds: number, maxFrames: number) =>
+  withTempDir(async (dir) => {
+    await runProcess("ffmpeg", [
+      "-loglevel",
+      "error",
+      "-i",
+      url,
+      "-vf",
+      `fps=1/${intervalSeconds},scale=-2:336`,
+      "-frames:v",
+      String(maxFrames),
+      path.join(dir, "frame-%05d.png"),
+    ]);
+    const files = (await fs.readdir(dir)).filter((file) => file.endsWith(".png")).sort();
+    return await Promise.all(
+      files.map(async (file, index) => ({
+        timestamp: index * intervalSeconds,
+        image: await fs.readFile(path.join(dir, file)),
+      })),
+    );
+  });
+
+export const extractPdfPages = (key: string) =>
+  withTempDir(async (dir) => {
+    const pdfPath = path.join(dir, "source.pdf");
+    const object = await getFileStream(key);
+    if (!object.Body) throw new Error(`Failed to read ${key}`);
+    await pipeline(object.Body as Readable, createWriteStream(pdfPath));
+    const text = await runProcess("pdftotext", ["-enc", "UTF-8", pdfPath, "-"]);
+    return text.toString().split("\f");
+  });

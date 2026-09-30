@@ -10,6 +10,7 @@ import * as storage from "../../../../lib/storage.js";
 import { getContainer } from "../../../../services/rbi-engine/container-manager.js";
 import { workerFetch } from "../../../../services/rbi-engine/worker-client.js";
 import { type BrowserTransferPayload, emitBrowserTransfer, emitDocumentsAdded } from "../../../../types/socket.js";
+import { enqueueFileEmbedding } from "../../documents/embeddings.shared.js";
 import { findOwnDocumentByHash, initialFileStatus, syncFileCounts } from "../../documents/files.shared.js";
 import { computeChecksumQueue } from "../../documents/queues/compute-checksum.js";
 import { generateThumbnailQueue } from "../../documents/queues/generate-thumbnail.js";
@@ -97,6 +98,7 @@ const createDocument = async (context: TransferContext, bucketKey: string, hash:
   if (!reused) {
     await generateThumbnailQueue.add("generateThumbnail", { fileId: file._id.toString() });
     await computeChecksumQueue.add("computeChecksum", { fileId: file._id.toString() });
+    await enqueueFileEmbedding(file);
   }
   emitDocumentsAdded(userId, [document.documentId!]);
   return { status: "saved" as const, documentId: document.documentId ?? undefined };

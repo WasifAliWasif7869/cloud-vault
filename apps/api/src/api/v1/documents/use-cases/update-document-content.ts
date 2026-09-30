@@ -9,6 +9,7 @@ import { generateUUID, tryFn } from "../../../../lib/global-functions.js";
 import * as storage from "../../../../lib/storage.js";
 import { emitDocumentsUpdated } from "../../../../types/socket.js";
 import { serializeDocumentForClient } from "../documents.serializer.js";
+import { enqueueFileEmbedding } from "../embeddings.shared.js";
 import { assertStorageQuota, findOwnDocumentByHash, releaseFileReferences, syncFileCounts } from "../files.shared.js";
 
 const EDITABLE_DOCUMENT = /\.(md|markdown)$/i;
@@ -91,6 +92,7 @@ export const updateExistingDocumentContent = async ({
   }
 
   await syncFileCounts(file._id);
+  if (!reused) await enqueueFileEmbedding(file);
   await releaseFileReferences([previousFileId]);
 
   const updated = await DocumentsModel.findById(document._id).lean();
