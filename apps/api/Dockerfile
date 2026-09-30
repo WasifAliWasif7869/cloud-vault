@@ -25,7 +25,7 @@ ENV NODE_ENV=production \
     PORT=4000 \
     MODEL_CACHE_DIR=/app/.models
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ffmpeg poppler-utils \
+    && apt-get install -y --no-install-recommends ffmpeg poppler-utils tesseract-ocr tesseract-ocr-eng tesseract-ocr-urd \
     && rm -rf /var/lib/apt/lists/* \
     && mkdir -p /app/.models \
     && chown node:node /app/.models

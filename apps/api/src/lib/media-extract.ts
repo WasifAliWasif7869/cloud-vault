@@ -5,7 +5,19 @@ import os from "node:os";
 import path from "node:path";
 import type { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
+import {
+  OCR_DPI,
+  OCR_LANGUAGES,
+  OCR_MIN_PAGE_TEXT_LENGTH,
+  SILENCE_MIN_SECONDS,
+  SILENCE_NOISE_DB,
+  TRANSCRIBE_SILENCE_SEARCH_SECONDS,
+  TRANSCRIBE_WINDOW_SECONDS,
+} from "../config/constants.js";
+import { type TranscriptSegment, transcribeAudio } from "./ai-models.js";
 import { getFileStream } from "./storage.js";
+
+const AUDIO_SAMPLE_RATE = 16000;
 
 interface ProbeResult {
   streams: { codec_type: string }[];
@@ -69,12 +81,71 @@ export const decodeAudioWindow = async (url: string, startSeconds: number, durat
     "-ac",
     "1",
     "-ar",
-    "16000",
+    String(AUDIO_SAMPLE_RATE),
     "-f",
     "f32le",
     "pipe:1",
   ]);
   return new Float32Array(pcm.buffer.slice(pcm.byteOffset, pcm.byteOffset + pcm.byteLength));
+};
+
+const scanAudio = async (url: string) => {
+  const output = await runProcess("ffmpeg", [
+    "-loglevel",
+    "error",
+    "-nostats",
+    "-i",
+    url,
+    "-vn",
+    "-af",
+    `silencedetect=noise=${SILENCE_NOISE_DB}dB:duration=${SILENCE_MIN_SECONDS},ametadata=mode=print:file=-`,
+    "-progress",
+    "pipe:1",
+    "-f",
+    "null",
+    "-",
+  ]);
+  const silences: number[] = [];
+  let silenceStart: number | null = null;
+  let durationUs = 0;
+  for (const line of output.toString().split("\n")) {
+    const [key, value] = line.trim().split("=");
+    const number = Number(value);
+    if (!Number.isFinite(number)) continue;
+    if (key === "lavfi.silence_start") silenceStart = number;
+    if (key === "lavfi.silence_end" && silenceStart !== null) {
+      silences.push((silenceStart + number) / 2);
+      silenceStart = null;
+    }
+    if (key === "out_time_us") durationUs = Math.max(durationUs, number);
+  }
+  return { duration: durationUs / 1_000_000, silences };
+};
+
+const transcriptionWindows = (duration: number, silences: number[]) => {
+  const windows: { start: number; end: number }[] = [];
+  let start = 0;
+  while (start + TRANSCRIBE_WINDOW_SECONDS < duration) {
+    const target = start + TRANSCRIBE_WINDOW_SECONDS;
+    const nearest = silences
+      .filter((silence) => silence > start && Math.abs(silence - target) <= TRANSCRIBE_SILENCE_SEARCH_SECONDS)
+      .sort((a, b) => Math.abs(a - target) - Math.abs(b - target))[0];
+    const end = nearest ?? target;
+    windows.push({ start, end });
+    start = end;
+  }
+  windows.push({ start, end: duration });
+  return windows;
+};
+
+export const transcribeMedia = async (url: string) => {
+  const { duration, silences } = await scanAudio(url);
+  const segments: TranscriptSegment[] = [];
+  for (const { start, end } of transcriptionWindows(duration, silences)) {
+    const samples = await decodeAudioWindow(url, start, end - start);
+    if (samples.length) segments.push(...(await transcribeAudio(samples, start)));
+  }
+  return segments;
 };
 
 export const extractKeyframes = (
@@ -121,12 +192,43 @@ export const extractKeyframes = (
     );
   });
 
+const ocrPdfPage = async (pdfPath: string, page: number, dir: string) => {
+  const imageBase = path.join(dir, `page-${page}`);
+  await runProcess("pdftoppm", [
+    "-png",
+    "-r",
+    String(OCR_DPI),
+    "-f",
+    String(page),
+    "-l",
+    String(page),
+    "-singlefile",
+    pdfPath,
+    imageBase,
+  ]);
+  const text = await runProcess("tesseract", [`${imageBase}.png`, "-", "-l", OCR_LANGUAGES]);
+  await fs.rm(`${imageBase}.png`, { force: true });
+  return text.toString();
+};
+
+export const readPdfFilePages = (pdfPath: string) =>
+  withTempDir(async (dir) => {
+    const text = (await runProcess("pdftotext", ["-enc", "UTF-8", pdfPath, "-"])).toString();
+    const pages = text.split("\f");
+    if (text.endsWith("\f")) pages.pop();
+
+    for (const [index, page] of pages.entries()) {
+      if (page.replace(/\s/g, "").length >= OCR_MIN_PAGE_TEXT_LENGTH) continue;
+      pages[index] = await ocrPdfPage(pdfPath, index + 1, dir);
+    }
+    return pages;
+  });
+
 export const extractPdfPages = (key: string) =>
   withTempDir(async (dir) => {
     const pdfPath = path.join(dir, "source.pdf");
     const object = await getFileStream(key);
     if (!object.Body) throw new Error(`Failed to read ${key}`);
     await pipeline(object.Body as Readable, createWriteStream(pdfPath));
-    const text = await runProcess("pdftotext", ["-enc", "UTF-8", pdfPath, "-"]);
-    return text.toString().split("\f");
+    return await readPdfFilePages(pdfPath);
   });

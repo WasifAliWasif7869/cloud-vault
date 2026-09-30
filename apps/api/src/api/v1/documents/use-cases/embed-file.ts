@@ -6,15 +6,13 @@ import {
   MAX_EMBEDDABLE_PDF_SIZE,
   MAX_EMBEDDABLE_TEXT_SIZE,
   MAX_KEYFRAMES,
-  MAX_TRANSCRIBE_SECONDS,
   QDRANT_TEXT_COLLECTION,
   QDRANT_UPSERT_BATCH_SIZE,
   QDRANT_VISUAL_COLLECTION,
-  TRANSCRIBE_WINDOW_SECONDS,
 } from "../../../../config/constants.js";
 import FileModel, { type FilesModelType } from "../../../../db/models/file.model.js";
-import { embedImages, embedTexts, type TranscriptSegment, transcribeAudio } from "../../../../lib/ai-models.js";
-import { decodeAudioWindow, extractKeyframes, extractPdfPages, probeMedia } from "../../../../lib/media-extract.js";
+import { embedImages, embedTexts } from "../../../../lib/ai-models.js";
+import { extractKeyframes, extractPdfPages, probeMedia, transcribeMedia } from "../../../../lib/media-extract.js";
 import { generateSignedUrl, getFileStream, getFileText } from "../../../../lib/storage.js";
 import { ensureEmbeddingCollections, qdrantClient } from "../../../../qdrant/index.js";
 import {
@@ -62,16 +60,6 @@ const signedUrl = async (key: string) => {
   return url;
 };
 
-const transcribe = async (url: string, duration: number) => {
-  const segments: TranscriptSegment[] = [];
-  const limit = Math.min(duration, MAX_TRANSCRIBE_SECONDS);
-  for (let start = 0; start < limit; start += TRANSCRIBE_WINDOW_SECONDS) {
-    const samples = await decodeAudioWindow(url, start, Math.min(TRANSCRIBE_WINDOW_SECONDS, limit - start));
-    if (samples.length) segments.push(...(await transcribeAudio(samples, start)));
-  }
-  return chunkTranscript(segments);
-};
-
 const keyframes = async (url: string, duration: number): Promise<VisualFrame[]> => {
   const minGapSeconds = Math.max(KEYFRAME_MIN_GAP_SECONDS, Math.ceil(duration / MAX_KEYFRAMES));
   const frames = await extractKeyframes(url, {
@@ -113,7 +101,7 @@ const extract = async (kind: EmbeddingKind, file: FilesModelType): Promise<Extra
     case "video": {
       const url = await signedUrl(file.bucketKey);
       const { duration, hasAudio, hasVideo } = await probeMedia(url);
-      const chunks = hasAudio ? await transcribe(url, duration) : [];
+      const chunks = hasAudio ? chunkTranscript(await transcribeMedia(url)) : [];
       const frames = kind === "video" && hasVideo ? await keyframes(url, duration) : [];
       return { chunks, frames };
     }

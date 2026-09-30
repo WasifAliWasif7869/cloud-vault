@@ -128,22 +128,28 @@ export const chunkCode = (source: string): TextChunk[] => {
   let startLine = 1;
   let length = 0;
 
-  const flush = (endLine: number) => {
+  const flush = () => {
     const text = lines.join("\n").trim();
-    if (text) chunks.push({ text, startLine, endLine });
+    if (text) chunks.push({ text, startLine, endLine: startLine + lines.length - 1 });
+    startLine += lines.length;
     lines = [];
     length = 0;
-    startLine = endLine + 1;
   };
 
-  normalizeNewlines(source)
-    .split("\n")
-    .forEach((line, index) => {
-      if (length && length + line.length + 1 > EMBEDDING_CHUNK_SIZE) flush(index);
-      lines.push(line.slice(0, EMBEDDING_CHUNK_SIZE));
-      length += line.length + 1;
-    });
-  flush(startLine + lines.length - 1);
+  for (const line of normalizeNewlines(source).split("\n")) {
+    if (line.length > EMBEDDING_CHUNK_SIZE) {
+      flush();
+      for (const piece of splitLongText(line)) {
+        if (piece.trim()) chunks.push({ text: piece, startLine, endLine: startLine });
+      }
+      startLine += 1;
+      continue;
+    }
+    if (length && length + line.length + 1 > EMBEDDING_CHUNK_SIZE) flush();
+    lines.push(line);
+    length += line.length + 1;
+  }
+  flush();
   return chunks;
 };
 
