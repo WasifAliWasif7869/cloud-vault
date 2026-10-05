@@ -8,6 +8,7 @@ import { formatBytes } from "../../../lib/global-functions.js";
 import { bucketFileCleaner } from "../../../queues/bucket-file-cleaner.js";
 import { getStorageUsage } from "../profile/use-cases/get-storage-usage.js";
 import { enqueueEmbeddingDeletion } from "./embeddings.shared.js";
+import { removeMediaJobs } from "./queues/media-processing.js";
 
 export type FileIdLike = mongoose.Types.ObjectId | string;
 
@@ -56,7 +57,8 @@ export const filePreviewKey = (file: FilesModelType) => {
   return typeof meta.previewKey === "string" ? meta.previewKey : null;
 };
 
-export const purgeFileFromBucket = async (file: FilesModelType) => {
+export const purgeFileFromBucket = async (file: FilesModelType & { _id: FileIdLike }) => {
+  await removeMediaJobs(String(file._id));
   for (const key of fileBucketKeys(file)) {
     await bucketFileCleaner.add("bucketFileCleaner", { key });
   }
