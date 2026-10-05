@@ -55,7 +55,10 @@ export const createFolder = async (req: Request, res: Response) => {
     userParentId: req.user.rootFolderId.toString(),
   });
   await recordActivity(req, { action: "folder.created", target: documentTarget(folder) });
-  return res.ok({ message: "Folder Created Successfully" });
+  return res.ok({
+    message: "Folder Created Successfully",
+    folder: { documentId: folder.documentId, name: folder.name },
+  });
 };
 
 export const renameDocument = async (req: Request, res: Response) => {
