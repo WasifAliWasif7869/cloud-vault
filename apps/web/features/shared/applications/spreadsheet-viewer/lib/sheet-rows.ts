@@ -4,6 +4,24 @@ export interface SheetRow {
 }
 
 export const ROW_HEIGHT = 28;
+export const COLUMN_WIDTH = 160;
+export const MIN_COLUMN_WIDTH = 48;
+export const ROW_HEADER_WIDTH = 56;
+export const ROW_HEADER_ID = "row";
+export const SHEET_COLUMN_DRAG_TYPE = "application/x-cloudvault-sheet-column";
+
+export type DropSide = "before" | "after";
+
+export const moveColumn = (
+  order: string[],
+  sourceId: string,
+  targetId: string,
+  side: DropSide,
+) => {
+  const next = order.filter((id) => id !== sourceId);
+  next.splice(next.indexOf(targetId) + (side === "after" ? 1 : 0), 0, sourceId);
+  return next;
+};
 
 export const columnCount = (rows: string[][]) =>
   rows.reduce((max, row) => Math.max(max, row.length), 0);
