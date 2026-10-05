@@ -6,7 +6,7 @@ import * as storage from "../../../../lib/storage.js";
 import { fileHlsPrefix } from "../files.shared.js";
 
 const SEGMENT_URL_TTL_SECONDS = 6 * 60 * 60;
-const PLAYLIST_NAME = /^(master|\d{3,4}p)\.m3u8$/;
+const PLAYLIST_NAME = /^(master|\d{3,4}p|audio_\d+)\.m3u8$/;
 
 export const resolveHlsPrefix = async ({ userId, documentId }: { userId: string; documentId: string }) => {
   const doc = await DocumentsModel.findOne({ userId, documentId }).select("fileId").lean();
@@ -20,9 +20,12 @@ export const resolveHlsPrefix = async ({ userId, documentId }: { userId: string;
 const rewriteUris = async (content: string, resolve: (uri: string) => Promise<string>) => {
   const lines = content.split("\n");
   const rewritten = await Promise.all(
-    lines.map((line) => {
+    lines.map(async (line) => {
       const trimmed = line.trim();
-      return trimmed && !trimmed.startsWith("#") ? resolve(trimmed) : line;
+      if (!trimmed) return line;
+      if (!trimmed.startsWith("#")) return resolve(trimmed);
+      const uri = trimmed.match(/URI="([^"]+)"/)?.[1];
+      return uri ? line.replace(`URI="${uri}"`, `URI="${await resolve(uri)}"`) : line;
     }),
   );
   return rewritten.join("\n");

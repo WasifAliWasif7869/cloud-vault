@@ -20,11 +20,51 @@ const TILE_WIDTH = 240;
 const GRID_COLUMNS = 5;
 const GRID_ROWS = 5;
 const FRAMES_PER_SHEET = GRID_COLUMNS * GRID_ROWS;
+const AUDIO_GROUP = "audio";
+const LANGUAGE_CODE = /^[a-z]{2,3}(-[a-z0-9]+)*$/i;
+const languageNames = new Intl.DisplayNames(["en"], { type: "language" });
 
 interface ProbeResult {
-  streams: { codec_type: string; width?: number; height?: number; side_data_list?: { rotation?: number }[] }[];
+  streams: {
+    codec_type: string;
+    width?: number;
+    height?: number;
+    side_data_list?: { rotation?: number }[];
+    tags?: { language?: string; title?: string };
+    disposition?: { default?: number };
+  }[];
   format: { duration?: string };
 }
+
+interface AudioTrack {
+  label: string;
+  language: string | null;
+  isDefault: boolean;
+}
+
+const toAudioTrack = (stream: ProbeResult["streams"][number], index: number): AudioTrack => {
+  const tag = stream.tags?.language?.trim();
+  const language = tag && tag !== "und" && LANGUAGE_CODE.test(tag) ? tag : null;
+  const title = stream.tags?.title?.replace(/["\r\n]/g, "").trim();
+  const languageName = language ? languageNames.of(language) : null;
+  return {
+    label: title || (languageName && languageName !== language ? languageName : null) || `Track ${index + 1}`,
+    language,
+    isDefault: stream.disposition?.default === 1,
+  };
+};
+
+const labelAudioRenditions = async (outputDir: string, tracks: AudioTrack[]) => {
+  if (!tracks.length) return;
+  const masterPath = path.join(outputDir, "master.m3u8");
+  const master = await fs.readFile(masterPath, "utf8");
+  const labelled = master.split("\n").map((line) => {
+    const index = line.match(/^#EXT-X-MEDIA:TYPE=AUDIO,.*URI="audio_(\d+)\.m3u8"/)?.[1];
+    const track = index === undefined ? undefined : tracks[Number(index)];
+    return track ? line.replace(/NAME="[^"]*"/, `NAME="${track.label}"`) : line;
+  });
+  await fs.writeFile(masterPath, labelled.join("\n"));
+};
 
 export const runProcess = (command: string, args: string[], onStdout?: (chunk: string) => void) =>
   new Promise<string>((resolve, reject) => {
@@ -58,7 +98,7 @@ const probeVideo = async (url: string) => {
     "-v",
     "error",
     "-show_entries",
-    "stream=codec_type,width,height:stream_side_data=rotation:format=duration",
+    "stream=codec_type,width,height:stream_tags=language,title:stream_disposition=default:stream_side_data=rotation:format=duration",
     "-of",
     "json",
     url,
@@ -76,7 +116,7 @@ const probeVideo = async (url: string) => {
     width: rotated ? video.height : video.width,
     height: rotated ? video.width : video.height,
     duration,
-    hasAudio: probe.streams.some((stream) => stream.codec_type === "audio"),
+    audioTracks: probe.streams.filter((stream) => stream.codec_type === "audio").map(toAudioTrack),
   };
 };
 
@@ -147,12 +187,28 @@ const buildTranscodeArgs = (
     `-bufsize:v:${index}`,
     `${maxrate * 2}k`,
   ]);
-  const audioArgs = source.hasAudio
-    ? [...renditions.flatMap(() => ["-map", "0:a:0"]), "-c:a", "aac", "-b:a", "128k", "-ac", "2"]
+  const { audioTracks } = source;
+  const audioArgs = audioTracks.length
+    ? [...audioTracks.flatMap((_, index) => ["-map", `0:a:${index}`]), "-c:a", "aac", "-b:a", "128k", "-ac", "2"]
     : [];
-  const streamMap = renditions
-    .map(({ height }, index) => `v:${index}${source.hasAudio ? `,a:${index}` : ""},name:${height}p`)
-    .join(" ");
+  const defaultAudio = Math.max(
+    0,
+    audioTracks.findIndex((track) => track.isDefault),
+  );
+  const streamMap = [
+    ...renditions.map(
+      ({ height }, index) => `v:${index}${audioTracks.length ? `,agroup:${AUDIO_GROUP}` : ""},name:${height}p`,
+    ),
+    ...audioTracks.map((track, index) =>
+      [
+        `a:${index}`,
+        `agroup:${AUDIO_GROUP}`,
+        `name:audio_${index}`,
+        ...(track.language ? [`language:${track.language}`] : []),
+        `default:${index === defaultAudio ? "yes" : "no"}`,
+      ].join(","),
+    ),
+  ].join(" ");
 
   return {
     renditions: renditions.map(({ height }) => `${height}p`),
@@ -253,6 +309,8 @@ export const processVideo = async ({
       await fs.mkdir(storyboardDir);
       return transcode("cpu");
     });
+
+    await labelAudioRenditions(outputDir, source.audioTracks);
 
     const frames = (await fs.readdir(storyboardDir)).filter((file) => file.endsWith(".png"));
     frames.sort();
