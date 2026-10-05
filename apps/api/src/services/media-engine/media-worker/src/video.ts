@@ -62,7 +62,9 @@ const probeVideo = async (url: string) => {
     "-of",
     "json",
     url,
-  ]);
+  ]).catch((error: Error) => {
+    throw /Server returned 4\d\d/.test(error.message) ? new UnrecoverableError(error.message) : error;
+  });
   const probe = JSON.parse(output) as ProbeResult;
   const video = probe.streams.find((stream) => stream.codec_type === "video");
   const duration = Number(probe.format.duration);
