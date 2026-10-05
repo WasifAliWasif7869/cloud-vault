@@ -50,7 +50,7 @@ const resolveStoredFile = async (
     size,
     mimeType,
     bucketKey,
-    status: initialFileStatus(mimeType, bucketKey),
+    status: initialFileStatus(mimeType),
     refCount: 0,
     userCount: 0,
   });

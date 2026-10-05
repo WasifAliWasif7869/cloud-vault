@@ -61,7 +61,7 @@ export const mergeDocumentChunks = async ({
     size: file.size,
     mimeType,
     bucketKey: file.bucketKey!,
-    status: initialFileStatus(mimeType, file.bucketKey),
+    status: initialFileStatus(mimeType),
     refCount: 0,
     userCount: 0,
   });

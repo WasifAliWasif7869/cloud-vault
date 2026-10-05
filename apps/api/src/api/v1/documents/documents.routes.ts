@@ -50,11 +50,6 @@ documentsRouter.post(
   validateSchema(documentsSchema.uploadDocumentSchema),
   documentsController.uploadDocument,
 );
-documentsRouter.put(
-  "/:documentId/content",
-  validateSchema(documentsSchema.updateDocumentContentSchema),
-  documentsController.updateDocumentContent,
-);
 documentsRouter.get("/:documentId/storyboard.vtt", documentsController.getStoryboard);
 documentsRouter.get("/:documentId/hls/:playlist", documentsController.getHlsPlaylistFile);
 documentsRouter.get("/:documentId/stream", documentsController.streamMedia);

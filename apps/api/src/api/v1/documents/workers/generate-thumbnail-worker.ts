@@ -2,8 +2,7 @@ import { Worker } from "bullmq";
 import { config } from "../../../../config/index.js";
 import FileModel from "../../../../db/models/file.model.js";
 import { detectMimeTypeFromKey } from "../../../../lib/storage.js";
-import { needsDocumentConversion } from "../files.shared.js";
-import { enqueueDocumentConversion, enqueueVideoProcessing, mediaProcessingQueue } from "../queues/media-processing.js";
+import { enqueueVideoProcessing, mediaProcessingQueue } from "../queues/media-processing.js";
 
 const generateThumbnailWorker = new Worker<{ fileId: string }>(
   "generateThumbnail",
@@ -27,8 +26,6 @@ const generateThumbnailWorker = new Worker<{ fileId: string }>(
       await mediaProcessingQueue.add("image", { type: "image", sourceKey: file.bucketKey, thumbnailKey, target });
     } else if (mimeType.startsWith("video/")) {
       await enqueueVideoProcessing(fileId, file.bucketKey);
-    } else if (needsDocumentConversion(mimeType, file.bucketKey)) {
-      await enqueueDocumentConversion(fileId, file.bucketKey);
     } else {
       console.info(`File ${file._id} is of type ${mimeType}. Thumbnail generation not supported for this type.`);
     }

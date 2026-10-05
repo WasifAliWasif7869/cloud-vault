@@ -2,7 +2,6 @@ export interface DocumentAssets {
   thumbnail: { key: string } | null;
   original: { key: string; contentType: string | null } | null;
   hls: { prefix: string } | null;
-  preview?: { key: string; contentType: string } | null;
 }
 
 export type Authorization =
@@ -73,7 +72,6 @@ export const resolveAssetKey = (assets: DocumentAssets, asset: string) => {
   if (asset === "original")
     return assets.original ? { key: assets.original.key, contentType: assets.original.contentType } : null;
   if (asset === "thumbnail") return assets.thumbnail ? { key: assets.thumbnail.key, contentType: null } : null;
-  if (asset === "preview") return assets.preview ?? null;
   if (asset.startsWith("hls/") && assets.hls) {
     const path = asset.slice("hls/".length);
     if (!path || path.split("/").some((segment) => !segment || segment === "." || segment === "..")) return null;

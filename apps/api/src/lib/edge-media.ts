@@ -1,6 +1,6 @@
 import { config } from "../config/index.js";
 
-export type EdgeAsset = "original" | "thumbnail" | "preview" | `hls/${string}`;
+export type EdgeAsset = "original" | "thumbnail" | `hls/${string}`;
 
 export const edgeMediaUrl = (documentId: string | null | undefined, asset: EdgeAsset, version?: Date | null) => {
   if (!config.mediaCdn || !documentId) return null;

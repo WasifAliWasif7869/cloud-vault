@@ -8,7 +8,6 @@ import type {
   NewFolderParams,
   RenameDocumentParams,
   StitchDocumentPayload,
-  UpdateDocumentContentPayload,
   UploadDocumentPayload,
   ZipDocumentsParams,
   ZipRangeParams,
@@ -32,7 +31,6 @@ import { retryDocumentProcessing } from "./use-cases/retry-processing.js";
 import { streamDocument } from "./use-cases/stream-document.js";
 import { terminateFileUpload } from "./use-cases/terminate-upload.js";
 import { trashExistingDocument } from "./use-cases/trash-document.js";
-import { updateExistingDocumentContent } from "./use-cases/update-document-content.js";
 
 export const listMyDocuments = async (req: Request, res: Response) => {
   const user = req.user;
@@ -123,14 +121,6 @@ export const retryProcessing = async (req: Request, res: Response) => {
   const document = await retryDocumentProcessing({ userId, documentId });
   await recordActivity(req, { action: "file.processing_retried", target: documentTarget(document) });
   return res.ok({ message: "Processing restarted" });
-};
-
-export const updateDocumentContent = async (req: Request, res: Response) => {
-  const documentId = req.params.documentId as string;
-  const { content } = req.body as UpdateDocumentContentPayload;
-  const document = await updateExistingDocumentContent({ user: req.user, documentId, content });
-  if (document) await recordActivity(req, { action: "file.edited", target: documentTarget(document) });
-  return res.ok({ message: "Document saved" });
 };
 
 export const uploadDocument = async (req: Request, res: Response) => {

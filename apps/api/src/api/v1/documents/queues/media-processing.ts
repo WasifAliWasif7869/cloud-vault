@@ -13,19 +13,7 @@ export type MediaProcessingJob =
       outputPrefix: string;
       target: MediaTarget;
       deleteSource?: boolean;
-    }
-  | {
-      type: "document";
-      sourceKey: string;
-      previewKey: string;
-      thumbnailKey: string;
-      target: MediaTarget;
-      deleteSource?: boolean;
     };
-
-export interface DocumentMeta {
-  previewKey: string;
-}
 
 export interface VideoMeta {
   hlsPrefix: string;
@@ -37,7 +25,7 @@ export interface VideoMeta {
 }
 
 export type MediaProcessedJob = MediaProcessingJob & {
-  result: { ok: true; meta: VideoMeta | DocumentMeta | null } | { ok: false; error: string };
+  result: { ok: true; meta: VideoMeta | null } | { ok: false; error: string };
 };
 
 export const mediaProcessingQueue = new Queue<MediaProcessingJob>("mediaProcessing", {
@@ -60,29 +48,11 @@ const removeFailedJob = async (jobId: string) => {
 };
 
 export const removeMediaJobs = async (fileId: string) => {
-  for (const jobId of [`video-${fileId}`, `document-${fileId}`]) {
-    const job = await mediaProcessingQueue.getJob(jobId);
-    if (!job || (await job.isActive())) continue;
-    const [error] = await tryFn(() => job.remove());
-    if (error) console.error(`Failed to remove media job ${jobId}:`, error);
-  }
-};
-
-export const enqueueDocumentConversion = async (fileId: string, sourceKey: string) => {
-  const jobId = `document-${fileId}`;
-  await removeFailedJob(jobId);
-
-  await mediaProcessingQueue.add(
-    "document",
-    {
-      type: "document",
-      sourceKey,
-      previewKey: `previews/files/${fileId}.pdf`,
-      thumbnailKey: `thumbnails/files/${fileId}.webp`,
-      target: { kind: "file", fileId },
-    },
-    { jobId },
-  );
+  const jobId = `video-${fileId}`;
+  const job = await mediaProcessingQueue.getJob(jobId);
+  if (!job || (await job.isActive())) return;
+  const [error] = await tryFn(() => job.remove());
+  if (error) console.error(`Failed to remove media job ${jobId}:`, error);
 };
 
 export const enqueueVideoProcessing = async (fileId: string, sourceKey: string) => {

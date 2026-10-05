@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { EMBEDDING_CHUNK_SIZE } from "../../../config/constants.js";
 import type { FilesModelType } from "../../../db/models/file.model.js";
 import type { TranscriptSegment } from "../../../lib/ai-models.js";
-import { type FileIdLike, filePreviewKey, needsDocumentConversion } from "./files.shared.js";
+import type { FileIdLike } from "./files.shared.js";
 import { deleteFileEmbeddingsQueue } from "./queues/delete-file-embeddings.js";
 import { embedFileQueue } from "./queues/embed-file.js";
 
@@ -17,7 +17,7 @@ const IMAGE_FILE = /\.(jpe?g|png|webp|gif|bmp|tiff?)$/i;
 const HEADING = /^(#{1,6})\s+(.*?)\s*#*\s*$/;
 const FENCE = /^\s*(```|~~~)/;
 
-export type EmbeddingKind = "markdown" | "pdf" | "document" | "code" | "text" | "video" | "audio" | "image";
+export type EmbeddingKind = "markdown" | "pdf" | "code" | "text" | "video" | "audio" | "image";
 
 export type TextChunk = {
   text: string;
@@ -36,7 +36,6 @@ export const embeddingKind = (mimeType?: string | null, bucketKey?: string | nul
   const mime = mimeType ?? "";
   if (MARKDOWN_FILE.test(key)) return "markdown";
   if (mime === "application/pdf" || PDF_FILE.test(key)) return "pdf";
-  if (needsDocumentConversion(mime, key)) return "document";
   if (CODE_FILE.test(key)) return "code";
   if (mime.startsWith("video/") || VIDEO_FILE.test(key)) return "video";
   if (mime.startsWith("audio/") || AUDIO_FILE.test(key)) return "audio";
@@ -48,7 +47,6 @@ export const embeddingKind = (mimeType?: string | null, bucketKey?: string | nul
 export const enqueueFileEmbedding = async (file: EmbeddableFile) => {
   const kind = embeddingKind(file.mimeType, file.bucketKey);
   if (!kind) return;
-  if (kind === "document" && !filePreviewKey(file)) return;
   const fileId = String(file._id);
   await embedFileQueue.add("embedFile", { fileId }, { jobId: `embed-${fileId}` });
 };

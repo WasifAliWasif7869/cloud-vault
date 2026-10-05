@@ -26,7 +26,6 @@ import {
   embeddingKind,
   type TextChunk,
 } from "../embeddings.shared.js";
-import { filePreviewKey } from "../files.shared.js";
 import { deleteFileEmbeddings } from "./delete-file-embeddings.js";
 
 type PayloadValue = string | number | undefined;
@@ -91,11 +90,6 @@ const extract = async (kind: EmbeddingKind, file: FilesModelType): Promise<Extra
     case "pdf": {
       if (size > MAX_EMBEDDABLE_PDF_SIZE) return none;
       return { chunks: chunkPdfPages(await extractPdfPages(file.bucketKey)), frames: [] };
-    }
-    case "document": {
-      const previewKey = filePreviewKey(file);
-      if (!previewKey) return none;
-      return { chunks: chunkPdfPages(await extractPdfPages(previewKey)), frames: [] };
     }
     case "audio":
     case "video": {

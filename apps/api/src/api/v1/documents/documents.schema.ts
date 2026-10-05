@@ -1,4 +1,3 @@
-import type { UploadedFile } from "express-fileupload";
 import z from "zod";
 
 export const uploadDocumentSchema = z.object({
@@ -81,13 +80,3 @@ export const initiateUploadSchema = z.object({
   connectorId: z.string("connectorId must be a string").optional(),
 });
 export type InitiateUploadPayload = z.infer<typeof initiateUploadSchema>;
-
-export const updateDocumentContentSchema = z.object({
-  content: z
-    .custom<UploadedFile>(
-      (val) => typeof val === "object" && val !== null && Buffer.isBuffer((val as UploadedFile).data),
-      "content must be an uploaded file",
-    )
-    .refine((file) => !file.truncated, "Content is too large and was truncated"),
-});
-export type UpdateDocumentContentPayload = z.infer<typeof updateDocumentContentSchema>;

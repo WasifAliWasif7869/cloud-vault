@@ -70,20 +70,6 @@ services:
       context: .
       dockerfile: src/services/rbi-engine/mediasoup-worker/Dockerfile
 
-  # LibreOffice behind an HTTP API. Converts legacy Word documents (.doc, .rtf,
-  # .odt) and presentations (.pptx, .ppt, .odp) to PDF for preview. Only the
-  # media worker talks to it, over the compose network.
-  gotenberg:
-    image: gotenberg/gotenberg:8
-    restart: unless-stopped
-    command: ["gotenberg", "--api-timeout=300s", "--libreoffice-auto-start=true"]
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
-      interval: 10s
-      timeout: 5s
-      retries: 10
-      start_period: 20s
-
   media-worker:
     image: cloudvault/media-worker:latest
     build:
@@ -95,11 +81,8 @@ services:
       - .env
     environment:
       REDIS_URL: redis://redis:6379
-      GOTENBERG_URL: http://gotenberg:3000
     depends_on:
       redis:
-        condition: service_healthy
-      gotenberg:
         condition: service_healthy
 
   backend:

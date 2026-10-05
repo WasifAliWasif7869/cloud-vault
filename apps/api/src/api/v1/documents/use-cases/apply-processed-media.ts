@@ -3,7 +3,6 @@ import FileModel from "../../../../db/models/file.model.js";
 import { bucketFileCleaner } from "../../../../queues/bucket-file-cleaner.js";
 import { emitDocumentsUpdated } from "../../../../types/socket.js";
 import { serializeDocumentForClient } from "../documents.serializer.js";
-import { enqueueFileEmbedding } from "../embeddings.shared.js";
 import type { MediaProcessedJob } from "../queues/media-processing.js";
 
 export const broadcastFileUpdate = async (fileId: string) => {
@@ -47,9 +46,4 @@ export const applyProcessedMedia = async (job: MediaProcessedJob) => {
     : { thumbnail: thumbnailKey, status: "ready" };
   await FileModel.updateOne({ _id: target.fileId }, { $set: update });
   await broadcastFileUpdate(target.fileId);
-
-  if (job.type === "document") {
-    const file = await FileModel.findById(target.fileId).lean();
-    if (file) await enqueueFileEmbedding(file);
-  }
 };

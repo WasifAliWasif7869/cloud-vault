@@ -2,7 +2,7 @@ import DocumentsModel from "../../../../db/models/documents.model.js";
 import FileModel from "../../../../db/models/file.model.js";
 import { AppError } from "../../../../lib/app-error.js";
 import { hashSessionToken, resolveSession } from "../../../../lib/session.js";
-import { fileHlsPrefix, filePreviewKey } from "../../documents/files.shared.js";
+import { fileHlsPrefix } from "../../documents/files.shared.js";
 
 export const authorizeEdgeDocument = async ({
   sessionToken,
@@ -30,12 +30,10 @@ export const authorizeEdgeDocument = async ({
   const thumbnailKey = file?.thumbnail || document.thumbnail || null;
   const hlsPrefix = file && ready ? fileHlsPrefix(file) : null;
   const canServeOriginal = document.source === "uploaded" && !!file?.bucketKey && (ready || !isVideo);
-  const previewKey = file && ready ? filePreviewKey(file) : null;
 
   return {
     thumbnail: thumbnailKey && !/^https?:\/\//.test(thumbnailKey) ? { key: thumbnailKey } : null,
     original: canServeOriginal ? { key: file.bucketKey, contentType: mimeType } : null,
     hls: hlsPrefix ? { prefix: hlsPrefix } : null,
-    preview: previewKey ? { key: previewKey, contentType: "application/pdf" } : null,
   };
 };

@@ -12,19 +12,7 @@ export type MediaProcessingJob =
       outputPrefix: string;
       target: MediaTarget;
       deleteSource?: boolean;
-    }
-  | {
-      type: "document";
-      sourceKey: string;
-      previewKey: string;
-      thumbnailKey: string;
-      target: MediaTarget;
-      deleteSource?: boolean;
     };
-
-export interface DocumentMeta {
-  previewKey: string;
-}
 
 export interface VideoMeta {
   hlsPrefix: string;
@@ -36,5 +24,5 @@ export interface VideoMeta {
 }
 
 export type MediaProcessedJob = MediaProcessingJob & {
-  result: { ok: true; meta: VideoMeta | DocumentMeta | null } | { ok: false; error: string };
+  result: { ok: true; meta: VideoMeta | null } | { ok: false; error: string };
 };
