@@ -32,10 +32,7 @@ export function useOpenDocument() {
         data: document,
         meta: { title: document.name, color: "violet" },
       });
-    } else if (
-      document.mimeType === "application/pdf" ||
-      document.meta.preview
-    ) {
+    } else if (document.mimeType === "application/pdf") {
       openWindow({
         id: "pdf-viewer",
         data: document,

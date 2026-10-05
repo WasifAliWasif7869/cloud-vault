@@ -9,12 +9,12 @@ export default function MarkdownEditorRoot({
   markdown,
   children,
 }: PropsWithChildren<{ markdown: string }>) {
-  const { document, editable, setDirty } = useMarkdownEditor();
+  const { document } = useMarkdownEditor();
   const editor = useEditor({
     extensions: EDITOR_EXTENSIONS,
     content: markdown,
     contentType: "markdown",
-    editable,
+    editable: false,
     immediatelyRender: false,
     editorProps: {
       attributes: {
@@ -23,7 +23,6 @@ export default function MarkdownEditorRoot({
           "prose prose-invert mx-auto min-h-full max-w-3xl px-10 py-8 outline-none prose-headings:text-foreground-strong prose-a:text-primary-text",
       },
     },
-    onUpdate: () => setDirty(true),
   });
   const value = useMemo(() => ({ editor }), [editor]);
 
