@@ -1,3 +1,4 @@
+import { useCurrentFolderTrail } from "@/features/shared/hooks/use-folder-destination";
 import { useDocumentDrag } from "@/stores/use-document-drag";
 import { usePathname } from "next/navigation";
 import type { PropsWithChildren } from "react";
@@ -12,9 +13,11 @@ export default function FolderBackgroundDropZone({
   const { filters } = useDocumentFilters();
   const { isTrashed, isRecent } = useDocumentsSection();
   const origin = useDocumentDrag((state) => state.origin);
+  const currentTrail = useCurrentFolderTrail();
   const { isOver, dropHandlers } = useFolderDropTarget({
     parentId: filters.parentId ?? null,
     enabled: !isTrashed && !isRecent && !!origin && origin !== pathname,
+    uploadTrail: !isTrashed && !isRecent ? currentTrail : undefined,
   });
 
   return (

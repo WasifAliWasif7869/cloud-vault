@@ -235,7 +235,8 @@ export function useFilesKeyboard({
 
   const onTypeAhead = useEffectEvent((event: KeyboardEvent) => {
     const isModified = event.ctrlKey || event.metaKey || event.altKey;
-    if (event.key.length !== 1 || event.key === " " || isModified) return;
+    if (!event.key || event.key.length !== 1 || event.key === " " || isModified)
+      return;
     if (!ownsEvent(event)) return;
     releaseControlFocus();
     const state = typeAhead.current;

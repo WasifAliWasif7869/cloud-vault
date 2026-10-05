@@ -52,6 +52,7 @@ interface InputWithIconProps extends VariantProps<
   label?: React.ReactNode;
   description?: React.ReactNode;
   autoComplete?: string;
+  autoFocus?: boolean;
   required?: boolean;
 }
 
@@ -66,6 +67,7 @@ export default function InputWithIcon({
   label,
   description,
   autoComplete,
+  autoFocus,
   required = false,
   size,
 }: InputWithIconProps) {
@@ -118,6 +120,7 @@ export default function InputWithIcon({
           disabled={!!isDisabled}
           required={required}
           autoComplete={autoComplete}
+          autoFocus={autoFocus}
           aria-invalid={!!error || undefined}
           aria-describedby={describedBy}
         />

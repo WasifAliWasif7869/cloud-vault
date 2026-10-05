@@ -3,6 +3,7 @@ import { useDocumentFilters } from "@/features/my-files/hooks/use-documents-filt
 import { useDocumentsSection } from "@/features/my-files/hooks/use-documents-section";
 import { useFolderDropTarget } from "@/features/my-files/hooks/use-folder-drop-target";
 import { useGetDocuments } from "@/features/my-files/hooks/use-get-documents";
+import type { FolderTrail } from "@/features/shared/hooks/use-folder-destination";
 import { ChevronRight, Home } from "lucide-react";
 import { Route } from "next";
 import { useRouter } from "next/navigation";
@@ -22,11 +23,12 @@ export default function PathBar() {
         href={basePath}
         folderId={null}
         canDrop={canDrop}
+        uploadTrail={canDrop ? [] : undefined}
       >
         <Home />
         <span className="text-sm">Home</span>
       </PathBarItem>
-      {breadcrumbs?.map((b) => {
+      {breadcrumbs?.map((b, index) => {
         return (
           <Fragment key={b.id}>
             <ChevronRight className="size-3 text-muted-foreground shrink-0" />
@@ -35,6 +37,9 @@ export default function PathBar() {
               href={`${basePath}/${b.id}` as Route}
               folderId={b.id}
               canDrop={canDrop}
+              uploadTrail={
+                canDrop ? breadcrumbs.slice(0, index + 1) : undefined
+              }
             >
               {b.name}
             </PathBarItem>
@@ -50,16 +55,18 @@ const PathBarItem = ({
   href,
   folderId,
   canDrop,
+  uploadTrail,
   children,
 }: PropsWithChildren<{
   isActive: boolean;
   href: Route;
   folderId: string | null;
   canDrop: boolean;
+  uploadTrail: FolderTrail | undefined;
 }>) => {
   const router = useRouter();
   const { isOver, dropHandlers } = useFolderDropTarget(
-    { parentId: folderId, enabled: canDrop && !isActive },
+    { parentId: folderId, enabled: canDrop && !isActive, uploadTrail },
     () => router.push(href),
   );
 

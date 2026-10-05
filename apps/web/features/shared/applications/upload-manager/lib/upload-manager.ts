@@ -40,7 +40,7 @@ const sessionJobs = new Map<
 
 const QUEUED_STATUSES: StatusEnum[] = ["hashing", "uploading", "paused"];
 
-const getQueuedBytes = () =>
+export const getQueuedBytes = () =>
   useUploadStore
     .getState()
     .files.filter(
@@ -119,22 +119,58 @@ const ensureReadPermission = async (handler: FileSystemFileHandle) => {
   return (await handler.requestPermission()) === "granted";
 };
 
-export const initUpload = async (
-  parentId: string,
+export interface UploadEntry {
+  handler: FileSystemFileHandle;
+  file: File;
+}
+
+const toUploadEntries = (handlers: FileSystemFileHandle[]) =>
+  Promise.all(
+    handlers.map(async (handler) => ({
+      handler,
+      file: await handler.getFile(),
+    })),
+  );
+
+export const pickUploadFiles = async (): Promise<UploadEntry[]> => {
+  try {
+    return toUploadEntries(await window.showOpenFilePicker({ multiple: true }));
+  } catch (error) {
+    if (isAbortError(error)) return [];
+    throw error;
+  }
+};
+
+export const readDroppedFiles = async (dataTransfer: DataTransfer) => {
+  const pending = [...dataTransfer.items]
+    .filter((item) => item.kind === "file")
+    .map((item) => item.getAsFileSystemHandle());
+  const handles = (await Promise.all(pending)).filter(
+    (handle): handle is FileSystemHandle => handle !== null,
+  );
+  const files = handles.filter(
+    (handle): handle is FileSystemFileHandle => handle.kind === "file",
+  );
+  return {
+    entries: await toUploadEntries(files),
+    skippedFolders: handles.length - files.length,
+  };
+};
+
+export const queueUploads = async (
+  entries: UploadEntry[],
+  parentId: string | undefined,
   source: string,
   connectorId?: string,
   availableBytes?: number,
 ) => {
-  const handlers = await window.showOpenFilePicker({ multiple: true });
-
   let remaining =
     availableBytes === undefined
       ? Number.POSITIVE_INFINITY
       : availableBytes - getQueuedBytes();
   const rejected: string[] = [];
 
-  for (const handler of handlers) {
-    const file = await handler.getFile();
+  for (const { handler, file } of entries) {
     if (file.size > remaining) {
       rejected.push(file.name);
       continue;

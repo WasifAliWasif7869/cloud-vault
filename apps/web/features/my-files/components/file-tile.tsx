@@ -16,6 +16,7 @@ import { useDocumentDragSource } from "../hooks/use-document-drag-source";
 import { useDocumentSelectionHandlers } from "../hooks/use-document-selection-handlers";
 import { useDocumentsSection } from "../hooks/use-documents-section";
 import { useFolderDropTarget } from "../hooks/use-folder-drop-target";
+import { useFolderUploadTrail } from "../hooks/use-folder-upload-trail";
 import { useOpenDocument } from "../hooks/use-open-document";
 import DownloadDocumentItem from "./download-document-item";
 import MoveDocumentItem from "./move-document-item";
@@ -44,12 +45,14 @@ export default function FileTile({
   const { isSelected, isCursor, handleClick, handleContextMenu } =
     useDocumentSelectionHandlers(document.documentId, orderedIds);
   const dragSource = useDocumentDragSource(document);
+  const uploadTrail = useFolderUploadTrail(document);
   const { isOver, dropHandlers } = useFolderDropTarget(
     {
       parentId: document.documentId,
       source: document.source,
       connectorId: document.connectorId,
       enabled: document.type === "folder" && !isTrashed,
+      uploadTrail,
     },
     () => openDocument(document),
   );

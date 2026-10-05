@@ -6,10 +6,12 @@ import type { PropsWithChildren } from "react";
 export default function MoveFolderList({
   folders,
   isPending,
+  emptyLabel = "No subfolders. You can move the items here.",
   children,
 }: PropsWithChildren<{
   folders: DocumentItem[] | undefined;
   isPending: boolean;
+  emptyLabel?: string;
 }>) {
   if (isPending) {
     return (
@@ -28,9 +30,7 @@ export default function MoveFolderList({
     return (
       <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-lg border border-border bg-card text-center">
         <FolderOpenIcon className="size-6 text-muted-foreground" />
-        <span className="text-xs text-muted-foreground">
-          No subfolders. You can move the items here.
-        </span>
+        <span className="text-xs text-muted-foreground">{emptyLabel}</span>
       </div>
     );
   }

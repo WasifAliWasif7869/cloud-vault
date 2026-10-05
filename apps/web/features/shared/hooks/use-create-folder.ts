@@ -9,18 +9,33 @@ type CreateFolderPayload = {
   connectorId?: string;
 };
 
+interface CreateFolderApiResponse extends BaseApiResponse {
+  folder: { documentId: string; name: string };
+}
+
 export const useCreateFolder = () => {
   const queryClient = useQueryClient();
-  const { parentId, source, connectorId } = useDocumentTarget();
+  const { source, connectorId } = useDocumentTarget();
 
   return useMutation({
-    mutationFn: (name: string) =>
-      post<BaseApiResponse, CreateFolderPayload>("/documents/create-folder", {
-        name,
-        parentId,
-        source,
-        ...(connectorId ? { connectorId } : {}),
-      }),
+    mutationFn: async ({
+      name,
+      parentId,
+    }: {
+      name: string;
+      parentId: string | null;
+    }) =>
+      (
+        await post<CreateFolderApiResponse, CreateFolderPayload>(
+          "/documents/create-folder",
+          {
+            name,
+            parentId: parentId ?? undefined,
+            source,
+            ...(connectorId ? { connectorId } : {}),
+          },
+        )
+      ).data.folder,
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["documents-list"] });
     },
