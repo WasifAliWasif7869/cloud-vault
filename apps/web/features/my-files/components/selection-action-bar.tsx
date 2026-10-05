@@ -5,7 +5,7 @@ import { FolderInputIcon, Trash2Icon, XIcon } from "lucide-react";
 import { useDocumentsSection } from "../hooks/use-documents-section";
 import { useGetDocuments } from "../hooks/use-get-documents";
 import { useSelectionLocation } from "../hooks/use-selection-location";
-import DownloadSelectionMenu from "./download-selection-menu";
+import DownloadSelectionButtons from "./download-selection-buttons";
 import Hint from "@/components/shared/hint";
 
 export default function SelectionActionBar({
@@ -37,7 +37,7 @@ export default function SelectionActionBar({
           {formatBytes(totalSize)}
         </span>
       </span>
-      <DownloadSelectionMenu documents={selectedFiles} />
+      <DownloadSelectionButtons documents={selectedFiles} />
       {!isTrashed && (
         <Hint label="Move to another folder">
           <Button
