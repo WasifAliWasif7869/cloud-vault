@@ -30,9 +30,13 @@ const processMedia = async (job: Job<MediaProcessingJob>): Promise<VideoMeta | n
     return null;
   }
   if (data.type === "video") {
+    console.info(`Media job ${job.id} (video) started`, { sourceKey: data.sourceKey, target: data.target });
     return await processVideo({
       ...data,
-      onProgress: (percent) => void job.updateProgress(percent).catch(console.error),
+      onProgress: (percent) => {
+        console.info(`Media job ${job.id} (video) progress ${percent}%`);
+        void job.updateProgress(percent).catch(console.error);
+      },
     });
   }
   throw new UnrecoverableError(`Unsupported media job type ${(data as { type: unknown }).type}`);
