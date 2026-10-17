@@ -16,6 +16,7 @@ import { createNewFolder } from "./use-cases/create-folder.js";
 import { createUploadUrls } from "./use-cases/create-upload-urls.js";
 import { createZipPlan } from "./use-cases/create-zip-plan.js";
 import { downloadDocument } from "./use-cases/download-document.js";
+import { getCaptionVtt } from "./use-cases/get-caption-vtt.js";
 import { getDownloadSource } from "./use-cases/get-download-source.js";
 import { getHlsPlaylist } from "./use-cases/get-hls-playlist.js";
 import { getStoryboardVtt } from "./use-cases/get-storyboard-vtt.js";
@@ -180,6 +181,15 @@ export const getStoryboard = async (req: Request, res: Response) => {
   const documentId = req.params.documentId as string;
   const vtt = await getStoryboardVtt({ userId, documentId });
   res.setHeader("Content-Type", "text/vtt");
+  return res.send(vtt);
+};
+
+export const getCaption = async (req: Request, res: Response) => {
+  const userId = req.user._id;
+  const documentId = req.params.documentId as string;
+  const vtt = await getCaptionVtt({ userId, documentId, index: Number(req.params.index) });
+  res.setHeader("Content-Type", "text/vtt");
+  res.setHeader("Cache-Control", "private, no-store");
   return res.send(vtt);
 };
 

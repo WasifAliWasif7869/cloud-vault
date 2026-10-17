@@ -51,6 +51,7 @@ documentsRouter.post(
   documentsController.uploadDocument,
 );
 documentsRouter.get("/:documentId/storyboard.vtt", documentsController.getStoryboard);
+documentsRouter.get("/:documentId/captions/:index.vtt", documentsController.getCaption);
 documentsRouter.get("/:documentId/hls/:playlist", documentsController.getHlsPlaylistFile);
 documentsRouter.get("/:documentId/stream", documentsController.streamMedia);
 documentsRouter.get("/:documentId/download-source", documentsController.getMyDownloadSource);

@@ -8,7 +8,7 @@ import { formatBytes } from "../../../lib/global-functions.js";
 import { bucketFileCleaner } from "../../../queues/bucket-file-cleaner.js";
 import { getStorageUsage } from "../profile/use-cases/get-storage-usage.js";
 import { enqueueEmbeddingDeletion } from "./embeddings.shared.js";
-import { removeMediaJobs } from "./queues/media-processing.js";
+import { type CaptionTrack, removeMediaJobs } from "./queues/media-processing.js";
 
 export type FileIdLike = mongoose.Types.ObjectId | string;
 
@@ -34,6 +34,14 @@ export const initialFileStatus = (mimeType?: string | null) =>
 export const fileHlsPrefix = (file: FilesModelType) => {
   const meta = (file.meta ?? {}) as unknown as Record<string, unknown>;
   return typeof meta.hlsPrefix === "string" ? meta.hlsPrefix : null;
+};
+
+export const fileCaptions = (file: FilesModelType): CaptionTrack[] => {
+  const meta = (file.meta ?? {}) as unknown as Record<string, unknown>;
+  if (!Array.isArray(meta.captions)) return [];
+  return meta.captions.filter(
+    (caption): caption is CaptionTrack => typeof caption?.file === "string" && typeof caption?.label === "string",
+  );
 };
 
 export const filePreviewKey = (file: FilesModelType) => {

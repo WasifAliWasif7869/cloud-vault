@@ -5,7 +5,7 @@ import path from "node:path";
 import { UnrecoverableError } from "bullmq";
 import sharp from "sharp";
 import { decoderArgs, detectVideoEncoder, encoderTuningArgs, type VideoEncoder, videoCodecArgs } from "./encoder.ts";
-import type { VideoMeta } from "./jobs.ts";
+import type { CaptionTrack, VideoMeta } from "./jobs.ts";
 import { generateSignedUrl, uploadDirectory } from "./storage.ts";
 
 const RENDITIONS = [
@@ -23,26 +23,35 @@ const FRAMES_PER_SHEET = GRID_COLUMNS * GRID_ROWS;
 const AUDIO_GROUP = "audio";
 const LANGUAGE_CODE = /^[a-z]{2,3}(-[a-z0-9]+)*$/i;
 const languageNames = new Intl.DisplayNames(["en"], { type: "language" });
+const CAPTIONS_DIR = "captions";
+// Bitmap formats (PGS, VobSub, DVB) can't be converted to WebVTT without OCR.
+const TEXT_SUBTITLE_CODECS = new Set(["subrip", "srt", "ass", "ssa", "webvtt", "mov_text", "text", "subviewer"]);
 
 interface ProbeResult {
   streams: {
     codec_type: string;
+    codec_name?: string;
     width?: number;
     height?: number;
     side_data_list?: { rotation?: number }[];
     tags?: { language?: string; title?: string };
-    disposition?: { default?: number };
+    disposition?: { default?: number; forced?: number };
   }[];
   format: { duration?: string };
 }
 
-interface AudioTrack {
+interface MediaTrack {
   label: string;
   language: string | null;
   isDefault: boolean;
+  isForced: boolean;
 }
 
-const toAudioTracks = (streams: ProbeResult["streams"]): AudioTrack[] => {
+interface SubtitleTrack extends MediaTrack {
+  subtitleIndex: number;
+}
+
+const toMediaTracks = (streams: ProbeResult["streams"]): MediaTrack[] => {
   const parsed = streams.map((stream) => {
     const tag = stream.tags?.language?.trim();
     const language = tag && tag !== "und" && LANGUAGE_CODE.test(tag) ? tag : null;
@@ -52,6 +61,7 @@ const toAudioTracks = (streams: ProbeResult["streams"]): AudioTrack[] => {
       languageName: name && name !== language ? name : null,
       title: stream.tags?.title?.replace(/["\r\n]/g, "").trim() || null,
       isDefault: stream.disposition?.default === 1,
+      isForced: stream.disposition?.forced === 1,
     };
   });
   const titleCounts = new Map<string, number>();
@@ -63,16 +73,26 @@ const toAudioTracks = (streams: ProbeResult["streams"]): AudioTrack[] => {
     return languageName ?? distinctTitle ?? title ?? `Track ${index + 1}`;
   });
   const labelCounts = new Map<string, number>();
-  return parsed.map(({ language, isDefault }, index) => {
+  return parsed.map(({ language, isDefault, isForced }, index) => {
     const label = labels[index]!;
     const seen = (labelCounts.get(label) ?? 0) + 1;
     labelCounts.set(label, seen);
     const isRepeated = labels.filter((other) => other === label).length > 1;
-    return { label: isRepeated ? `${label} ${seen}` : label, language, isDefault };
+    return { label: isRepeated ? `${label} ${seen}` : label, language, isDefault, isForced };
   });
 };
 
-const labelAudioRenditions = async (outputDir: string, tracks: AudioTrack[]) => {
+const toSubtitleTracks = (streams: ProbeResult["streams"]): SubtitleTrack[] => {
+  const textStreams = streams
+    .map((stream, subtitleIndex) => ({ stream, subtitleIndex }))
+    .filter(({ stream }) => TEXT_SUBTITLE_CODECS.has(stream.codec_name ?? ""));
+  return toMediaTracks(textStreams.map(({ stream }) => stream)).map((track, index) => ({
+    ...track,
+    subtitleIndex: textStreams[index]!.subtitleIndex,
+  }));
+};
+
+const labelAudioRenditions = async (outputDir: string, tracks: MediaTrack[]) => {
   if (!tracks.length) return;
   const masterPath = path.join(outputDir, "master.m3u8");
   const master = await fs.readFile(masterPath, "utf8");
@@ -116,7 +136,7 @@ const probeVideo = async (url: string) => {
     "-v",
     "error",
     "-show_entries",
-    "stream=codec_type,width,height:stream_tags=language,title:stream_disposition=default:stream_side_data=rotation:format=duration",
+    "stream=codec_type,codec_name,width,height:stream_tags=language,title:stream_disposition=default,forced:stream_side_data=rotation:format=duration",
     "-of",
     "json",
     url,
@@ -134,7 +154,8 @@ const probeVideo = async (url: string) => {
     width: rotated ? video.height : video.width,
     height: rotated ? video.width : video.height,
     duration,
-    audioTracks: toAudioTracks(probe.streams.filter((stream) => stream.codec_type === "audio")),
+    audioTracks: toMediaTracks(probe.streams.filter((stream) => stream.codec_type === "audio")),
+    subtitleTracks: toSubtitleTracks(probe.streams.filter((stream) => stream.codec_type === "subtitle")),
   };
 };
 
@@ -174,6 +195,56 @@ const buildStoryboardVtt = (sheets: string[], tileHeight: number, interval: numb
     vtt += `storyboards/${sheets[Math.floor(frameIndex / FRAMES_PER_SHEET)]}#xywh=${x},${y},${TILE_WIDTH},${tileHeight}\n\n`;
   }
   return vtt;
+};
+
+const extractCaptions = async (url: string, outputDir: string, tracks: SubtitleTrack[]): Promise<CaptionTrack[]> => {
+  if (!tracks.length) return [];
+  const captionsDir = path.join(outputDir, CAPTIONS_DIR);
+  await fs.mkdir(captionsDir, { recursive: true });
+  const files = tracks.map((_, index) => `caption_${index}.vtt`);
+  try {
+    await runProcess("ffmpeg", [
+      "-v",
+      "error",
+      "-reconnect",
+      "1",
+      "-reconnect_on_network_error",
+      "1",
+      "-reconnect_delay_max",
+      "10",
+      "-i",
+      url,
+      ...tracks.flatMap(({ subtitleIndex }, index) => [
+        "-map",
+        `0:s:${subtitleIndex}`,
+        "-c:s",
+        "webvtt",
+        "-f",
+        "webvtt",
+        path.join(captionsDir, files[index]!),
+      ]),
+    ]);
+  } catch (error) {
+    // Captions are optional; a broken subtitle stream must not fail the whole video.
+    console.warn("caption extraction failed, continuing without captions", {
+      error: (error as Error).message.slice(0, 300),
+    });
+    await fs.rm(captionsDir, { recursive: true, force: true });
+    return [];
+  }
+
+  const captions: CaptionTrack[] = [];
+  for (const [index, track] of tracks.entries()) {
+    const filePath = path.join(captionsDir, files[index]!);
+    const content = await fs.readFile(filePath, "utf8").catch(() => "");
+    if (!content.includes("-->")) {
+      await fs.rm(filePath, { force: true });
+      continue;
+    }
+    const { label, language, isDefault, isForced } = track;
+    captions.push({ file: `${CAPTIONS_DIR}/${files[index]}`, label, language, isDefault, isForced });
+  }
+  return captions;
 };
 
 const buildTranscodeArgs = (
@@ -329,6 +400,7 @@ export const processVideo = async ({
     });
 
     await labelAudioRenditions(outputDir, source.audioTracks);
+    const captions = await extractCaptions(url, outputDir, source.subtitleTracks);
 
     const frames = (await fs.readdir(storyboardDir)).filter((file) => file.endsWith(".png"));
     frames.sort();
@@ -356,6 +428,7 @@ export const processVideo = async ({
       width: source.width,
       height: source.height,
       storyboard: { interval, columns: GRID_COLUMNS, rows: GRID_ROWS, width: TILE_WIDTH, height: tileHeight },
+      captions,
     };
   } finally {
     await fs.rm(outputDir, { recursive: true, force: true });

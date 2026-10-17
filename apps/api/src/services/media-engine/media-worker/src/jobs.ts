@@ -14,6 +14,14 @@ export type MediaProcessingJob =
       deleteSource?: boolean;
     };
 
+export interface CaptionTrack {
+  file: string;
+  label: string;
+  language: string | null;
+  isDefault: boolean;
+  isForced: boolean;
+}
+
 export interface VideoMeta {
   hlsPrefix: string;
   renditions: string[];
@@ -21,6 +29,7 @@ export interface VideoMeta {
   width: number;
   height: number;
   storyboard: { interval: number; columns: number; rows: number; width: number; height: number };
+  captions: CaptionTrack[];
 }
 
 export type MediaProcessedJob = MediaProcessingJob & {

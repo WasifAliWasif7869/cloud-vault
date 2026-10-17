@@ -3,6 +3,7 @@ import type { DocumentsModelType } from "../../../db/models/documents.model.js";
 import FileModel, { type FilesModelType } from "../../../db/models/file.model.js";
 import { edgeMediaUrl } from "../../../lib/edge-media.js";
 import * as storage from "../../../lib/storage.js";
+import { fileCaptions } from "./files.shared.js";
 
 export type DocumentWithFile = DocumentsModelType & {
   file?: FilesModelType | null;
@@ -54,6 +55,16 @@ export const serializeDocumentForClient = async (doc: DocumentWithFile) => {
     const hlsPrefix = typeof meta.hlsPrefix === "string" ? meta.hlsPrefix : null;
     const spriteUris = meta.spriteUris;
     const hasSprites = Array.isArray(spriteUris) && spriteUris.length > 0;
+    const captions =
+      hlsPrefix && file && status === "ready"
+        ? fileCaptions(file).map(({ file: captionFile, label, language, isDefault, isForced }, index) => ({
+            src: edgeMediaUrl(doc.documentId, `hls/${captionFile}`) ?? `${documentUrl}/captions/${index}.vtt`,
+            label,
+            language,
+            isDefault,
+            isForced,
+          }))
+        : [];
     delete meta.spriteUris;
     delete meta.storyboardVtt;
     delete meta.hlsPrefix;
@@ -75,7 +86,7 @@ export const serializeDocumentForClient = async (doc: DocumentWithFile) => {
       status,
       thumbnail,
       fileUri,
-      meta: { ...meta, storyboard },
+      meta: { ...meta, storyboard, captions },
     };
   }
 
