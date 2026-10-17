@@ -31,6 +31,7 @@ export const ACTIVITY_ACTIONS = [
   "integration.drive_renamed",
   "integration.drive_disconnected",
   "integration.drive_synced",
+  "integration.drive_sync_completed",
   "billing.subscribed",
   "billing.subscription_cancelled",
   "billing.subscription_resumed",

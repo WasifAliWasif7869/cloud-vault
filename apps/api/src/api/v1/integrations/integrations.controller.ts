@@ -6,6 +6,7 @@ import { connectGoogleDrive } from "./use-cases/connect-google-drive.js";
 import { deleteDriveConnectorAndFiles } from "./use-cases/delete-drive-connector.js";
 import { forceSyncDriveForUser } from "./use-cases/force-sync.js";
 import { generateGoogleDriveAuthUrl } from "./use-cases/generate-auth-url.js";
+import { getConnectorStats } from "./use-cases/get-connector-stats.js";
 import { listDriveConnectors } from "./use-cases/list-connectors.js";
 import { renameDriveConnector } from "./use-cases/rename-connector.js";
 
@@ -86,4 +87,11 @@ export const forceDriveSync = async (req: Request, res: Response) => {
     target: { id: connectorId, type: "connector", source: "GoogleDrive" },
   });
   return res.ok({ message: "Resync triggered successfully" });
+};
+
+export const getConnectorSyncStats = async (req: Request, res: Response) => {
+  const userId = req.user._id;
+  const connectorId = req.params.connectorId as string;
+  const stats = await getConnectorStats(userId, connectorId);
+  return res.ok({ message: "Connector stats fetched successfully", stats });
 };

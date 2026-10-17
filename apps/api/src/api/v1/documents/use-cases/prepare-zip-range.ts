@@ -3,7 +3,7 @@ import DocumentsModel from "../../../../db/models/documents.model.js";
 import FileModel from "../../../../db/models/file.model.js";
 import { AppError } from "../../../../lib/app-error.js";
 import { buildZipLayout, partsInRange } from "../../../../lib/zip-layout.js";
-import { drivePin, openPlannedFileRange, readSignedZipPlan, toLayoutEntries, uploadedPin } from "../zip-plan.shared.js";
+import { openPlannedFileRange, readSignedZipPlan, toLayoutEntries, uploadedPin } from "../zip-plan.shared.js";
 
 const STALE_PLAN_MESSAGE = "A file in this ZIP changed or was deleted since the download started. Retry to rebuild it.";
 
@@ -37,7 +37,7 @@ export const prepareZipRange = async ({
   const touchedEntries = touched.map((index) => plan.e[index]!);
   const documents = touchedEntries.length
     ? await DocumentsModel.find({ userId, documentId: { $in: touchedEntries.map((entry) => entry[2]) } })
-        .select("documentId source connectorId fileId meta")
+        .select("documentId fileId")
         .lean()
     : [];
   const documentsById = new Map(documents.map((doc) => [doc.documentId, doc]));
@@ -50,26 +50,14 @@ export const prepareZipRange = async ({
     : [];
   const bucketKeyByFileId = new Map(files.map((file) => [file._id.toString(), file.bucketKey]));
 
-  const resolved = new Map<number, { source: string | null; connectorId: string | null; bucketKey: string | null }>();
+  const resolved = new Map<number, string | null>();
   touched.forEach((entryIndex, position) => {
     const entry = touchedEntries[position]!;
     const doc = documentsById.get(entry[2]);
     if (!doc) throw new AppError(409, STALE_PLAN_MESSAGE);
-    const meta = (doc.meta ?? {}) as Record<string, unknown>;
-    const currentPin =
-      doc.source === "GoogleDrive"
-        ? typeof meta.md5 === "string"
-          ? drivePin(meta.md5)
-          : null
-        : doc.fileId
-          ? uploadedPin(doc.fileId.toString())
-          : null;
+    const currentPin = doc.fileId ? uploadedPin(doc.fileId.toString()) : null;
     if (currentPin !== entry[6]) throw new AppError(409, STALE_PLAN_MESSAGE);
-    resolved.set(entryIndex, {
-      source: doc.source ?? null,
-      connectorId: doc.connectorId?.toString() ?? null,
-      bucketKey: doc.fileId ? (bucketKeyByFileId.get(doc.fileId.toString()) ?? null) : null,
-    });
+    resolved.set(entryIndex, doc.fileId ? (bucketKeyByFileId.get(doc.fileId.toString()) ?? null) : null);
   });
 
   return {
@@ -79,12 +67,6 @@ export const prepareZipRange = async ({
     partial,
     name: plan.n,
     openFileRange: (entryIndex: number, from: number, to: number) =>
-      openPlannedFileRange({
-        userId,
-        entry: plan.e[entryIndex]!,
-        from,
-        to,
-        document: resolved.get(entryIndex)!,
-      }),
+      openPlannedFileRange({ from, to, bucketKey: resolved.get(entryIndex) ?? null }),
   };
 };

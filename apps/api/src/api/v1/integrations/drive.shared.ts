@@ -78,12 +78,38 @@ export const driveTrashedAt = (file: drive_v3.Schema$File) => {
   return file.trashedTime ? new Date(file.trashedTime) : new Date();
 };
 
+export const DRIVE_FILE_FIELDS =
+  "id, name, fileExtension, mimeType, parents, thumbnailLink, webViewLink, size, md5Checksum, version, starred, trashed, trashedTime, videoMediaMetadata(durationMillis)";
+
+const DRIVE_EXPORT_FORMATS: Record<string, { mimeType: string; extension: string }> = {
+  "application/vnd.google-apps.document": {
+    mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    extension: "docx",
+  },
+  "application/vnd.google-apps.spreadsheet": {
+    mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    extension: "xlsx",
+  },
+  "application/vnd.google-apps.presentation": { mimeType: "application/pdf", extension: "pdf" },
+  "application/vnd.google-apps.drawing": { mimeType: "image/png", extension: "png" },
+};
+
+export const driveExportFormat = (driveMimeType?: string | null) =>
+  driveMimeType ? (DRIVE_EXPORT_FORMATS[driveMimeType] ?? null) : null;
+
+export const driveRevision = (file: drive_v3.Schema$File) => {
+  if (isGoogleDriveFolder(file.mimeType || "")) return null;
+  if (file.md5Checksum) return file.md5Checksum;
+  return driveExportFormat(file.mimeType) && file.version ? `v${file.version}` : null;
+};
+
 export const toDocumentInsertOp = (
   connector: ConnectorDocument,
   file: drive_v3.Schema$File,
 ): AnyBulkWriteOperation<DocumentsModelType> => {
   const userId = connector.userId.toString();
   const durationMillis = file.videoMediaMetadata?.durationMillis;
+  const exportFormat = driveExportFormat(file.mimeType);
   return {
     updateOne: {
       filter: { userId, documentId: file.id },
@@ -92,13 +118,15 @@ export const toDocumentInsertOp = (
           userId: new mongoose.Types.ObjectId(userId),
           documentId: file.id,
           name: file.name,
-          fileExtension: file.fileExtension ?? null,
+          fileExtension: exportFormat?.extension ?? file.fileExtension ?? null,
           trashed: file.trashed ?? null,
           trashedAt: driveTrashedAt(file),
           starred: file.starred ?? null,
-          size: Number(file.size || 0),
+          ...(file.size != null ? { size: Number(file.size) } : {}),
           originViewLink: file.webViewLink,
-          mimeType: file.mimeType,
+          mimeType: exportFormat?.mimeType ?? file.mimeType,
+          "meta.revision": driveRevision(file),
+          ...(exportFormat ? { "meta.driveMimeType": file.mimeType } : {}),
           type: isGoogleDriveFolder(file.mimeType || "") ? "folder" : "file",
           parentId: file.parents?.[0] ?? null,
           source: DRIVE_CONNECTOR_TYPE,
@@ -152,7 +180,7 @@ export const invalidateDriveAuth = async (connector: ConnectorDocument, errorCod
 export const markConnectorActive = async (connectorId: string) => {
   await ConnectorModel.updateOne(
     { _id: connectorId },
-    { $set: { status: "active", errorCode: null, errorMessage: null } },
+    { $set: { status: "active", errorCode: null, errorMessage: null, lastSyncedAt: new Date() } },
   );
 };
 

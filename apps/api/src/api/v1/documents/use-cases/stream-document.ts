@@ -3,9 +3,14 @@ import DocumentsModel from "../../../../db/models/documents.model.js";
 import FileModel from "../../../../db/models/file.model.js";
 import { AppError } from "../../../../lib/app-error.js";
 import { getFileStream } from "../../../../lib/storage.js";
-import { type MediaStreamResponse, streamDriveFile } from "../../integrations/use-cases/stream-drive-file.js";
 
 const STREAM_CHUNK_SIZE = 1024 * 1024;
+
+export interface MediaStreamResponse {
+  statusCode: number;
+  headers: Record<string, string>;
+  stream: Readable;
+}
 
 export const streamDocument = async ({
   userId,
@@ -26,16 +31,7 @@ export const streamDocument = async ({
 
   const effectiveRange = isStreamable && !range ? `bytes=0-${STREAM_CHUNK_SIZE - 1}` : range;
 
-  if (doc.source === "GoogleDrive" && doc.connectorId) {
-    return streamDriveFile({
-      userId,
-      connectorId: doc.connectorId.toString(),
-      fileId: documentId,
-      range: effectiveRange,
-    });
-  }
-
-  if (!doc.fileId) throw AppError.notFound("File not found");
+  if (!doc.fileId) throw new AppError(409, "This file is still syncing from Google Drive");
   const file = await FileModel.findById(doc.fileId).select("bucketKey status").lean();
   if (!file?.bucketKey) throw AppError.notFound("File not found");
   if (file.status && file.status !== "ready" && mimeType.startsWith("video/")) {

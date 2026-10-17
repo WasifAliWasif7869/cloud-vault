@@ -82,24 +82,20 @@ export const documentAction = (
   verb: "renamed" | "trashed" | "restored" | "deleted" | "moved",
 ): ActivityAction => (document.type === "folder" ? `folder.${verb}` : `file.${verb}`);
 
-export const recordActivity = async (
-  req: Request,
-  {
-    userId = req.user?._id,
-    action,
-    target,
-    metadata,
-    previousParentId,
-  }: {
-    userId?: string;
-    action: ActivityAction;
-    target?: ActivityTarget;
-    metadata?: Record<string, unknown>;
-    previousParentId?: string | null;
-  },
+type ActivityInput = {
+  action: ActivityAction;
+  target?: ActivityTarget;
+  metadata?: Record<string, unknown>;
+  previousParentId?: string | null;
+};
+
+type ActivityDevice = { ip: string | null; browser: string | null; os: string | null; deviceType: string | null };
+
+const insertActivity = async (
+  userId: string,
+  { action, target, metadata, previousParentId }: ActivityInput,
+  device: ActivityDevice,
 ) => {
-  if (!userId) return;
-  const { ip, browser, os, device } = req.deviceDetails;
   const category = CATEGORY_BY_PREFIX[action.split(".")[0] ?? ""] ?? "account";
 
   const [error, activity] = await tryFn(async () =>
@@ -112,14 +108,11 @@ export const recordActivity = async (
       targetType: target?.type ?? null,
       targetMimeType: target?.mimeType ?? null,
       targetSource: target?.source ?? null,
-      location: await resolveLocation(userId.toString(), target?.parentId),
+      location: await resolveLocation(userId, target?.parentId),
       metadata: previousParentId
-        ? { ...metadata, previousLocation: await resolveLocation(userId.toString(), previousParentId) }
+        ? { ...metadata, previousLocation: await resolveLocation(userId, previousParentId) }
         : (metadata ?? {}),
-      ip,
-      browser: [browser.name, browser.major].filter(Boolean).join(" ") || null,
-      os: [os.name, os.version].filter(Boolean).join(" ") || null,
-      deviceType: device.type ?? "desktop",
+      ...device,
     }),
   );
   if (error) {
@@ -127,5 +120,22 @@ export const recordActivity = async (
     return;
   }
 
-  emitActivityAdded(userId.toString(), serializeActivityForClient(activity.toObject()));
+  emitActivityAdded(userId, serializeActivityForClient(activity.toObject()));
 };
+
+export const recordActivity = async (
+  req: Request,
+  { userId = req.user?._id, ...input }: ActivityInput & { userId?: string },
+) => {
+  if (!userId) return;
+  const { ip, browser, os, device } = req.deviceDetails;
+  await insertActivity(userId.toString(), input, {
+    ip,
+    browser: [browser.name, browser.major].filter(Boolean).join(" ") || null,
+    os: [os.name, os.version].filter(Boolean).join(" ") || null,
+    deviceType: device.type ?? "desktop",
+  });
+};
+
+export const recordSystemActivity = (userId: string, input: ActivityInput) =>
+  insertActivity(userId, input, { ip: null, browser: null, os: null, deviceType: null });

@@ -1,15 +1,15 @@
-import { config } from "../../../../config/index.js";
 import DocumentsModel from "../../../../db/models/documents.model.js";
 import FileModel from "../../../../db/models/file.model.js";
 import { AppError } from "../../../../lib/app-error.js";
 import * as storage from "../../../../lib/storage.js";
+import { fileNameWithExtension } from "../files.shared.js";
 
 const DOWNLOAD_URL_TTL = 60 * 60;
 const GOOGLE_APPS_MIME_PREFIX = "application/vnd.google-apps.";
 
 export const getDownloadSource = async ({ userId, documentId }: { userId: string; documentId: string }) => {
   const doc = await DocumentsModel.findOne({ userId, documentId, trashed: { $ne: true } })
-    .select("documentId name type mimeType size source fileId")
+    .select("documentId name type mimeType size source fileId fileExtension")
     .lean();
   if (!doc) throw AppError.notFound("Document not found");
   if (doc.type === "folder") throw AppError.badRequest("Folders can't be downloaded yet");
@@ -19,21 +19,12 @@ export const getDownloadSource = async ({ userId, documentId }: { userId: string
 
   const base = {
     documentId,
-    name: doc.name ?? "download",
+    name: fileNameWithExtension(doc.name, doc.fileExtension),
     mimeType: doc.mimeType || "application/octet-stream",
     size: doc.size ?? 0,
   };
 
-  if (doc.source === "GoogleDrive") {
-    return {
-      ...base,
-      url: `${config.baseUrl}/api/v1/documents/${encodeURIComponent(documentId)}/download`,
-      withCredentials: true,
-      expiresAt: null,
-    };
-  }
-
-  if (!doc.fileId) throw AppError.notFound("File not found");
+  if (!doc.fileId) throw new AppError(409, "This file is still syncing from Google Drive");
   const file = await FileModel.findById(doc.fileId).select("bucketKey size").lean();
   if (!file?.bucketKey) throw AppError.notFound("File not found");
   const url = await storage.generateSignedUrl(file.bucketKey, DOWNLOAD_URL_TTL);

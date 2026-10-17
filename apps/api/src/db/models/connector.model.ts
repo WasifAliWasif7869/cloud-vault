@@ -28,6 +28,7 @@ const connectorSchema = new mongoose.Schema(
     status: { type: String, enum: CONNECTOR_STATUSES, required: false, default: "syncing" },
     errorCode: { type: String, enum: CONNECTOR_ERROR_CODES, required: false, default: null },
     errorMessage: { type: String, required: false, default: null },
+    lastSyncedAt: { type: Date, required: false, default: null },
     webhook: {
       type: {
         id: { type: String, required: false },

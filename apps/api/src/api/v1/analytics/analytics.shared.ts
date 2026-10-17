@@ -25,6 +25,7 @@ export const storedFilesMatch = (userId: string) => ({
   userId: new mongoose.Types.ObjectId(userId),
   type: "file",
   fileId: { $ne: null },
+  source: { $ne: "GoogleDrive" },
 });
 
 /** Collapses documents that share a blob so deduplicated bytes are counted once. */

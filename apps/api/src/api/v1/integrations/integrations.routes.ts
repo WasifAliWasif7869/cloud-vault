@@ -17,3 +17,4 @@ integrationsRouter.patch(
 );
 integrationsRouter.delete("/connectors/:connectorId", integrationsController.deleteDriveConnector);
 integrationsRouter.post("/connectors/:connectorId/sync", integrationsController.forceDriveSync);
+integrationsRouter.get("/connectors/:connectorId/stats", integrationsController.getConnectorSyncStats);

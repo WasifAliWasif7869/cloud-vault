@@ -49,6 +49,7 @@ export interface ServerToClientEvents {
   "session-added": (data: { session: ClientSession }) => void;
   "sessions-revoked": (data: { sessionIds: string[] }) => void;
   "activity-added": (data: { activity: ClientActivity }) => void;
+  "drive-sync-updated": (data: { connectorId: string }) => void;
 }
 
 export interface ClientToServerEvents {
@@ -114,4 +115,8 @@ export const emitActivityAdded = (userId: string, activity: ClientActivity) => {
 
 export const emitZipPlanProgress = (userId: string, data: ZipPlanProgressPayload) => {
   socketEmitter.to(userId).emit("zip-plan-progress", data);
+};
+
+export const emitDriveSyncUpdated = (userId: string, connectorId: string) => {
+  socketEmitter.to(userId).emit("drive-sync-updated", { connectorId });
 };

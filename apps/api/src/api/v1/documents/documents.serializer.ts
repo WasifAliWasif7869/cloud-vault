@@ -14,6 +14,12 @@ const resolveFile = async (doc: DocumentWithFile) => {
   return FileModel.findById(doc.fileId).lean();
 };
 
+const driveSyncStatus = (doc: DocumentsModelType) => {
+  const meta = (doc.meta ?? {}) as unknown as Record<string, unknown>;
+  if (typeof meta.revision !== "string") return "unsupported" as const;
+  return meta.failedRevision === meta.revision ? ("failed" as const) : ("syncing" as const);
+};
+
 export const serializeDocumentForClient = async (doc: DocumentWithFile) => {
   const { file: _joinedFile, ...rest } = doc;
   const mimeType = doc.mimeType || "";
@@ -21,22 +27,28 @@ export const serializeDocumentForClient = async (doc: DocumentWithFile) => {
   const streamUri =
     isStreamable && doc.documentId ? `${config.baseUrl}/api/v1/documents/${doc.documentId}/stream` : null;
 
-  if (doc.source === "GoogleDrive" && doc.thumbnail?.includes("googleusercontent.com")) {
+  if (doc.source === "GoogleDrive" && doc.type === "file" && !doc.fileId) {
+    const storedThumbnail = doc.thumbnail?.startsWith("thumbnails/") ? doc.thumbnail : null;
     return {
       ...rest,
-      thumbnail: `https://drive.google.com/thumbnail?authuser=0&sz=w320&id=${doc.documentId}`,
-      ...(streamUri ? { fileUri: streamUri } : {}),
+      status: driveSyncStatus(doc),
+      fileUri: null,
+      thumbnail: storedThumbnail
+        ? (edgeMediaUrl(doc.documentId, "thumbnail") ?? (await storage.generateSignedUrl(storedThumbnail)))
+        : null,
     };
   }
 
   const file = await resolveFile(doc);
   const thumbnailKey = file?.thumbnail || doc.thumbnail || "";
-  if (thumbnailKey.startsWith("thumbnails/") || doc.source === "uploaded") {
+  if (thumbnailKey.startsWith("thumbnails/") || doc.source === "uploaded" || file) {
     const status = file?.status ?? "ready";
     const version = (file as { updatedAt?: Date } | null)?.updatedAt ?? null;
-    const thumbnail = thumbnailKey
-      ? (edgeMediaUrl(doc.documentId, "thumbnail", version) ?? (await storage.generateSignedUrl(thumbnailKey)))
-      : null;
+    const thumbnail = /^https?:\/\//.test(thumbnailKey)
+      ? null
+      : thumbnailKey
+        ? (edgeMediaUrl(doc.documentId, "thumbnail", version) ?? (await storage.generateSignedUrl(thumbnailKey)))
+        : null;
     const meta: Record<string, unknown> = { ...doc.meta, ...file?.meta };
     const documentUrl = `${config.baseUrl}/api/v1/documents/${doc.documentId}`;
     const hlsPrefix = typeof meta.hlsPrefix === "string" ? meta.hlsPrefix : null;
@@ -51,8 +63,7 @@ export const serializeDocumentForClient = async (doc: DocumentWithFile) => {
       : hasSprites
         ? `${documentUrl}/storyboard.vtt`
         : null;
-    const original =
-      doc.source === "uploaded" && file?.bucketKey ? edgeMediaUrl(doc.documentId, "original", version) : null;
+    const original = file?.bucketKey ? edgeMediaUrl(doc.documentId, "original", version) : null;
     const fileUri =
       status !== "ready" && mimeType.startsWith("video/")
         ? null

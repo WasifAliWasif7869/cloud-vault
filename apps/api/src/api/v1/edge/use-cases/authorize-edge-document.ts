@@ -29,7 +29,7 @@ export const authorizeEdgeDocument = async ({
   const isVideo = mimeType?.startsWith("video/") ?? false;
   const thumbnailKey = file?.thumbnail || document.thumbnail || null;
   const hlsPrefix = file && ready ? fileHlsPrefix(file) : null;
-  const canServeOriginal = document.source === "uploaded" && !!file?.bucketKey && (ready || !isVideo);
+  const canServeOriginal = !!file?.bucketKey && (ready || !isVideo);
 
   return {
     thumbnail: thumbnailKey && !/^https?:\/\//.test(thumbnailKey) ? { key: thumbnailKey } : null,

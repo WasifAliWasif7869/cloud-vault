@@ -4,9 +4,9 @@ import FileModel from "../../../../db/models/file.model.js";
 import { AppError } from "../../../../lib/app-error.js";
 import { buildZipLayout } from "../../../../lib/zip-layout.js";
 import { emitZipPlanProgress } from "../../../../types/socket.js";
+import { fileNameWithExtension } from "../files.shared.js";
 import {
   computeStoredFileCrc32,
-  resolveDriveChecksum,
   signZipPlan,
   toLayoutEntries,
   uploadedPin,
@@ -26,6 +26,7 @@ interface ZipDocument {
   parentId: string | null;
   name: string | null;
   type: string | null;
+  fileExtension: string | null;
   mimeType: string | null;
   size: number | null;
   source: string | null;
@@ -116,7 +117,8 @@ export const createZipPlan = async ({
 
   const addDocument = (doc: ZipDocument, folderPath: string, childrenByParent: Map<string, ZipDocument[]>) => {
     if (doc.type !== "folder" && doc.mimeType?.startsWith(GOOGLE_APPS_MIME_PREFIX)) return;
-    const name = uniqueName(usedIn(folderPath), safeName(doc.name));
+    const fileName = doc.type === "folder" ? doc.name : fileNameWithExtension(doc.name, doc.fileExtension);
+    const name = uniqueName(usedIn(folderPath), safeName(fileName));
     const path = folderPath ? `${folderPath}/${name}` : name;
     const modifiedAt = Math.floor((doc.updatedAt ?? new Date()).getTime() / 1000);
 
@@ -180,16 +182,8 @@ export const createZipPlan = async ({
   report(true);
 
   async function resolveChecksum(entry: ZipPlanEntry, doc: ZipDocument, onBytes: (bytes: number) => void) {
-    if (doc.source === "GoogleDrive" && doc.connectorId) {
-      const { crc, pin } = await resolveDriveChecksum({
-        userId,
-        connectorId: doc.connectorId.toString(),
-        documentId: doc.documentId,
-        onBytes,
-      });
-      entry[4] = crc;
-      entry[6] = pin;
-      return;
+    if (!doc.fileId && doc.source === "GoogleDrive") {
+      throw new AppError(409, `"${doc.name}" is still syncing from Google Drive`);
     }
     const fileId = doc.fileId?.toString();
     const stored = fileId ? storedById.get(fileId) : undefined;

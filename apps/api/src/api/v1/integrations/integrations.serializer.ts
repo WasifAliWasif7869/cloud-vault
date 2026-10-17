@@ -12,6 +12,7 @@ export const serializeConnectorForClient = (connector: LeanConnector) => ({
   errorMessage: connector.errorMessage ?? null,
   requiresReauth: connector.status === "error",
   rootFolderId: connector.rootFolderId ?? null,
+  lastSyncedAt: connector.lastSyncedAt ?? null,
   createdAt: (connector as { createdAt?: Date }).createdAt ?? null,
 });
 

@@ -42,16 +42,34 @@ interface AudioTrack {
   isDefault: boolean;
 }
 
-const toAudioTrack = (stream: ProbeResult["streams"][number], index: number): AudioTrack => {
-  const tag = stream.tags?.language?.trim();
-  const language = tag && tag !== "und" && LANGUAGE_CODE.test(tag) ? tag : null;
-  const title = stream.tags?.title?.replace(/["\r\n]/g, "").trim();
-  const languageName = language ? languageNames.of(language) : null;
-  return {
-    label: title || (languageName && languageName !== language ? languageName : null) || `Track ${index + 1}`,
-    language,
-    isDefault: stream.disposition?.default === 1,
-  };
+const toAudioTracks = (streams: ProbeResult["streams"]): AudioTrack[] => {
+  const parsed = streams.map((stream) => {
+    const tag = stream.tags?.language?.trim();
+    const language = tag && tag !== "und" && LANGUAGE_CODE.test(tag) ? tag : null;
+    const name = language ? languageNames.of(language) : null;
+    return {
+      language,
+      languageName: name && name !== language ? name : null,
+      title: stream.tags?.title?.replace(/["\r\n]/g, "").trim() || null,
+      isDefault: stream.disposition?.default === 1,
+    };
+  });
+  const titleCounts = new Map<string, number>();
+  for (const { title } of parsed) if (title) titleCounts.set(title, (titleCounts.get(title) ?? 0) + 1);
+
+  const labels = parsed.map(({ languageName, title }, index) => {
+    const distinctTitle = title && titleCounts.get(title) === 1 && title !== languageName ? title : null;
+    if (languageName && distinctTitle) return `${languageName} (${distinctTitle})`;
+    return languageName ?? distinctTitle ?? title ?? `Track ${index + 1}`;
+  });
+  const labelCounts = new Map<string, number>();
+  return parsed.map(({ language, isDefault }, index) => {
+    const label = labels[index]!;
+    const seen = (labelCounts.get(label) ?? 0) + 1;
+    labelCounts.set(label, seen);
+    const isRepeated = labels.filter((other) => other === label).length > 1;
+    return { label: isRepeated ? `${label} ${seen}` : label, language, isDefault };
+  });
 };
 
 const labelAudioRenditions = async (outputDir: string, tracks: AudioTrack[]) => {
@@ -116,7 +134,7 @@ const probeVideo = async (url: string) => {
     width: rotated ? video.height : video.width,
     height: rotated ? video.width : video.height,
     duration,
-    audioTracks: probe.streams.filter((stream) => stream.codec_type === "audio").map(toAudioTrack),
+    audioTracks: toAudioTracks(probe.streams.filter((stream) => stream.codec_type === "audio")),
   };
 };
 

@@ -4,6 +4,7 @@ import UploadingDocuments from "../../../../db/models/uploading-documents.js";
 import { tryFn } from "../../../../lib/global-functions.js";
 import { bucketFileCleaner } from "../../../../queues/bucket-file-cleaner.js";
 import { emitDocumentsDeleted } from "../../../../types/socket.js";
+import { releaseFileReferences } from "../../documents/files.shared.js";
 import { createDriveClientForConnector, getOwnedDriveConnector } from "../drive.shared.js";
 
 export const deleteDriveConnectorAndFiles = async (userId: string, connectorId: string) => {
@@ -13,7 +14,7 @@ export const deleteDriveConnectorAndFiles = async (userId: string, connectorId: 
     userId,
     connectorId: driveConnector._id,
   })
-    .select("documentId thumbnail")
+    .select("documentId thumbnail fileId")
     .lean();
 
   const session = await mongoose.startSession();
@@ -28,6 +29,7 @@ export const deleteDriveConnectorAndFiles = async (userId: string, connectorId: 
     if (doc.thumbnail?.startsWith("thumbnails/"))
       await bucketFileCleaner.add("bucketFileCleaner", { key: doc.thumbnail });
   }
+  await releaseFileReferences(driveDocs.flatMap((doc) => (doc.fileId ? [doc.fileId] : [])));
   emitDocumentsDeleted(
     userId,
     driveDocs.map((doc) => doc.documentId).filter((id): id is string => !!id),

@@ -2,7 +2,7 @@ import { Worker } from "bullmq";
 import { config } from "../../../../config/index.js";
 import { embedFile } from "../use-cases/embed-file.js";
 
-const embedFileWorker = new Worker<{ fileId: string }>(
+export const embedFileWorker = new Worker<{ fileId: string }>(
   "embedFile",
   async (job) => {
     return await embedFile(job.data.fileId);

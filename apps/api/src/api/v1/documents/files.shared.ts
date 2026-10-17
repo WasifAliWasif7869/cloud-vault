@@ -120,3 +120,10 @@ export const assertStorageQuota = async ({
 
   return { used, reserved, available };
 };
+
+export const fileNameWithExtension = (name: string | null | undefined, extension: string | null | undefined) => {
+  const base = name || "download";
+  const ext = extension?.replace(/^\./, "");
+  if (!ext || base.toLowerCase().endsWith(`.${ext.toLowerCase()}`)) return base;
+  return `${base}.${ext}`;
+};

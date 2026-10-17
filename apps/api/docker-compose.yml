@@ -128,6 +128,33 @@ services:
       qdrant:
         condition: service_healthy
 
+  embed-worker:
+    build:
+      context: .
+      target: runner
+    command: ["node", "dist/embed-worker.js"]
+    restart: unless-stopped
+    init: true
+    cpus: "4"
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      MONGODB_URI: mongodb://mongo:27017/CloudVault?replicaSet=rs0
+      REDIS_URL: redis://redis:6379
+      QDRANT_URL: http://qdrant:6334
+    volumes:
+      - model-cache:/app/.models
+    healthcheck:
+      disable: true
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      qdrant:
+        condition: service_healthy
+
 volumes:
   mongo-data:
   redis-data:
