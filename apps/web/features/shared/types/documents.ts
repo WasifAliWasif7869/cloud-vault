@@ -2,7 +2,8 @@ export type DocumentType = "file" | "folder";
 
 export type DocumentSource = "GoogleDrive" | "uploaded";
 
-export type DocumentStatus = "processing" | "ready" | "failed";
+export type DocumentStatus =
+  "processing" | "ready" | "failed" | "syncing" | "unsupported";
 
 export interface DocumentItem {
   _id: string;

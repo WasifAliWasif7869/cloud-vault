@@ -1,4 +1,5 @@
 import type { badgeVariants } from "@/components/ui/badge";
+import type { FileCategory } from "@/features/analytics/lib/analytics";
 import type { IconChipProps } from "@/components/shared/icon-chip";
 import { isAxiosError } from "axios";
 import type { VariantProps } from "class-variance-authority";
@@ -21,8 +22,28 @@ export interface Connector {
   errorMessage: string | null;
   requiresReauth: boolean;
   rootFolderId: string;
+  lastSyncedAt: string | null;
   createdAt: string;
 }
+
+export interface ConnectorStats {
+  connectorId: string;
+  lastSyncedAt: string | null;
+  totals: { files: number; folders: number; bytes: number };
+  sync: {
+    synced: number;
+    syncing: number;
+    failed: number;
+    unsupported: number;
+    processing: number;
+  };
+  categories: { category: FileCategory; files: number; bytes: number }[];
+}
+
+export const connectorStatsQueryKey = (connectorId: string) => [
+  "connector-stats",
+  connectorId,
+];
 
 export const CONNECTORS_QUERY_KEY = ["connectors"];
 

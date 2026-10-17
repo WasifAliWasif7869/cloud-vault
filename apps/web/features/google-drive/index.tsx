@@ -5,6 +5,7 @@ import FilesMainContent from "@/features/my-files/components/files-main-content"
 import ConnectDrive from "./components/connect-drive";
 import ConnectorNotices from "./components/connector-notices";
 import DriveHeader from "./components/header";
+import ConnectorSyncPanel from "./components/sync-panel";
 import { useGetConnectors } from "./hooks/use-get-connectors";
 
 export default function GoogleDrive() {
@@ -30,6 +31,7 @@ export default function GoogleDrive() {
     <div className="section-container">
       <DriveHeader />
       <ConnectorNotices />
+      <ConnectorSyncPanel />
       <FilesMainContent />
     </div>
   );

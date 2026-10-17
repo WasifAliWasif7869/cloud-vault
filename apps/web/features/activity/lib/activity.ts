@@ -162,6 +162,11 @@ export const ACTIVITY_ACTIONS = {
     icon: RefreshCw,
     tone: "neutral",
   },
+  "integration.drive_sync_completed": {
+    label: "Synced changes from Google Drive",
+    icon: RefreshCw,
+    tone: "info",
+  },
   "billing.subscribed": {
     label: "Subscribed to a plan",
     icon: CreditCard,
@@ -238,4 +243,17 @@ export function getPreviousLocation(activity: ActivityItem) {
   return Array.isArray(previous)
     ? (previous as ActivityItem["location"])
     : null;
+}
+
+export function getSyncSummary(activity: ActivityItem) {
+  if (activity.action !== "integration.drive_sync_completed") return null;
+  const count = (key: string) => Number(activity.metadata[key] ?? 0);
+  return [
+    ["added", count("added")],
+    ["updated", count("updated")],
+    ["removed", count("removed")],
+  ]
+    .filter(([, value]) => Number(value) > 0)
+    .map(([label, value]) => `${value} ${label}`)
+    .join(" · ");
 }

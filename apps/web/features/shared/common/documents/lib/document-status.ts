@@ -7,7 +7,9 @@ export const DOCUMENT_STATUS: Record<
   { label: string; badge: VariantProps<typeof badgeVariants>["variant"] }
 > = {
   processing: { label: "Processing", badge: "info" },
+  syncing: { label: "Syncing from Drive", badge: "info" },
   failed: { label: "Failed", badge: "destructive" },
+  unsupported: { label: "Can't sync", badge: "warning" },
 };
 
 export const pendingStatus = (document: DocumentItem) =>

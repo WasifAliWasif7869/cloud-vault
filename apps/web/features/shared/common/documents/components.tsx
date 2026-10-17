@@ -3,7 +3,7 @@ import { Image } from "@/components/shared/image";
 import { Badge } from "@/components/ui/badge";
 import { useRenameDocument } from "@/features/shared/hooks/use-rename-document";
 import { cn } from "@/lib/utils";
-import { Loader2, TriangleAlert } from "lucide-react";
+import { Loader2, TriangleAlert, CloudOff } from "lucide-react";
 import mime from "mime-types";
 import { KeyboardEvent, PropsWithChildren } from "react";
 import { DocumentItem } from "../../types/documents";
@@ -108,7 +108,10 @@ export const DocumentName = ({
 };
 export const DocumentCount = ({ children }: PropsWithChildren) => {
   return (
-    <span className="text-xs text-muted-foreground select-none">
+    <span
+      title={typeof children === "string" ? children : undefined}
+      className="max-w-full truncate text-xs text-muted-foreground tabular-nums select-none"
+    >
       {children}
     </span>
   );
@@ -191,7 +194,7 @@ const DocumentStatusOverlay = ({
       aria-label={label}
       title={label}
     >
-      {status === "processing" ? (
+      {status === "processing" || status === "syncing" ? (
         <>
           <Loader2 className="size-1/3 min-h-3 min-w-3 animate-spin text-info-text" />
           {progress !== undefined && (
@@ -200,6 +203,8 @@ const DocumentStatusOverlay = ({
             </span>
           )}
         </>
+      ) : status === "unsupported" ? (
+        <CloudOff className="size-1/3 min-h-3 min-w-3 text-muted-foreground" />
       ) : (
         <TriangleAlert className="size-1/3 min-h-3 min-w-3 text-destructive-text" />
       )}
@@ -219,7 +224,9 @@ export const DocumentStatusBadge = ({
     <Badge variant={config.badge}>
       <span
         className="size-1.5 rounded-full bg-current data-processing:animate-pulse"
-        data-processing={status === "processing" || undefined}
+        data-processing={
+          status === "processing" || status === "syncing" || undefined
+        }
       />
       {statusLabel(status, document.progress)}
     </Badge>

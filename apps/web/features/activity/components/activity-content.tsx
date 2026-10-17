@@ -10,6 +10,7 @@ import ActivityMoveLocations from "./activity-move-locations";
 import ActivityRow from "./activity-row";
 import ActivitySkeleton from "./activity-skeleton";
 import ActivitySummary from "./activity-summary";
+import ActivitySyncSummary from "./activity-sync-summary";
 import ActivityGroupHeader from "./groups/activity-group-header";
 import ActivityGroupList from "./groups/activity-group-list";
 
@@ -48,6 +49,7 @@ export default function ActivityContent() {
                     <ActivityMoveLocations activity={activity}>
                       <ActivityLocation activity={activity} />
                     </ActivityMoveLocations>
+                    <ActivitySyncSummary activity={activity} />
                     <ActivityContext activity={activity} />
                   </div>
                 </ActivityRow>
