@@ -1,0 +1,8 @@
+# Files that are executed inside Linux containers must keep LF endings.
+# core.autocrlf=true on Windows otherwise checks them out with CRLF, which
+# makes the kernel look for an interpreter named "bash\r" (exit 127).
+*.sh            text eol=lf
+entrypoint.sh   text eol=lf
+Dockerfile      text eol=lf
+Dockerfile.*    text eol=lf
+*.dockerfile    text eol=lf

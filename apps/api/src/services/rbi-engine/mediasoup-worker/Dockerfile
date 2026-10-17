@@ -30,7 +30,10 @@ RUN mkdir -p /etc/opt/chrome/policies/managed /etc/chromium/policies/managed \
     && cp /tmp/chrome-policy.json /etc/opt/chrome/policies/managed/cloudvault.json \
     && mv /tmp/chrome-policy.json /etc/chromium/policies/managed/cloudvault.json
 
-RUN chmod +x entrypoint.sh \
+# Strip CR: a Windows checkout (core.autocrlf) turns the shebang into
+# "bash\r", which the kernel cannot resolve, and the container exits 127.
+RUN sed -i 's/\r$//' entrypoint.sh \
+    && chmod +x entrypoint.sh \
     && mkdir -p /tmp/rbi-runtime /tmp/.X11-unix /profile \
     && chmod 1777 /tmp/.X11-unix \
     && chown -R pwuser:pwuser /opt/rbi /tmp/rbi-runtime /profile \
