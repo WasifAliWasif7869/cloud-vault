@@ -104,6 +104,8 @@ const labelAudioRenditions = async (outputDir: string, tracks: MediaTrack[]) => 
   await fs.writeFile(masterPath, labelled.join("\n"));
 };
 
+const SIGNED_QUERY = /(https?:\/\/[^\s?]+)\?[^\s:]*/g;
+
 export const runProcess = (command: string, args: string[], onStdout?: (chunk: string) => void) =>
   new Promise<string>((resolve, reject) => {
     const child = spawn(command, args);
@@ -119,7 +121,9 @@ export const runProcess = (command: string, args: string[], onStdout?: (chunk: s
     child.on("error", reject);
     child.on("close", (code) => {
       if (code === 0) resolve(stdout);
-      else reject(new Error(`${command} exited with code ${code}: ${stderr}`));
+      // ffmpeg prefixes input errors with the full presigned URL; drop its query string so the
+      // actual reason survives log truncation and the signature never lands in logs.
+      else reject(new Error(`${command} exited with code ${code}: ${stderr.replace(SIGNED_QUERY, "$1")}`));
     });
   });
 
