@@ -150,13 +150,31 @@ const probeVideo = async (url: string) => {
     throw new UnrecoverableError("The file has no decodable video stream");
   }
   const rotated = Math.abs(video.side_data_list?.find((data) => data.rotation !== undefined)?.rotation ?? 0) === 90;
-  return {
+  const audioStreams = probe.streams.filter((stream) => stream.codec_type === "audio");
+  const subtitleStreams = probe.streams.filter((stream) => stream.codec_type === "subtitle");
+  const result = {
     width: rotated ? video.height : video.width,
     height: rotated ? video.width : video.height,
     duration,
-    audioTracks: toMediaTracks(probe.streams.filter((stream) => stream.codec_type === "audio")),
-    subtitleTracks: toSubtitleTracks(probe.streams.filter((stream) => stream.codec_type === "subtitle")),
+    audioTracks: toMediaTracks(audioStreams),
+    subtitleTracks: toSubtitleTracks(subtitleStreams),
   };
+  console.info("video probed", {
+    videoCodec: video.codec_name,
+    width: result.width,
+    height: result.height,
+    rotated,
+    duration,
+    audioTracks: result.audioTracks.map((track, index) => ({ ...track, codec: audioStreams[index]?.codec_name })),
+    subtitleTracks: result.subtitleTracks.map(({ subtitleIndex, ...track }) => ({
+      ...track,
+      codec: subtitleStreams[subtitleIndex]?.codec_name,
+    })),
+    skippedSubtitleCodecs: subtitleStreams
+      .filter((stream) => !TEXT_SUBTITLE_CODECS.has(stream.codec_name ?? ""))
+      .map((stream) => stream.codec_name ?? "unknown"),
+  });
+  return result;
 };
 
 const trackTranscodeProgress = (duration: number, onProgress: (percent: number) => void) => {
@@ -244,6 +262,11 @@ const extractCaptions = async (url: string, outputDir: string, tracks: SubtitleT
     const { label, language, isDefault, isForced } = track;
     captions.push({ file: `${CAPTIONS_DIR}/${files[index]}`, label, language, isDefault, isForced });
   }
+  console.info("captions extracted", {
+    requested: tracks.length,
+    extracted: captions.map(({ file, label, language }) => ({ file, label, language })),
+    empty: tracks.length - captions.length,
+  });
   return captions;
 };
 
