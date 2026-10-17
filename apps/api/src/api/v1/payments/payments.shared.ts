@@ -2,6 +2,7 @@ import type Stripe from "stripe";
 import { getPlanDefaults, getPlanKeyByPriceId } from "../../../config/plans.js";
 import UserModel, { type UserSubscriptionType } from "../../../db/models/user.model.js";
 import { tryFn } from "../../../lib/global-functions.js";
+import { checkStorageAlert } from "../../../lib/notifications/storage-alert.js";
 import { detachCustomerPaymentMethods } from "../../../lib/stripe/stripe.customers.js";
 import type { StripeSubscriptionEvent } from "../../../lib/stripe/stripe.types.js";
 import { invalidateCachedUser } from "../../../redis/user-cache.js";
@@ -62,12 +63,16 @@ export const syncUserSubscription = async (
   emitSubscriptionUpdated(userId, updatedSubscription);
 
   await notifySubscriptionChange({
-    recipient: { name: user.name, email: user.email },
+    recipient: { userId, name: user.name, email: user.email },
     previous: user.subscription,
     updated: updatedSubscription,
     event,
     webhook,
   });
+
+  if (updatedSubscription.totalStorageBytes !== user.subscription.totalStorageBytes) {
+    await checkStorageAlert(userId);
+  }
 
   return updatedSubscription;
 };

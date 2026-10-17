@@ -6,6 +6,7 @@ import DocumentsModel from "../../../../db/models/documents.model.js";
 import FileModel from "../../../../db/models/file.model.js";
 import { AppError } from "../../../../lib/app-error.js";
 import { generateUUID, tryFn } from "../../../../lib/global-functions.js";
+import { checkStorageAlert } from "../../../../lib/notifications/storage-alert.js";
 import * as storage from "../../../../lib/storage.js";
 import { getContainer } from "../../../../services/rbi-engine/container-manager.js";
 import { workerFetch } from "../../../../services/rbi-engine/worker-client.js";
@@ -99,6 +100,7 @@ const createDocument = async (context: TransferContext, bucketKey: string, hash:
     await computeChecksumQueue.add("computeChecksum", { fileId: file._id.toString() });
   }
   emitDocumentsAdded(userId, [document.documentId!]);
+  void checkStorageAlert(userId);
   return { status: "saved" as const, documentId: document.documentId ?? undefined };
 };
 

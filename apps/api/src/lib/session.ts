@@ -9,7 +9,6 @@ import {
 } from "../config/constants.js";
 import { config } from "../config/index.js";
 import UserModel from "../db/models/user.model.js";
-import { queueEmail } from "../queues/send-email.js";
 import {
   createRedisSession,
   getSessionDetails,
@@ -19,6 +18,8 @@ import {
 import { cacheUser, getCachedUser } from "../redis/user-cache.js";
 import { emitSessionAdded } from "../types/socket.js";
 import { AppError } from "./app-error.js";
+import { formatDevice, formatLocation } from "./emails/email.utils.js";
+import { notifyUser } from "./notifications/notify-user.js";
 
 export const generateOTP = (length: number = OTP_LENGTH) => {
   let otp = "";
@@ -40,12 +41,7 @@ export const sessionCookieOptions: CookieOptions = {
   ...(isLocalhost ? { sameSite: "none", secure: true } : { sameSite: "lax" }),
 };
 
-export const establishUserSession = async (
-  userId: string,
-  req: Request,
-  res: Response,
-  notifyNewLogin?: { name: string; email: string },
-) => {
+export const establishUserSession = async (userId: string, req: Request, res: Response, notifyNewLogin = false) => {
   const sessionToken = crypto.randomBytes(32).toString("hex");
   const hashedSessionId = hashSessionToken(sessionToken);
 
@@ -63,14 +59,18 @@ export const establishUserSession = async (
   emitSessionAdded(userId, serializeSessionForClient({ hashedSessionId, ...session }));
 
   if (notifyNewLogin) {
-    await queueEmail({
-      name: "newDeviceLogin",
-      to: notifyNewLogin.email,
-      props: {
-        name: notifyNewLogin.name,
-        deviceDetails: session.deviceDetails,
-        geo: session.geo,
-        signedInAt: session.createdAt,
+    await notifyUser({
+      userId,
+      event: "newDeviceLogin",
+      email: ({ name, email }) => ({
+        name: "newDeviceLogin",
+        to: email,
+        props: { name, deviceDetails: session.deviceDetails, geo: session.geo, signedInAt: session.createdAt },
+      }),
+      inApp: {
+        title: "New sign-in to your account",
+        message: `${formatDevice(session.deviceDetails)} · ${formatLocation(session.geo)}. If this wasn't you, sign it out from Devices in account settings.`,
+        tone: "warning",
       },
     });
   }

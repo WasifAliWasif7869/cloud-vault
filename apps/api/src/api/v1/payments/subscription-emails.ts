@@ -2,21 +2,32 @@ import type Stripe from "stripe";
 import { getPlanDefaults, getPlanKeyByPriceId, PLANS } from "../../../config/plans.js";
 import type { UserSubscriptionType } from "../../../db/models/user.model.js";
 import type { SendEmailPayload } from "../../../lib/emails/email-templates.js";
+import { formatBillingDate, formatPrice } from "../../../lib/emails/email.utils.js";
+import { notifyUser } from "../../../lib/notifications/notify-user.js";
 import type { StripeSubscriptionEvent } from "../../../lib/stripe/stripe.types.js";
-import { queueEmail } from "../../../queues/send-email.js";
+import type { NotificationPayload } from "../../../types/socket.js";
 
 const FREE_PLAN = getPlanDefaults("FREE");
 
 type SubscriptionEmailContext = {
-  recipient: { name: string; email: string };
+  recipient: { userId: string; name: string; email: string };
   previous: UserSubscriptionType;
   updated: UserSubscriptionType;
   event: StripeSubscriptionEvent;
   webhook?: { eventId: string; eventType: Stripe.Event.Type };
 };
 
+type SubscriptionNotificationName =
+  | "paymentFailed"
+  | "paymentReceived"
+  | "subscriptionEnded"
+  | "subscriptionCancelScheduled"
+  | "subscriptionResumed"
+  | "subscriptionActivated";
+
 type ResolvedSubscriptionEmail = {
-  payload: SendEmailPayload;
+  payload: Extract<SendEmailPayload, { name: SubscriptionNotificationName }>;
+  inApp: Pick<NotificationPayload, "title" | "message" | "tone">;
   dedupeKey: string;
 };
 
@@ -40,6 +51,7 @@ const resolveSubscriptionEmail = ({
   const subscriptionId = event.subscriptionId;
 
   if (webhook?.eventType === "invoice.payment_failed") {
+    const amountDue = event.invoice?.amountDue ?? amountInCents;
     return {
       dedupeKey: webhook.eventId,
       payload: {
@@ -48,10 +60,15 @@ const resolveSubscriptionEmail = ({
         props: {
           name,
           planName: previous.name,
-          amountInCents: event.invoice?.amountDue ?? amountInCents,
+          amountInCents: amountDue,
           card: updated.card,
           invoiceUrl: event.invoice?.hostedInvoiceUrl ?? null,
         },
+      },
+      inApp: {
+        title: "Payment failed",
+        message: `We couldn't charge ${formatPrice(amountDue)} for your ${previous.name} plan. Update your payment method under Plan in account settings.`,
+        tone: "error",
       },
     };
   }
@@ -71,6 +88,11 @@ const resolveSubscriptionEmail = ({
           renewsOn: updated.currentPeriodEnd,
         },
       },
+      inApp: {
+        title: "Payment received",
+        message: `Your ${updated.name} plan renewed for ${formatPrice(event.invoice.amountPaid)}.`,
+        tone: "success",
+      },
     };
   }
 
@@ -82,6 +104,11 @@ const resolveSubscriptionEmail = ({
         name: "subscriptionEnded",
         to,
         props: { name, planName: previous.name, freeStorageBytes: FREE_PLAN.totalStorageBytes },
+      },
+      inApp: {
+        title: "Your plan has ended",
+        message: `Your ${previous.name} plan has ended and your account is now on the free plan.`,
+        tone: "warning",
       },
     };
   }
@@ -98,6 +125,11 @@ const resolveSubscriptionEmail = ({
           endsOn: updated.currentPeriodEnd,
           freeStorageBytes: FREE_PLAN.totalStorageBytes,
         },
+      },
+      inApp: {
+        title: "Plan cancelled",
+        message: `Your ${updated.name} plan won't renew and ends on ${formatBillingDate(updated.currentPeriodEnd)}.`,
+        tone: "info",
       },
     };
   }
@@ -116,10 +148,16 @@ const resolveSubscriptionEmail = ({
           renewsOn: updated.currentPeriodEnd,
         },
       },
+      inApp: {
+        title: "Plan resumed",
+        message: `Your ${updated.name} plan will renew as usual on ${formatBillingDate(updated.currentPeriodEnd)}.`,
+        tone: "success",
+      },
     };
   }
 
   if (updated.id !== previous.id) {
+    const previousPlanName = previous.id === FREE_PLAN.id ? null : previous.name;
     return {
       dedupeKey: `${subscriptionId}-${updated.id}-${updated.currentPeriodEnd}`,
       payload: {
@@ -128,12 +166,17 @@ const resolveSubscriptionEmail = ({
         props: {
           name,
           planName: updated.name,
-          previousPlanName: previous.id === FREE_PLAN.id ? null : previous.name,
+          previousPlanName,
           storageBytes: updated.totalStorageBytes,
           priceInCents: amountInCents,
           billingPeriod: updated.billingPeriod,
           renewsOn: updated.currentPeriodEnd,
         },
+      },
+      inApp: {
+        title: previousPlanName ? `You moved to ${updated.name}` : `Your ${updated.name} plan is active`,
+        message: `Your storage limit and features have been updated for the ${updated.name} plan.`,
+        tone: "success",
       },
     };
   }
@@ -145,5 +188,12 @@ export const notifySubscriptionChange = async (context: SubscriptionEmailContext
   const resolved = resolveSubscriptionEmail(context);
   if (!resolved) return;
 
-  await queueEmail(resolved.payload, { jobId: `${resolved.payload.name}-${resolved.dedupeKey}` });
+  const { payload, inApp, dedupeKey } = resolved;
+  await notifyUser({
+    userId: context.recipient.userId,
+    event: payload.name,
+    email: () => payload,
+    emailOptions: { jobId: `${payload.name}-${dedupeKey}` },
+    inApp,
+  });
 };

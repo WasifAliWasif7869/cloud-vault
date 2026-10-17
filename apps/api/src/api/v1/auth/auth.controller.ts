@@ -23,7 +23,7 @@ export const googleLoginCallbackHandler = async (req: Request, res: Response) =>
 
   try {
     const { user, isNewUser } = await resolveGoogleUser(code);
-    await establishUserSession(user._id.toString(), req, res, isNewUser ? undefined : user);
+    await establishUserSession(user._id.toString(), req, res, !isNewUser);
     await recordActivity(req, {
       userId: user._id.toString(),
       action: isNewUser ? "auth.signed_up" : "auth.signed_in",
@@ -38,7 +38,7 @@ export const googleLoginCallbackHandler = async (req: Request, res: Response) =>
 
 export const signInHandler = async (req: Request, res: Response) => {
   const user = await signInUser(req.body as SignInValues);
-  await establishUserSession(user._id.toString(), req, res, user);
+  await establishUserSession(user._id.toString(), req, res, true);
   await recordActivity(req, {
     userId: user._id.toString(),
     action: "auth.signed_in",

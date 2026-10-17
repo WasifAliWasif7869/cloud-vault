@@ -74,7 +74,8 @@ export const EmailLayout = ({ preview, previewAsTitle = true, eyebrow, heading, 
 
             <Section className="px-[8px] pt-[28px] text-center">
               <Text className="m-0 text-[12px] leading-[20px] text-muted-foreground">
-                You are receiving this email because of activity on your {APP_NAME} account.
+                You are receiving this email because of activity on your {APP_NAME} account. You can choose which
+                emails you get under Notifications in your account settings.
               </Text>
               <Text className="m-0 mt-[10px] text-[12px] leading-[20px] text-muted-foreground">
                 <Link href={config.frontendBaseUrl} className="text-muted-foreground underline">

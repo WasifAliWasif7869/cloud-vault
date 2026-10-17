@@ -1,6 +1,7 @@
 import bcrypt from "bcrypt";
 import mongoose, { type InferRawDocType } from "mongoose";
 import { config } from "../../config/index.js";
+import type { NotificationPreferences } from "../../config/notifications.js";
 
 const schemaConfigObject = {
   name: { type: String, required: true },
@@ -22,6 +23,9 @@ const schemaConfigObject = {
     },
   },
   providerUserId: { type: String, required: false, default: null },
+  // Only the channels a user has changed are stored; everything else falls back to the event defaults.
+  notificationPreferences: { type: mongoose.Schema.Types.Mixed, required: false, default: {} },
+  storageAlertSentAt: { type: Date, required: false, default: null },
   subscription: {
     id: { type: String, required: true },
     name: { type: String, required: true },
@@ -68,9 +72,10 @@ export type UserSubscriptionType = {
 };
 
 type RawUserModelType = InferRawDocType<typeof schemaConfigObject>;
-export type UserModelType = Omit<RawUserModelType, "profileImage" | "subscription"> & {
+export type UserModelType = Omit<RawUserModelType, "profileImage" | "subscription" | "notificationPreferences"> & {
   profileImage: string | null;
   subscription: UserSubscriptionType;
+  notificationPreferences?: NotificationPreferences | null;
 };
 
 userSchema.index({ "subscription.customerId": 1 });

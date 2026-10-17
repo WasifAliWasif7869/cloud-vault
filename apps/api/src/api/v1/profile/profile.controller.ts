@@ -2,15 +2,22 @@ import type { Request, Response } from "express";
 import { SESSION_ID_COOKIE_KEY } from "../../../config/constants.js";
 import { sessionCookieOptions } from "../../../lib/session.js";
 import { recordActivity } from "../activity/activity.shared.js";
-import type { ChangeEmailValues, ChangePasswordValues, ProfileFormValues } from "./profile.schema.js";
+import type {
+  ChangeEmailValues,
+  ChangePasswordValues,
+  NotificationPreferenceValues,
+  ProfileFormValues,
+} from "./profile.schema.js";
 import { changeEmail } from "./use-cases/change-email.js";
 import { changePassword } from "./use-cases/change-password.js";
+import { getNotificationPreferences } from "./use-cases/get-notification-preferences.js";
 import { getProfile } from "./use-cases/get-profile.js";
 import { getStorageUsage } from "./use-cases/get-storage-usage.js";
 import { listSessions } from "./use-cases/list-sessions.js";
 import { logout } from "./use-cases/logout.js";
 import { revokeAllSessions } from "./use-cases/revoke-all-sessions.js";
 import { revokeSession } from "./use-cases/revoke-session.js";
+import { updateNotificationPreference } from "./use-cases/update-notification-preference.js";
 import { updateProfile } from "./use-cases/update-profile.js";
 
 export const getUserInfo = async (req: Request, res: Response) => {
@@ -49,6 +56,16 @@ export const updateUserPassword = async (req: Request, res: Response) => {
   await changePassword(req.user, req.sessionId, req.body as ChangePasswordValues);
   await recordActivity(req, { action: "security.password_changed" });
   return res.ok({ message: "Password updated Successfully" });
+};
+
+export const getMyNotificationPreferences = async (req: Request, res: Response) => {
+  const categories = await getNotificationPreferences(req.user._id);
+  return res.ok({ message: "Notification Preferences Fetched Successfully!!", categories });
+};
+
+export const updateMyNotificationPreference = async (req: Request, res: Response) => {
+  const categories = await updateNotificationPreference(req.user._id, req.body as NotificationPreferenceValues);
+  return res.ok({ message: "Notification Preference Updated Successfully", categories });
 };
 
 export const getMySessions = async (req: Request, res: Response) => {

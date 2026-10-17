@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import { checkStorageAlert } from "../../../lib/notifications/storage-alert.js";
 import { writeZipRange } from "../../../lib/zip-layout.js";
 import { documentAction, documentTarget, recordActivity } from "../activity/activity.shared.js";
 import type {
@@ -173,6 +174,7 @@ export const stitchDocument = async (req: Request, res: Response) => {
     target: documentTarget(document),
     metadata: { size: document.size },
   });
+  if (document.source !== "GoogleDrive") void checkStorageAlert(userId);
   return res.ok({ message: "Document Created" });
 };
 

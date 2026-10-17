@@ -1,6 +1,7 @@
 import type { UploadedFile } from "express-fileupload";
 import { z } from "zod/v4";
 import { MAX_SIMPLE_FILES_SIZE, OTP_LENGTH } from "../../../config/constants.js";
+import { NOTIFICATION_CHANNELS, NOTIFICATION_EVENT_IDS } from "../../../config/notifications.js";
 import { signInSchema, signUpSchema } from "../auth/auth.schemas.js";
 
 const ALLOWED_IMAGE_MIME_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
@@ -43,3 +44,11 @@ export const changePasswordSchema = z
   });
 
 export type ChangePasswordValues = z.infer<typeof changePasswordSchema>;
+
+export const notificationPreferenceSchema = z.object({
+  event: z.enum(NOTIFICATION_EVENT_IDS),
+  channel: z.enum(NOTIFICATION_CHANNELS),
+  enabled: z.boolean(),
+});
+
+export type NotificationPreferenceValues = z.infer<typeof notificationPreferenceSchema>;

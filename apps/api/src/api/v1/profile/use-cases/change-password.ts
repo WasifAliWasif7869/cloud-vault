@@ -1,7 +1,7 @@
 import bcrypt from "bcrypt";
 import UserModel from "../../../../db/models/user.model.js";
 import { AppError } from "../../../../lib/app-error.js";
-import { queueEmail } from "../../../../queues/send-email.js";
+import { notifyUser } from "../../../../lib/notifications/notify-user.js";
 import { invalidateCachedUser } from "../../../../redis/user-cache.js";
 import type { ChangePasswordValues } from "../profile.schema.js";
 import { revokeAllSessions } from "./revoke-all-sessions.js";
@@ -31,9 +31,18 @@ export const changePassword = async (
     await revokeAllSessions(currentUser._id, currentSessionId);
   }
 
-  await queueEmail({
-    name: "passwordChanged",
-    to: user.email,
-    props: { name: user.name, signedOutOtherDevices: data.signOutOtherDevices },
+  await notifyUser({
+    userId: currentUser._id,
+    event: "passwordChanged",
+    email: ({ name, email }) => ({
+      name: "passwordChanged",
+      to: email,
+      props: { name, signedOutOtherDevices: data.signOutOtherDevices },
+    }),
+    inApp: {
+      title: "Your password was changed",
+      message: "If this wasn't you, reset your password and sign out your other devices right away.",
+      tone: "warning",
+    },
   });
 };

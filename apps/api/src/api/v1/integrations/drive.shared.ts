@@ -12,6 +12,7 @@ import DocumentsModel, { type DocumentsModelType } from "../../../db/models/docu
 import { AppError } from "../../../lib/app-error.js";
 import { generateUUID, isGoogleDriveFolder, tryFn } from "../../../lib/global-functions.js";
 import { getUserDriveClient } from "../../../lib/google-auth.js";
+import { notifyUser } from "../../../lib/notifications/notify-user.js";
 import { bucketFileCleaner } from "../../../queues/bucket-file-cleaner.js";
 import { cancelScheduledDeletion, scheduleDeletion } from "../documents/queues/delete-trashed-document.js";
 
@@ -165,7 +166,8 @@ export const createDriveClientForConnector = (connector: ConnectorDocument): Dri
 };
 
 export const invalidateDriveAuth = async (connector: ConnectorDocument, errorCode: ConnectorErrorCode) => {
-  await ConnectorModel.findByIdAndUpdate(connector.id, {
+  // Returns the pre-update document, so we only notify on the transition into the error state.
+  const previous = await ConnectorModel.findByIdAndUpdate(connector.id, {
     $set: {
       accessToken: null,
       refreshToken: null,
@@ -173,6 +175,23 @@ export const invalidateDriveAuth = async (connector: ConnectorDocument, errorCod
       status: "error",
       errorCode,
       errorMessage: CONNECTOR_ERROR_MESSAGES[errorCode],
+    },
+  }).lean();
+  if (!previous || previous.status === "error") return;
+
+  const { name: connectorName, accountEmail } = previous;
+  await notifyUser({
+    userId: previous.userId.toString(),
+    event: "driveDisconnected",
+    email: ({ name, email }) => ({
+      name: "driveDisconnected",
+      to: email,
+      props: { name, connectorName, accountEmail, reason: CONNECTOR_ERROR_MESSAGES[errorCode] },
+    }),
+    inApp: {
+      title: "Google Drive disconnected",
+      message: `${connectorName} (${accountEmail}) needs to be reconnected to keep syncing.`,
+      tone: "error",
     },
   });
 };
@@ -185,10 +204,27 @@ export const markConnectorActive = async (connectorId: string) => {
 };
 
 export const markConnectorSyncFailed = async (connectorId: string) => {
-  await ConnectorModel.updateOne(
+  const previous = await ConnectorModel.findOneAndUpdate(
     { _id: connectorId, status: { $ne: "error" } },
     { $set: { status: "warning", errorCode: "sync_failed", errorMessage: CONNECTOR_ERROR_MESSAGES.sync_failed } },
-  );
+  ).lean();
+  if (!previous || previous.status === "warning") return;
+
+  const { name: connectorName, accountEmail } = previous;
+  await notifyUser({
+    userId: previous.userId.toString(),
+    event: "driveSyncFailed",
+    email: ({ name, email }) => ({
+      name: "driveSyncFailed",
+      to: email,
+      props: { name, connectorName, accountEmail },
+    }),
+    inApp: {
+      title: "Google Drive sync failed",
+      message: `Syncing ${connectorName} ran into a problem. We'll keep retrying automatically.`,
+      tone: "warning",
+    },
+  });
 };
 
 export const enqueueThumbnailCleanup = async (userId: string, documentIds: string[]) => {

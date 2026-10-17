@@ -3,7 +3,7 @@ import DocumentsModel from "../../../../db/models/documents.model.js";
 
 type StorageUsageAggregation = { used: number };
 
-export const getStorageUsage = async (user: AuthUserType) => {
+export const getStorageUsage = async (user: Pick<AuthUserType, "_id" | "subscription">) => {
   const [usage] = await DocumentsModel.aggregate<StorageUsageAggregation>([
     {
       $match: {

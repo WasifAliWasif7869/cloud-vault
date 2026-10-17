@@ -9,6 +9,11 @@ import { SubscriptionActivatedEmail } from "./templates/subscription-activated.j
 import { SubscriptionCancelScheduledEmail } from "./templates/subscription-cancel-scheduled.js";
 import { SubscriptionEndedEmail } from "./templates/subscription-ended.js";
 import { SubscriptionResumedEmail } from "./templates/subscription-resumed.js";
+import { DriveDisconnectedEmail } from "./templates/drive-disconnected.js";
+import { DriveSyncFailedEmail } from "./templates/drive-sync-failed.js";
+import { StorageAlmostFullEmail } from "./templates/storage-almost-full.js";
+import { VideoFailedEmail } from "./templates/video-failed.js";
+import { VideoReadyEmail } from "./templates/video-ready.js";
 import { WelcomeEmail } from "./templates/welcome.js";
 import { APP_NAME } from "./theme.js";
 
@@ -56,6 +61,26 @@ const emailTemplates = {
   paymentReceived: (props: ComponentProps<typeof PaymentReceivedEmail>) => ({
     subject: `Payment received for ${props.planName}`,
     react: createElement(PaymentReceivedEmail, props),
+  }),
+  videoReady: (props: ComponentProps<typeof VideoReadyEmail>) => ({
+    subject: `${props.fileName} is ready to watch`,
+    react: createElement(VideoReadyEmail, props),
+  }),
+  videoFailed: (props: ComponentProps<typeof VideoFailedEmail>) => ({
+    subject: `We couldn't process ${props.fileName}`,
+    react: createElement(VideoFailedEmail, props),
+  }),
+  storageAlmostFull: (props: ComponentProps<typeof StorageAlmostFullEmail>) => ({
+    subject: "Your storage is almost full",
+    react: createElement(StorageAlmostFullEmail, props),
+  }),
+  driveDisconnected: (props: ComponentProps<typeof DriveDisconnectedEmail>) => ({
+    subject: `Reconnect ${props.connectorName} to keep syncing`,
+    react: createElement(DriveDisconnectedEmail, props),
+  }),
+  driveSyncFailed: (props: ComponentProps<typeof DriveSyncFailedEmail>) => ({
+    subject: `Syncing ${props.connectorName} failed`,
+    react: createElement(DriveSyncFailedEmail, props),
   }),
 };
 

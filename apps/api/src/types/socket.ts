@@ -3,6 +3,7 @@ import type { DefaultEventsMap, Server, Socket } from "socket.io";
 import type { ClientActivity } from "../api/v1/activity/activity.serializer.js";
 import type { ClientDocument } from "../api/v1/documents/documents.serializer.js";
 import type { ClientSession } from "../api/v1/profile/profile.serializer.js";
+import type { NotificationEvent } from "../config/notifications.js";
 import { redisClient } from "../redis/index.js";
 export interface ThumbnailGeneratedPayload {
   documentId: string;
@@ -29,6 +30,15 @@ export interface ProcessingProgressPayload {
   progress: number;
 }
 
+export interface NotificationPayload {
+  id: string;
+  event: NotificationEvent;
+  title: string;
+  message: string;
+  tone: "info" | "success" | "warning" | "error";
+  createdAt: number;
+}
+
 export interface ZipPlanProgressPayload {
   requestId: string;
   checkedFiles: number;
@@ -50,6 +60,7 @@ export interface ServerToClientEvents {
   "sessions-revoked": (data: { sessionIds: string[] }) => void;
   "activity-added": (data: { activity: ClientActivity }) => void;
   "drive-sync-updated": (data: { connectorId: string }) => void;
+  notification: (data: NotificationPayload) => void;
 }
 
 export interface ClientToServerEvents {
@@ -119,4 +130,8 @@ export const emitZipPlanProgress = (userId: string, data: ZipPlanProgressPayload
 
 export const emitDriveSyncUpdated = (userId: string, connectorId: string) => {
   socketEmitter.to(userId).emit("drive-sync-updated", { connectorId });
+};
+
+export const emitNotification = (userId: string, notification: NotificationPayload) => {
+  socketEmitter.to(userId).emit("notification", notification);
 };
