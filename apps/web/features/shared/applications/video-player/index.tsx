@@ -1,7 +1,7 @@
 "use client";
 import "@vidstack/react/player/styles/default/theme.css";
 import "@vidstack/react/player/styles/default/layouts/video.css";
-import { MediaPlayer, MediaProvider } from "@vidstack/react";
+import { MediaPlayer, MediaProvider, Track } from "@vidstack/react";
 import {
   defaultLayoutIcons,
   DefaultVideoLayout,
@@ -14,6 +14,7 @@ import { useStoryboardThumbnails } from "./lib/use-storyboard-thumbnails";
 
 export default function VideoPlayer({ document }: { document: DocumentItem }) {
   const thumbnails = useStoryboardThumbnails(document.meta.storyboard);
+  const captions = document.meta.captions ?? [];
 
   return (
     <div className="flex min-h-0 grow">
@@ -24,7 +25,19 @@ export default function VideoPlayer({ document }: { document: DocumentItem }) {
         crossOrigin="use-credentials"
         onProviderChange={configureHlsProvider}
       >
-        <MediaProvider />
+        <MediaProvider>
+          {captions.map((caption) => (
+            <Track
+              key={caption.src}
+              src={caption.src}
+              kind="subtitles"
+              type="vtt"
+              label={caption.label}
+              language={caption.language ?? undefined}
+              default={caption.isForced}
+            />
+          ))}
+        </MediaProvider>
         <DefaultVideoLayout
           thumbnails={thumbnails}
           icons={defaultLayoutIcons}

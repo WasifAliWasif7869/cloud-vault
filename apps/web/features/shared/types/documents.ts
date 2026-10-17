@@ -38,7 +38,16 @@ export interface DocumentItem {
     interval?: number;
     duration?: number;
     storyboard?: string;
-  } & Record<string, string | number | boolean | null>;
+    captions?: CaptionTrack[];
+  } & Record<string, unknown>;
+}
+
+export interface CaptionTrack {
+  src: string;
+  label: string;
+  language: string | null;
+  isDefault: boolean;
+  isForced: boolean;
 }
 
 export interface DocumentsListResponse {
