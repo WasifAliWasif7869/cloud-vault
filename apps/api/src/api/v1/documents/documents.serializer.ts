@@ -58,7 +58,7 @@ export const serializeDocumentForClient = async (doc: DocumentWithFile) => {
     const captions =
       hlsPrefix && file && status === "ready"
         ? fileCaptions(file).map(({ file: captionFile, label, language, isDefault, isForced }, index) => ({
-            src: edgeMediaUrl(doc.documentId, `hls/${captionFile}`) ?? `${documentUrl}/captions/${index}.vtt`,
+            src: edgeMediaUrl(doc.documentId, `hls/${captionFile}`, version) ?? `${documentUrl}/captions/${index}.vtt`,
             label,
             language,
             isDefault,
@@ -70,7 +70,7 @@ export const serializeDocumentForClient = async (doc: DocumentWithFile) => {
     delete meta.hlsPrefix;
     delete meta.previewKey;
     const storyboard = hlsPrefix
-      ? (edgeMediaUrl(doc.documentId, "hls/thumbnails.vtt") ?? `${documentUrl}/storyboard.vtt`)
+      ? (edgeMediaUrl(doc.documentId, "hls/thumbnails.vtt", version) ?? `${documentUrl}/storyboard.vtt`)
       : hasSprites
         ? `${documentUrl}/storyboard.vtt`
         : null;
@@ -79,7 +79,7 @@ export const serializeDocumentForClient = async (doc: DocumentWithFile) => {
       status !== "ready" && mimeType.startsWith("video/")
         ? null
         : hlsPrefix
-          ? (edgeMediaUrl(doc.documentId, "hls/master.m3u8") ?? `${documentUrl}/hls/master.m3u8`)
+          ? (edgeMediaUrl(doc.documentId, "hls/master.m3u8", version) ?? `${documentUrl}/hls/master.m3u8`)
           : (original ?? streamUri ?? (await storage.generateSignedUrl(file?.bucketKey)));
     return {
       ...rest,

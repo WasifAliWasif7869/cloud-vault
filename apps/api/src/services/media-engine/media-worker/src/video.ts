@@ -305,7 +305,7 @@ const buildTranscodeArgs = (
   ]);
   const { audioTracks } = source;
   const audioArgs = audioTracks.length
-    ? [...audioTracks.flatMap((_, index) => ["-map", `0:a:${index}`]), "-c:a", "aac", "-b:a", "128k", "-ac", "2"]
+    ? [...audioTracks.flatMap((_, index) => ["-map", `0:a:${index}`]), "-af", "aresample=async=1000", "-c:a", "aac", "-b:a", "128k", "-ac", "2"]
     : [];
   const defaultAudio = Math.max(
     0,

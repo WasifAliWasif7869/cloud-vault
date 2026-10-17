@@ -11,6 +11,7 @@ const SESSION_COOKIE = "sid";
 const MAX_EDGE_CACHE_BYTES = 100 * 1024 * 1024;
 const DOCUMENT_PATH = /^\/d\/([^/]+)\/(.+)$/;
 const SESSION_TOKEN = /^[a-f0-9]{64}$/;
+const VERSIONED_HLS = /^hls@([a-z0-9]+)\/(.+)$/;
 const ACTIVE_CONTENT = /^(text\/html|application\/xhtml|image\/svg|text\/xml|application\/xml)/;
 
 const CONTENT_TYPES: Record<string, string> = {
@@ -78,9 +79,9 @@ const serveObject = async (
   ctx: ExecutionContext,
   key: string,
   grantedType?: string | null,
+  version = new URL(request.url).searchParams.get("v") ?? "",
 ) => {
   const cache = caches.default;
-  const version = new URL(request.url).searchParams.get("v") ?? "";
   const cacheKey = new Request(new URL(`/_cache/${key}?v=${encodeURIComponent(version)}`, request.url).toString());
   const isRange = request.headers.has("Range");
 
@@ -145,9 +146,10 @@ const handleDocumentAsset = async (
   });
   if (!authorization.ok) return respond(request, env, authorization.message, { status: authorization.status });
 
-  const target = resolveAssetKey(authorization.assets, asset);
+  const versioned = asset.match(VERSIONED_HLS);
+  const target = resolveAssetKey(authorization.assets, versioned ? `hls/${versioned[2]}` : asset);
   if (!target) return respond(request, env, "Not found", { status: 404 });
-  return serveObject(request, env, ctx, target.key, target.contentType);
+  return serveObject(request, env, ctx, target.key, target.contentType, versioned?.[1]);
 };
 
 export default {
