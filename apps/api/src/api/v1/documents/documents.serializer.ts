@@ -2,7 +2,6 @@ import { config } from "../../../config/index.js";
 import type { DocumentsModelType } from "../../../db/models/documents.model.js";
 import FileModel, { type FilesModelType } from "../../../db/models/file.model.js";
 import { edgeMediaUrl } from "../../../lib/edge-media.js";
-import * as storage from "../../../lib/storage.js";
 import { fileCaptions } from "./files.shared.js";
 
 export type DocumentWithFile = DocumentsModelType & {
@@ -24,19 +23,13 @@ const driveSyncStatus = (doc: DocumentsModelType) => {
 export const serializeDocumentForClient = async (doc: DocumentWithFile) => {
   const { file: _joinedFile, ...rest } = doc;
   const mimeType = doc.mimeType || "";
-  const isStreamable = mimeType.startsWith("video/") || mimeType.startsWith("audio/") || mimeType.startsWith("image/");
-  const streamUri =
-    isStreamable && doc.documentId ? `${config.baseUrl}/api/v1/documents/${doc.documentId}/stream` : null;
 
   if (doc.source === "GoogleDrive" && doc.type === "file" && !doc.fileId) {
-    const storedThumbnail = doc.thumbnail?.startsWith("thumbnails/") ? doc.thumbnail : null;
     return {
       ...rest,
       status: driveSyncStatus(doc),
       fileUri: null,
-      thumbnail: storedThumbnail
-        ? (edgeMediaUrl(doc.documentId, "thumbnail") ?? (await storage.generateSignedUrl(storedThumbnail)))
-        : null,
+      thumbnail: doc.thumbnail?.startsWith("thumbnails/") ? edgeMediaUrl(doc.documentId, "thumbnail") : null,
     };
   }
 
@@ -45,11 +38,8 @@ export const serializeDocumentForClient = async (doc: DocumentWithFile) => {
   if (thumbnailKey.startsWith("thumbnails/") || doc.source === "uploaded" || file) {
     const status = file?.status ?? "ready";
     const version = (file as { updatedAt?: Date } | null)?.updatedAt ?? null;
-    const thumbnail = /^https?:\/\//.test(thumbnailKey)
-      ? null
-      : thumbnailKey
-        ? (edgeMediaUrl(doc.documentId, "thumbnail", version) ?? (await storage.generateSignedUrl(thumbnailKey)))
-        : null;
+    const thumbnail =
+      thumbnailKey && !/^https?:\/\//.test(thumbnailKey) ? edgeMediaUrl(doc.documentId, "thumbnail", version) : null;
     const meta: Record<string, unknown> = { ...doc.meta, ...file?.meta };
     const documentUrl = `${config.baseUrl}/api/v1/documents/${doc.documentId}`;
     const hlsPrefix = typeof meta.hlsPrefix === "string" ? meta.hlsPrefix : null;
@@ -57,8 +47,8 @@ export const serializeDocumentForClient = async (doc: DocumentWithFile) => {
     const hasSprites = Array.isArray(spriteUris) && spriteUris.length > 0;
     const captions =
       hlsPrefix && file && status === "ready"
-        ? fileCaptions(file).map(({ file: captionFile, label, language, isDefault, isForced }, index) => ({
-            src: edgeMediaUrl(doc.documentId, `hls/${captionFile}`, version) ?? `${documentUrl}/captions/${index}.vtt`,
+        ? fileCaptions(file).map(({ file: captionFile, label, language, isDefault, isForced }) => ({
+            src: edgeMediaUrl(doc.documentId, `hls/${captionFile}`, version),
             label,
             language,
             isDefault,
@@ -70,17 +60,18 @@ export const serializeDocumentForClient = async (doc: DocumentWithFile) => {
     delete meta.hlsPrefix;
     delete meta.previewKey;
     const storyboard = hlsPrefix
-      ? (edgeMediaUrl(doc.documentId, "hls/thumbnails.vtt", version) ?? `${documentUrl}/storyboard.vtt`)
+      ? edgeMediaUrl(doc.documentId, "hls/thumbnails.vtt", version)
       : hasSprites
         ? `${documentUrl}/storyboard.vtt`
         : null;
-    const original = file?.bucketKey ? edgeMediaUrl(doc.documentId, "original", version) : null;
     const fileUri =
       status !== "ready" && mimeType.startsWith("video/")
         ? null
         : hlsPrefix
-          ? (edgeMediaUrl(doc.documentId, "hls/master.m3u8", version) ?? `${documentUrl}/hls/master.m3u8`)
-          : (original ?? streamUri ?? (await storage.generateSignedUrl(file?.bucketKey)));
+          ? edgeMediaUrl(doc.documentId, "hls/master.m3u8", version)
+          : file?.bucketKey
+            ? edgeMediaUrl(doc.documentId, "original", version)
+            : null;
     return {
       ...rest,
       status,
@@ -90,7 +81,7 @@ export const serializeDocumentForClient = async (doc: DocumentWithFile) => {
     };
   }
 
-  return streamUri ? { ...rest, fileUri: streamUri } : rest;
+  return rest;
 };
 
 export type ClientDocument = Awaited<ReturnType<typeof serializeDocumentForClient>>;

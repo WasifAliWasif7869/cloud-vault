@@ -69,10 +69,8 @@ export const config = {
   // Set in production (e.g. ".yourdomain.com") so the media Worker on a sibling
   // subdomain receives the session cookie. Leave unset on localhost.
   sessionCookieDomain: process.env.SESSION_COOKIE_DOMAIN || undefined,
-  mediaCdn: process.env.MEDIA_CDN_URL
-    ? {
-        url: process.env.MEDIA_CDN_URL.replace(/\/$/, ""),
-        workerSecret: requireEnv("CDN_SECRET"),
-      }
-    : null,
+  mediaCdn: {
+    url: requireEnv("MEDIA_CDN_URL").replace(/\/$/, ""),
+    workerSecret: requireEnv("CDN_SECRET"),
+  },
 } as const;

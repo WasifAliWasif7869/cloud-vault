@@ -4,8 +4,8 @@ import { config } from "../../../config/index.js";
 import { authorizeEdgeDocument } from "./use-cases/authorize-edge-document.js";
 
 const isCdnWorker = (provided: string | undefined) => {
-  const expected = config.mediaCdn?.workerSecret;
-  if (!expected || !provided) return false;
+  const expected = config.mediaCdn.workerSecret;
+  if (!provided) return false;
   const a = Buffer.from(provided);
   const b = Buffer.from(expected);
   return a.length === b.length && crypto.timingSafeEqual(a, b);
