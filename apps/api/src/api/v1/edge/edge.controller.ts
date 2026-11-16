@@ -3,7 +3,7 @@ import type { Request, Response } from "express";
 import { config } from "../../../config/index.js";
 import { authorizeEdgeDocument } from "./use-cases/authorize-edge-document.js";
 
-const isMediaWorker = (provided: string | undefined) => {
+const isCdnWorker = (provided: string | undefined) => {
   const expected = config.mediaCdn?.workerSecret;
   if (!expected || !provided) return false;
   const a = Buffer.from(provided);
@@ -12,7 +12,7 @@ const isMediaWorker = (provided: string | undefined) => {
 };
 
 export const authorizeDocument = async (req: Request, res: Response) => {
-  if (!isMediaWorker(req.get("x-media-worker-secret"))) return res.forbidden("Unknown caller");
+  if (!isCdnWorker(req.get("x-cdn-secret"))) return res.forbidden("Unknown caller");
   const sessionToken = req.get("x-session-token");
   if (!sessionToken) return res.unauthorized("Missing session");
   const assets = await authorizeEdgeDocument({

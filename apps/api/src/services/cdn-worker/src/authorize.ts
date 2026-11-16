@@ -43,7 +43,7 @@ export const authorizeDocument = async ({
   try {
     response = await fetch(`${apiUrl}/api/v1/edge/documents/${encodeURIComponent(documentId)}`, {
       headers: {
-        "X-Media-Worker-Secret": workerSecret,
+        "X-CDN-Secret": workerSecret,
         "X-Session-Token": sessionToken,
         "X-Client-User-Agent": userAgent,
       },

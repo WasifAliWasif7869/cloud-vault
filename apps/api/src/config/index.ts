@@ -21,8 +21,6 @@ export const config = {
     clientId: requireEnv("GOOGLE_CLIENT_ID"),
     clientSecret: requireEnv("GOOGLE_CLIENT_SECRET"),
   },
-  cookieParserSecret: requireEnv("COOKIE_PARSER_SECRET"),
-  jwtSecret: requireEnv("JWT_SECRET"),
   zipPlanSecret: requireEnv("ZIP_PLAN_SECRET"),
   webhookBaseUrl: process.env.WEBHOOK_BASE_URL || requireEnv("BASE_URL"),
   r2AccessKeyId: requireEnv("CLOUDFLARE_R2_ACCESS_KEY_ID"),
@@ -72,6 +70,9 @@ export const config = {
   // subdomain receives the session cookie. Leave unset on localhost.
   sessionCookieDomain: process.env.SESSION_COOKIE_DOMAIN || undefined,
   mediaCdn: process.env.MEDIA_CDN_URL
-    ? { url: process.env.MEDIA_CDN_URL.replace(/\/$/, ""), workerSecret: requireEnv("MEDIA_WORKER_SECRET") }
+    ? {
+        url: process.env.MEDIA_CDN_URL.replace(/\/$/, ""),
+        workerSecret: requireEnv("CDN_SECRET"),
+      }
     : null,
 } as const;

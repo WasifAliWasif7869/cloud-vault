@@ -3,7 +3,7 @@ import { authorizeDocument, resolveAssetKey } from "./authorize";
 interface Env {
   BUCKET: R2Bucket;
   API_URL: string;
-  MEDIA_WORKER_SECRET: string;
+  CDN_SECRET: string;
   ALLOWED_ORIGINS: string;
 }
 
@@ -138,7 +138,7 @@ const handleDocumentAsset = async (
   }
   const authorization = await authorizeDocument({
     apiUrl: env.API_URL,
-    workerSecret: env.MEDIA_WORKER_SECRET,
+    workerSecret: env.CDN_SECRET,
     sessionToken: token,
     userAgent: request.headers.get("User-Agent") ?? "",
     documentId,
