@@ -74,7 +74,7 @@ services:
     image: cloudvault/media-worker:latest
     build:
       context: .
-      dockerfile: src/services/media-engine/media-worker/Dockerfile
+      dockerfile: src/services/media-worker/Dockerfile
     restart: unless-stopped
     init: true
     env_file:

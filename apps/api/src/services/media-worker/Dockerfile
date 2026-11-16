@@ -7,12 +7,12 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /opt/media
-COPY src/services/media-engine/media-worker/package.json \
-     src/services/media-engine/media-worker/package-lock.json ./
+COPY src/services/media-worker/package.json \
+     src/services/media-worker/package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 
-COPY src/services/media-engine/media-worker/server.ts ./
-COPY src/services/media-engine/media-worker/src ./src
+COPY src/services/media-worker/server.ts ./
+COPY src/services/media-worker/src ./src
 
 ENV NODE_ENV=production \
     MEDIA_WORKER_CONCURRENCY=2
