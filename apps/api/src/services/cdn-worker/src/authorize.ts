@@ -1,81 +1,65 @@
-export interface DocumentAssets {
-  thumbnail: { key: string } | null;
-  original: { key: string; contentType: string | null } | null;
-  hls: { prefix: string } | null;
-}
+import type { DocumentAssets } from "./assets";
+import type { Env } from "./env";
 
 export type Authorization =
   | { ok: true; assets: DocumentAssets }
-  | { ok: false; status: 401 | 403 | 404 | 502; message: string };
+  | { ok: false; status: 401 | 404 | 502; message: string };
+
+interface AuthorizeRequest {
+  sessionToken: string;
+  userAgent: string;
+  documentId: string;
+}
 
 const DECISION_TTL_SECONDS = 60;
 
-const sha256 = async (value: string) => {
+const sha256Hex = async (value: string) => {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 };
 
-const decisionCacheKey = async (sessionToken: string, userAgent: string, documentId: string) =>
-  new Request(
-    `https://edge-authz.internal/${await sha256(`${sessionToken}\n${userAgent}`)}/${encodeURIComponent(documentId)}`,
-  );
+const decisionCacheKey = async ({ sessionToken, userAgent, documentId }: AuthorizeRequest) => {
+  const caller = await sha256Hex(`${sessionToken}\n${userAgent}`);
+  return new Request(`https://edge-authz.internal/${caller}/${encodeURIComponent(documentId)}`);
+};
 
-export const authorizeDocument = async ({
-  apiUrl,
-  workerSecret,
-  sessionToken,
-  userAgent,
-  documentId,
-  ctx,
-}: {
-  apiUrl: string;
-  workerSecret: string;
-  sessionToken: string;
-  userAgent: string;
-  documentId: string;
-  ctx: ExecutionContext;
-}): Promise<Authorization> => {
-  const cacheKey = await decisionCacheKey(sessionToken, userAgent, documentId);
-  const cached = await caches.default.match(cacheKey);
-  if (cached) return { ok: true, assets: await cached.json<DocumentAssets>() };
-
+const fetchDecision = async (env: Env, { sessionToken, userAgent, documentId }: AuthorizeRequest) => {
   let response: Response;
   try {
-    response = await fetch(`${apiUrl}/api/v1/edge/documents/${encodeURIComponent(documentId)}`, {
+    response = await fetch(`${env.API_URL}/api/v1/edge/documents/${encodeURIComponent(documentId)}`, {
       headers: {
-        "X-CDN-Secret": workerSecret,
+        "X-CDN-Secret": env.CDN_SECRET,
         "X-Session-Token": sessionToken,
         "X-Client-User-Agent": userAgent,
       },
     });
   } catch {
-    return { ok: false, status: 502, message: "Authorization service is unreachable" };
+    return { ok: false, status: 502, message: "Authorization service is unreachable" } satisfies Authorization;
   }
 
-  if (response.status === 401) return { ok: false, status: 401, message: "Session is invalid or expired" };
-  if (response.status === 404) return { ok: false, status: 404, message: "Not found" };
-  if (!response.ok) return { ok: false, status: 502, message: `Authorization failed (${response.status})` };
+  if (response.status === 401) return { ok: false, status: 401, message: "Session is invalid or expired" } as const;
+  if (response.status === 404) return { ok: false, status: 404, message: "Not found" } as const;
+  if (!response.ok) return { ok: false, status: 502, message: `Authorization failed (${response.status})` } as const;
 
   const { assets } = await response.json<{ assets: DocumentAssets }>();
-  ctx.waitUntil(
-    caches.default.put(
-      cacheKey,
-      new Response(JSON.stringify(assets), {
-        headers: { "Content-Type": "application/json", "Cache-Control": `max-age=${DECISION_TTL_SECONDS}` },
-      }),
-    ),
-  );
-  return { ok: true, assets };
+  return { ok: true, assets } as const;
 };
 
-export const resolveAssetKey = (assets: DocumentAssets, asset: string) => {
-  if (asset === "original")
-    return assets.original ? { key: assets.original.key, contentType: assets.original.contentType } : null;
-  if (asset === "thumbnail") return assets.thumbnail ? { key: assets.thumbnail.key, contentType: null } : null;
-  if (asset.startsWith("hls/") && assets.hls) {
-    const path = asset.slice("hls/".length);
-    if (!path || path.split("/").some((segment) => !segment || segment === "." || segment === "..")) return null;
-    return { key: `${assets.hls.prefix}/${path}`, contentType: null };
+export const authorizeDocument = async (
+  env: Env,
+  ctx: ExecutionContext,
+  request: AuthorizeRequest,
+): Promise<Authorization> => {
+  const cacheKey = await decisionCacheKey(request);
+  const cached = await caches.default.match(cacheKey);
+  if (cached) return { ok: true, assets: await cached.json<DocumentAssets>() };
+
+  const decision = await fetchDecision(env, request);
+  if (decision.ok) {
+    const entry = Response.json(decision.assets, {
+      headers: { "Cache-Control": `max-age=${DECISION_TTL_SECONDS}` },
+    });
+    ctx.waitUntil(caches.default.put(cacheKey, entry));
   }
-  return null;
+  return decision;
 };
