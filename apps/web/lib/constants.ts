@@ -1,3 +1,6 @@
+export const BACKEND_URL = process.env.NEXT_PUBLIC_BASE_BACKEND_URL!;
+export const API_BASE_URL = `${BACKEND_URL}/api/v1`;
+
 export const SESSION_ID_COOKIE_KEY = "sid";
 
 export const MAX_SIMPLE_FILES_SIZE = 5 * 1024 * 1024;

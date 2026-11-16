@@ -166,7 +166,7 @@ export const DocumentIcon = ({
         alt={document.name}
         width={60}
         height={60}
-        unoptimized={document.source === "GoogleDrive"}
+        unoptimized
         className={cn("rounded-md object-contain", className)}
       >
         {icon}

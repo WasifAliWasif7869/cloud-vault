@@ -1,4 +1,3 @@
-import { mediaCredentials } from "@/lib/media-cdn";
 import type { PDFViewerConfig } from "@embedpdf/react-pdf-viewer";
 
 const YARU_DARK = {
@@ -77,7 +76,7 @@ export const createViewerConfig = ({
   disabledCategories: VIEW_ONLY_CATEGORIES,
   documentManager: {
     initialDocuments: [
-      { url, name, requestOptions: { credentials: mediaCredentials(url) } },
+      { url, name, requestOptions: { credentials: "include" } },
     ],
   },
   export: { defaultFileName: name },

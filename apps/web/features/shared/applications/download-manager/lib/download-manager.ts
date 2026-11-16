@@ -1,6 +1,7 @@
 import { isAxiosError } from "axios";
 import pLimit from "p-limit";
 import { toast } from "sonner";
+import { API_BASE_URL } from "@/lib/constants";
 import { useDownloadStore } from "@/stores/use-download-store";
 import { DownloadItem, DownloadJobRecord, DownloadSource } from "../types";
 import { createZipPlan, getDownloadSource } from "./apis";
@@ -28,7 +29,7 @@ const PROGRESS_INTERVAL = 500;
 const SOURCE_REFRESH_MARGIN = 5 * 60 * 1000;
 const MAX_SEGMENT_RETRIES = 5;
 const MAX_PARALLEL_DOWNLOADS = 3;
-const ZIP_DOWNLOAD_URL = `${process.env.NEXT_PUBLIC_BASE_BACKEND_URL}/documents/zip/download`;
+const ZIP_DOWNLOAD_URL = `${API_BASE_URL}/documents/zip/download`;
 const UNSUPPORTED_BROWSER_MESSAGE =
   "Downloads need a Chromium-based browser such as Chrome or Edge.";
 const STALL_TIMEOUT = 8000;

@@ -1,10 +1,11 @@
 import axios, { AxiosRequestConfig } from "axios";
+import { API_BASE_URL } from "./constants";
 import { getBrowserTimezone } from "./date";
 import { clearDesktopSession } from "./desktop-session";
 import { AUTH_PATH_PREFIX, ROUTES } from "./routes";
 
 const axiosApi = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_BASE_BACKEND_URL,
+  baseURL: API_BASE_URL,
   withCredentials: true,
 });
 

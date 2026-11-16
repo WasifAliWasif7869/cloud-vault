@@ -1,5 +1,6 @@
 "use client";
 
+import { BACKEND_URL } from "@/lib/constants";
 import React from "react";
 import { io, Socket } from "socket.io-client";
 
@@ -13,7 +14,7 @@ export default function SocketProvider({
   children: React.ReactNode;
 }) {
   const [socket] = React.useState<Socket>(() =>
-    io(process.env.NEXT_PUBLIC_SOCKET_URL, {
+    io(BACKEND_URL, {
       withCredentials: true,
       autoConnect: false,
     }),
