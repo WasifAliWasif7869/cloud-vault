@@ -13,7 +13,7 @@
   ],
   "vars": {
     // Comma-separated frontend origins allowed to make credentialed requests.
-    "ALLOWED_ORIGINS": "http://localhost:3000,http://127.0.0.1:3000",
+    "ALLOWED_ORIGINS": "http://localhost:3000,http://127.0.0.1:3000,https://cloud-vault-frontend.wasifali.net",
     // Public URL of the backend; the Worker calls /api/v1/edge/documents/:id on it.
     // A deployed Worker cannot reach localhost — use `npm run dev` for local work.
     "API_URL": "https://cloud-vault-backend.wasifali.net",
