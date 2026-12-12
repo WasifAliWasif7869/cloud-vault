@@ -60,6 +60,9 @@ unauthenticated. See [src/services/rbi-engine/README.md](src/services/rbi-engine
 docker compose up --build
 ```
 
+The media worker encodes on the CPU by default. On a machine with an NVIDIA GPU, set
+`IS_GPU_MACHINE=true` in `.env` to give it the GPU (NVENC).
+
 In this mode set `RBI_WORKER_URL=http://rbi-worker:4200` in `.env`; the API reaches the
 worker by service name instead of the published port.
 

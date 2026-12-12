@@ -70,7 +70,8 @@ services:
       context: .
       dockerfile: src/services/rbi-engine/mediasoup-worker/Dockerfile
 
-  media-worker:
+  media-worker-gpu-false:
+    profiles: ["variant"]
     image: cloudvault/media-worker:latest
     build:
       context: .
@@ -84,6 +85,22 @@ services:
     depends_on:
       redis:
         condition: service_healthy
+
+  media-worker-gpu-true:
+    extends: media-worker-gpu-false
+    environment:
+      NVIDIA_DRIVER_CAPABILITIES: compute,video,utility
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu, video]
+
+  media-worker:
+    extends: media-worker-gpu-${IS_GPU_MACHINE:-false}
+    profiles: !reset []
 
   backend:
     build:
