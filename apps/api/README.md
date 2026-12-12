@@ -71,6 +71,8 @@ worker by service name instead of the published port.
 | Command | What it does |
 |---|---|
 | `pnpm dev` | API with hot reload (`tsx watch`) |
+| `pnpm dev:embed` | Embedding worker with hot reload (`embedFile` queue) |
+| `pnpm dev:media` | Media worker with hot reload (`mediaProcessing` queue) |
 | `pnpm build` | Type-check and emit to `dist/` |
 | `pnpm start` | Run the built server |
 | `pnpm lint` / `pnpm lint:fix` | Biome lint |
