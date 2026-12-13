@@ -5,6 +5,7 @@ import { Server } from "socket.io";
 import { createApp } from "./app.js";
 import { config } from "./config/index.js";
 import { connectToDB } from "./db/connection.js";
+import { closeModalInference, connectModalInference } from "./lib/modal-inference.js";
 import { socketAuthMiddleware } from "./middleware/socket.middleware.js";
 import connectToQdrant from "./qdrant/index.js";
 import connectToRedis from "./redis/index.js";
@@ -40,6 +41,7 @@ app.use((req, _res, next) => {
 await connectToDB();
 const res = await connectToRedis();
 await connectToQdrant();
+if (config.computeBackend === "modal") console.info("Modal ready", await connectModalInference());
 
 io.adapter(createAdapter(res.pubClient, res.subClient));
 
@@ -52,6 +54,7 @@ httpServer.listen(config.port, () => {
 const shutdown = async (signal: string) => {
   console.log(`Received ${signal}, shutting down`);
   await stopAllContainers();
+  closeModalInference();
   httpServer.close(() => process.exit(0));
   setTimeout(() => process.exit(0), 5000).unref();
 };

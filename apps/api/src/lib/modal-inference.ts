@@ -5,7 +5,7 @@ import type { KeyframeOptions, KeyframeVector } from "./media-extract.js";
 import { generateSignedUrl } from "./storage.js";
 
 const SIGNED_URL_TTL_SECONDS = 6 * 60 * 60;
-const METHODS = ["embed_texts", "embed_image", "embed_keyframes", "transcribe"] as const;
+const METHODS = ["embed_texts", "embed_query", "embed_image", "embed_keyframes", "transcribe"] as const;
 type MethodName = (typeof METHODS)[number];
 
 let client: ModalClient | null = null;
@@ -50,6 +50,8 @@ const signedUrl = async (key: string) => {
 
 export const modalInference = {
   embedTexts: (texts: string[]) => call<number[][]>("embed_texts", texts),
+  embedQuery: (query: string, visualPrompts: string[]) =>
+    call<{ text: number[]; visual: number[][] }>("embed_query", query, visualPrompts),
   embedImage: async (bucketKey: string) => call<number[] | undefined>("embed_image", await signedUrl(bucketKey)),
   transcribe: (url: string) => call<TranscriptSegment[]>("transcribe", url),
   embedKeyframes: (url: string, options: KeyframeOptions) =>

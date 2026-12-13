@@ -2,6 +2,8 @@ import {
   type AutomaticSpeechRecognitionOutput,
   type AutomaticSpeechRecognitionPipeline,
   AutoProcessor,
+  AutoTokenizer,
+  CLIPTextModelWithProjection,
   CLIPVisionModelWithProjection,
   env,
   type FeatureExtractionPipeline,
@@ -77,6 +79,14 @@ const useVisionModel = lazyModel(VISION_MODEL, async () => {
   return { processor, model, dispose: () => model.dispose() };
 });
 
+const useVisionTextModel = lazyModel(`${VISION_MODEL} (text)`, async () => {
+  const [tokenizer, model] = await Promise.all([
+    AutoTokenizer.from_pretrained(VISION_MODEL),
+    CLIPTextModelWithProjection.from_pretrained(VISION_MODEL, { dtype: "q8" }),
+  ]);
+  return { tokenizer, model, dispose: () => model.dispose() };
+});
+
 export const embedTexts = (texts: string[]) =>
   useTextModel(async (model) => {
     const vectors: number[][] = [];
@@ -110,4 +120,12 @@ export const embedImages = (images: Buffer[]) =>
       vectors.push(...(image_embeds.normalize(2, -1).tolist() as number[][]));
     }
     return vectors;
+  });
+
+export const embedVisionTexts = (texts: string[]) =>
+  useVisionTextModel(async ({ tokenizer, model }) => {
+    const { text_embeds } = (await model(tokenizer(texts, { padding: true, truncation: true }))) as {
+      text_embeds: Tensor;
+    };
+    return text_embeds.normalize(2, -1).tolist() as number[][];
   });

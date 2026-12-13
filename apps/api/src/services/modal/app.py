@@ -120,12 +120,21 @@ class Embedder:
     def load_models(self):
         import torch
         from sentence_transformers import SentenceTransformer
-        from transformers import AutoModelForSpeechSeq2Seq, AutoProcessor, CLIPImageProcessor, CLIPVisionModelWithProjection
+        from transformers import (
+            AutoModelForSpeechSeq2Seq,
+            AutoProcessor,
+            CLIPImageProcessor,
+            CLIPTextModelWithProjection,
+            CLIPTokenizer,
+            CLIPVisionModelWithProjection,
+        )
 
         started = time.perf_counter()
         self.text = SentenceTransformer(TEXT_MODEL, device="cpu", model_kwargs={"dtype": torch.float16})
         self.clip_processor = CLIPImageProcessor.from_pretrained(VISION_MODEL)
         self.clip = CLIPVisionModelWithProjection.from_pretrained(VISION_MODEL, dtype=torch.float16).eval()
+        self.clip_tokenizer = CLIPTokenizer.from_pretrained(VISION_MODEL)
+        self.clip_text = CLIPTextModelWithProjection.from_pretrained(VISION_MODEL, dtype=torch.float16).eval()
         self.speech_processor = AutoProcessor.from_pretrained(SPEECH_MODEL)
         self.speech_model = AutoModelForSpeechSeq2Seq.from_pretrained(SPEECH_MODEL, dtype=torch.float16).eval()
         models_volume.commit()
@@ -139,6 +148,7 @@ class Embedder:
         started = time.perf_counter()
         self.text.to("cuda")
         self.clip.to("cuda")
+        self.clip_text.to("cuda")
         self.speech = pipeline(
             "automatic-speech-recognition",
             model=self.speech_model.to("cuda"),
@@ -167,6 +177,19 @@ class Embedder:
         vectors = self.text.encode(texts, batch_size=32, normalize_embeddings=True, convert_to_numpy=True)
         print(f"embed_texts: {len(texts)} texts in {time.perf_counter() - started:.2f}s")
         return vectors.astype("float32").tolist()
+
+    @modal.method()
+    def embed_query(self, query, visual_prompts):
+        import torch
+
+        started = time.perf_counter()
+        text = self.text.encode([query], normalize_embeddings=True, convert_to_numpy=True)[0]
+        inputs = self.clip_tokenizer(visual_prompts, padding=True, truncation=True, return_tensors="pt").to("cuda")
+        with torch.no_grad():
+            embeds = self.clip_text(**inputs).text_embeds
+        visual = torch.nn.functional.normalize(embeds.float(), dim=-1)
+        print(f"embed_query: {time.perf_counter() - started:.3f}s")
+        return {"text": text.astype("float32").tolist(), "visual": visual.tolist()}
 
     @modal.method()
     def embed_image(self, url):

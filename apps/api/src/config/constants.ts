@@ -40,6 +40,23 @@ export const KEYFRAME_FALLBACK_SECONDS = 15;
 export const MAX_KEYFRAMES = 600;
 export const QDRANT_TEXT_COLLECTION = "text_chunks";
 export const QDRANT_VISUAL_COLLECTION = "visual_frames";
+export const SEARCH_RESULT_LIMIT = 50;
+export const SEARCH_MATCHES_PER_FILE = 3;
+export const SEARCH_TEXT_MIN_SCORE = 0.5;
+export const SEARCH_TEXT_MAX_SCORE = 0.8;
+export const SEARCH_VISUAL_MIN_SCORE = 0.025;
+export const SEARCH_VISUAL_MAX_SCORE = 0.08;
+export const SEARCH_VISUAL_PROMPT_PREFIX = "a photo of ";
+export const SEARCH_VISUAL_BASELINE_PROMPTS = [
+  "a photo.",
+  "an image.",
+  "a picture.",
+  "a video frame.",
+  "a screenshot.",
+  "a photo of something.",
+];
+export const SEARCH_MIN_CONFIDENCE = 0.35;
+export const SEARCH_NAME_CONFIDENCE = 0.8;
 
 export const PROVIDERS = {
   GOOGLE: "google",
