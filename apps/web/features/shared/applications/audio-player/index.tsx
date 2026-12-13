@@ -1,21 +1,40 @@
-import { DocumentIcon } from "../../common/documents/components";
-import { DocumentItem } from "../../types/documents";
+"use client";
+import "@vidstack/react/player/styles/default/theme.css";
+import "@vidstack/react/player/styles/default/layouts/audio.css";
+import { MediaPlayer, MediaProvider } from "@vidstack/react";
+import {
+  DefaultAudioLayout,
+  defaultLayoutIcons,
+} from "@vidstack/react/player/layouts/default";
+import { PlayableDocument } from "../../types/documents";
+import AudioArtwork from "./components/audio-artwork";
+import TrackInfo from "./components/track-info";
+import { AUDIO_PLAYER_THEME, audioSource } from "./lib/audio-player";
 
-export default function AudioPlayer({ document }: { document: DocumentItem }) {
+export default function AudioPlayer({
+  document,
+}: {
+  document: PlayableDocument;
+}) {
   return (
-    <div className="grow flex flex-col items-center justify-center gap-6 p-8">
-      <DocumentIcon document={document} className="size-24" />
-      <p className="text-sm text-foreground-strong text-center">
-        {document.name}
-      </p>
-      <audio
-        controls
+    <div className="flex min-h-0 grow items-center justify-center overflow-y-auto bg-linear-to-b from-surface-2 to-surface-0 p-6">
+      <MediaPlayer
+        className="max-w-md"
+        title={document.name}
+        src={audioSource(document)}
+        viewType="audio"
+        crossOrigin="use-credentials"
+        currentTime={document.startTime}
         autoPlay
-        src={document.fileUri!}
-        className="w-full max-w-md"
+        style={AUDIO_PLAYER_THEME}
       >
-        Your browser does not support the audio element.
-      </audio>
+        <MediaProvider />
+        <div className="flex w-full flex-col items-center gap-6">
+          <AudioArtwork />
+          <TrackInfo document={document} />
+          <DefaultAudioLayout icons={defaultLayoutIcons} colorScheme="dark" />
+        </div>
+      </MediaPlayer>
     </div>
   );
 }

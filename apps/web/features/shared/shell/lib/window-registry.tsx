@@ -1,12 +1,15 @@
+import AudioPlayerAppIcon from "@/components/icons/audio-player-app-icon";
 import ImageViewerAppIcon from "@/components/icons/image-viewer-app-icon";
 import VlcAppIcon from "@/components/icons/vlc-app-icon";
 import AudioPlayer from "@/features/shared/applications/audio-player";
 import ImageViewer from "@/features/shared/applications/image-viewer";
 import TextViewer from "@/features/shared/applications/text-viewer";
 import VideoPlayer from "@/features/shared/applications/video-player";
-import type { DocumentItem } from "@/features/shared/types/documents";
+import type {
+  DocumentItem,
+  PlayableDocument,
+} from "@/features/shared/types/documents";
 import {
-  FileAudioIcon,
   FilePenLineIcon,
   FileSpreadsheetIcon,
   FileTextIcon,
@@ -48,15 +51,15 @@ export const WINDOW_REGISTRY: Record<string, WindowKind> = {
   },
   "video-player": {
     Icon: VlcAppIcon,
-    render: (data) => <VideoPlayer document={data as DocumentItem} />,
+    render: (data) => <VideoPlayer document={data as PlayableDocument} />,
   },
   "pdf-viewer": {
     Icon: FileTextIcon,
     render: (data) => <PdfViewer document={data as DocumentItem} />,
   },
   "audio-player": {
-    Icon: FileAudioIcon,
-    render: (data) => <AudioPlayer document={data as DocumentItem} />,
+    Icon: AudioPlayerAppIcon,
+    render: (data) => <AudioPlayer document={data as PlayableDocument} />,
   },
   "text-viewer": {
     Icon: FileTextIcon,
