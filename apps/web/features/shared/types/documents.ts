@@ -42,6 +42,8 @@ export interface DocumentItem {
   } & Record<string, unknown>;
 }
 
+export type PlayableDocument = DocumentItem & { startTime?: number };
+
 export interface CaptionTrack {
   src: string;
   label: string;

@@ -15,7 +15,10 @@ export function useOpenDocument() {
   const { isTrashed } = useDocumentsSection();
   const { setParentId } = useDocumentFilters();
 
-  return (document: DocumentItem) => {
+  return (
+    document: DocumentItem,
+    { startTime }: { startTime?: number } = {},
+  ) => {
     if (pendingStatus(document)) return;
     if (document.type === "folder") {
       if (isTrashed) return;
@@ -29,7 +32,7 @@ export function useOpenDocument() {
     } else if (document.mimeType.startsWith("video/")) {
       openWindow({
         id: "video-player",
-        data: document,
+        data: { ...document, startTime },
         meta: { title: document.name, color: "violet" },
       });
     } else if (document.mimeType === "application/pdf") {
@@ -59,7 +62,7 @@ export function useOpenDocument() {
     } else if (document.mimeType.startsWith("audio/")) {
       openWindow({
         id: "audio-player",
-        data: document,
+        data: { ...document, startTime },
         meta: { title: document.name, color: "teal" },
       });
     } else if (document.mimeType.startsWith("text/")) {

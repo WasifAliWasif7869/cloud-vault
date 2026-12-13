@@ -50,10 +50,12 @@ interface InputWithIconProps extends VariantProps<
   className?: string;
   disabled?: boolean;
   label?: React.ReactNode;
+  hideLabel?: boolean;
   description?: React.ReactNode;
   autoComplete?: string;
   autoFocus?: boolean;
   required?: boolean;
+  children?: React.ReactNode;
 }
 
 export default function InputWithIcon({
@@ -65,11 +67,13 @@ export default function InputWithIcon({
   className,
   disabled: parentDisabled = false,
   label,
+  hideLabel = false,
   description,
   autoComplete,
   autoFocus,
   required = false,
   size,
+  children,
 }: InputWithIconProps) {
   const [showPassword, setShowPassword] = useState(false);
   const {
@@ -94,7 +98,7 @@ export default function InputWithIcon({
   return (
     <div className="flex flex-col gap-2">
       {label && (
-        <Label htmlFor={inputId}>
+        <Label htmlFor={inputId} className={hideLabel ? "sr-only" : undefined}>
           {label}
           {required && (
             <span aria-hidden="true" className="text-destructive-text">
@@ -124,6 +128,10 @@ export default function InputWithIcon({
           aria-invalid={!!error || undefined}
           aria-describedby={describedBy}
         />
+
+        {children && (
+          <InputGroupAddon align="inline-end">{children}</InputGroupAddon>
+        )}
 
         {isPassword && (
           <InputGroupAddon align="inline-end">

@@ -7,12 +7,16 @@ import {
   DefaultVideoLayout,
 } from "@vidstack/react/player/layouts/default";
 
-import { DocumentItem } from "../../types/documents";
+import { PlayableDocument } from "../../types/documents";
 import StoryboardTimeSlider from "./components/storyboard-time-slider";
 import { configureHlsProvider, videoSource } from "./lib/hls-provider";
 import { useStoryboardThumbnails } from "./lib/use-storyboard-thumbnails";
 
-export default function VideoPlayer({ document }: { document: DocumentItem }) {
+export default function VideoPlayer({
+  document,
+}: {
+  document: PlayableDocument;
+}) {
   const thumbnails = useStoryboardThumbnails(document.meta.storyboard);
   const captions = document.meta.captions ?? [];
 
@@ -23,6 +27,7 @@ export default function VideoPlayer({ document }: { document: DocumentItem }) {
         title={document.name}
         src={videoSource(document)}
         crossOrigin="use-credentials"
+        currentTime={document.startTime}
         onProviderChange={configureHlsProvider}
       >
         <MediaProvider>

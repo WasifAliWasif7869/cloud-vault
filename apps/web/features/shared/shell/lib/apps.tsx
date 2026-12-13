@@ -3,7 +3,7 @@ import Logo from "@/components/icons/logo";
 import SettingsAppIcon from "@/components/icons/settings-app-icon";
 import type { WindowColor } from "@/lib/floating-window-constants";
 import type { WindowRect } from "@/stores/use-windows-store";
-import { BarChart2 } from "lucide-react";
+import { BarChart2, Sparkles } from "lucide-react";
 import dynamic from "next/dynamic";
 import type { ComponentType, ReactNode } from "react";
 import FilesWindowBody from "../files-window/files-window-body";
@@ -16,6 +16,11 @@ const BrowserApp = dynamic(
 const Analytics = dynamic(() => import("@/features/analytics"), {
   ssr: false,
 });
+
+const SemanticSearch = dynamic(
+  () => import("@/features/shared/applications/semantic-search"),
+  { ssr: false },
+);
 
 const AccountSettings = dynamic(
   () => import("@/features/shared/applications/account-settings"),
@@ -46,6 +51,14 @@ export const SHELL_APPS: ShellApp[] = [
     Icon: BrowserAppIcon,
     color: "blue",
     render: <BrowserApp />,
+  },
+  {
+    id: "smart-search",
+    label: "Smart Search",
+    Icon: Sparkles,
+    color: "teal",
+    render: <SemanticSearch />,
+    rect: { width: 900, height: 680 },
   },
   {
     id: "analytics",
