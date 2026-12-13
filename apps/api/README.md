@@ -63,6 +63,12 @@ docker compose up --build
 The media worker encodes on the CPU by default. On a machine with an NVIDIA GPU, set
 `IS_GPU_MACHINE=true` in `.env` to give it the GPU (NVENC).
 
+To offload video transcoding and embedding inference to rented GPUs instead, deploy the Modal
+app once (`pnpm modal:deploy`, after the one-time secret setup in `.env.example`) and set
+`COMPUTE_BACKEND=modal` with the `MODAL_*` variables. Both workers check the credentials and the
+deployed app at startup. The flag is read when each worker starts, so restarting with a
+different value switches every pending job.
+
 In this mode set `RBI_WORKER_URL=http://rbi-worker:4200` in `.env`; the API reaches the
 worker by service name instead of the published port.
 
@@ -73,6 +79,7 @@ worker by service name instead of the published port.
 | `pnpm dev` | API with hot reload (`tsx watch`) |
 | `pnpm dev:embed` | Embedding worker with hot reload (`embedFile` queue) |
 | `pnpm dev:media` | Media worker with hot reload (`mediaProcessing` queue) |
+| `pnpm modal:deploy` | Deploy the Modal GPU app (`src/services/modal/app.py`) |
 | `pnpm build` | Type-check and emit to `dist/` |
 | `pnpm start` | Run the built server |
 | `pnpm lint` / `pnpm lint:fix` | Biome lint |

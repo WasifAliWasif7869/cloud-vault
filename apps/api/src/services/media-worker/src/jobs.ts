@@ -35,3 +35,10 @@ export interface VideoMeta {
 export type MediaProcessedJob = MediaProcessingJob & {
   result: { ok: true; meta: VideoMeta | null } | { ok: false; error: string };
 };
+
+export const REMOTE_EVENT_PREFIX = "@@media-event ";
+
+export type RemoteEvent =
+  | { type: "progress"; percent: number }
+  | { type: "result"; meta: VideoMeta | null }
+  | { type: "error"; message: string; unrecoverable: boolean };

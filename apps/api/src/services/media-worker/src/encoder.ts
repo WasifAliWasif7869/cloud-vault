@@ -28,11 +28,8 @@ let detected: Promise<VideoEncoder> | null = null;
 export const detectVideoEncoder = () => {
   detected ??= (async () => {
     if (config.videoEncoder === "cpu") return "cpu";
-    const nvenc = await canEncodeWithNvenc();
-    if (config.videoEncoder === "nvenc" && !nvenc) {
-      console.warn("MEDIA_VIDEO_ENCODER=nvenc but NVENC is unavailable; falling back to CPU encoding");
-    }
-    return nvenc ? "nvenc" : "cpu";
+    if (config.videoEncoder === "nvenc") return "nvenc";
+    return (await canEncodeWithNvenc()) ? "nvenc" : "cpu";
   })();
   return detected;
 };

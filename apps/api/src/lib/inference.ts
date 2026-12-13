@@ -1,0 +1,27 @@
+import { config } from "../config/index.js";
+import { embedImages, embedTexts } from "./ai-models.js";
+import { extractKeyframes, type KeyframeOptions, type KeyframeVector, transcribeMedia } from "./media-extract.js";
+import { modalInference } from "./modal-inference.js";
+import { getFileStream } from "./storage.js";
+
+const readBuffer = async (key: string) => {
+  const object = await getFileStream(key);
+  if (!object.Body) throw new Error(`Failed to read ${key}`);
+  return Buffer.from(await object.Body.transformToByteArray());
+};
+
+const localInference = {
+  embedTexts,
+  embedImage: async (bucketKey: string) => {
+    const [vector] = await embedImages([await readBuffer(bucketKey)]);
+    return vector;
+  },
+  transcribe: transcribeMedia,
+  embedKeyframes: async (url: string, options: KeyframeOptions): Promise<KeyframeVector[]> => {
+    const frames = await extractKeyframes(url, options);
+    const vectors = await embedImages(frames.map((frame) => frame.image));
+    return frames.map((frame, index) => ({ timestamp: frame.timestamp, vector: vectors[index] ?? [] }));
+  },
+};
+
+export const inference = config.computeBackend === "modal" ? modalInference : localInference;

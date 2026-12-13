@@ -11,9 +11,9 @@ import {
   QDRANT_VISUAL_COLLECTION,
 } from "../../../../config/constants.js";
 import FileModel, { type FilesModelType } from "../../../../db/models/file.model.js";
-import { embedImages, embedTexts } from "../../../../lib/ai-models.js";
-import { extractKeyframes, extractPdfPages, probeMedia, transcribeMedia } from "../../../../lib/media-extract.js";
-import { generateSignedUrl, getFileStream, getFileText } from "../../../../lib/storage.js";
+import { inference } from "../../../../lib/inference.js";
+import { extractPdfPages, probeMedia } from "../../../../lib/media-extract.js";
+import { generateSignedUrl, getFileText } from "../../../../lib/storage.js";
 import { ensureEmbeddingCollections, qdrantClient } from "../../../../qdrant/index.js";
 import {
   chunkCode,
@@ -47,12 +47,6 @@ const toPayload = (record: Record<string, PayloadValue>) =>
     ),
   );
 
-const readBuffer = async (key: string) => {
-  const object = await getFileStream(key);
-  if (!object.Body) throw new Error(`Failed to read ${key}`);
-  return Buffer.from(await object.Body.transformToByteArray());
-};
-
 const signedUrl = async (key: string) => {
   const url = await generateSignedUrl(key, SIGNED_URL_TTL_SECONDS);
   if (!url) throw new Error(`Failed to sign ${key}`);
@@ -61,15 +55,14 @@ const signedUrl = async (key: string) => {
 
 const keyframes = async (url: string, duration: number): Promise<VisualFrame[]> => {
   const minGapSeconds = Math.max(KEYFRAME_MIN_GAP_SECONDS, Math.ceil(duration / MAX_KEYFRAMES));
-  const frames = await extractKeyframes(url, {
+  const frames = await inference.embedKeyframes(url, {
     sceneThreshold: KEYFRAME_SCENE_THRESHOLD,
     minGapSeconds,
     fallbackSeconds: Math.max(KEYFRAME_FALLBACK_SECONDS, minGapSeconds),
     maxFrames: MAX_KEYFRAMES,
   });
-  const vectors = await embedImages(frames.map((frame) => frame.image));
-  return frames.map((frame, index) => ({
-    vector: vectors[index] ?? [],
+  return frames.map((frame) => ({
+    vector: frame.vector,
     payload: { kind: "keyframe", timestamp: frame.timestamp },
   }));
 };
@@ -95,13 +88,13 @@ const extract = async (kind: EmbeddingKind, file: FilesModelType): Promise<Extra
     case "video": {
       const url = await signedUrl(file.bucketKey);
       const { duration, hasAudio, hasVideo } = await probeMedia(url);
-      const chunks = hasAudio ? chunkTranscript(await transcribeMedia(url)) : [];
+      const chunks = hasAudio ? chunkTranscript(await inference.transcribe(url)) : [];
       const frames = kind === "video" && hasVideo ? await keyframes(url, duration) : [];
       return { chunks, frames };
     }
     case "image": {
       if (size > MAX_EMBEDDABLE_IMAGE_SIZE) return none;
-      const [vector] = await embedImages([await readBuffer(file.bucketKey)]);
+      const vector = await inference.embedImage(file.bucketKey);
       return { chunks: [], frames: vector ? [{ vector, payload: { kind: "image" } }] : [] };
     }
   }
@@ -132,7 +125,7 @@ export const embedFile = async (fileId: string) => {
   if (!kind) return { skipped: "unsupported" };
 
   const { chunks, frames } = await extract(kind, file);
-  const vectors = chunks.length ? await embedTexts(chunks.map((chunk) => chunk.text)) : [];
+  const vectors = chunks.length ? await inference.embedTexts(chunks.map((chunk) => chunk.text)) : [];
 
   await deleteFileEmbeddings(fileId);
   await ensureEmbeddingCollections();

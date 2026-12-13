@@ -1,17 +1,26 @@
 import { type Job, Queue, UnrecoverableError, Worker } from "bullmq";
-import { config } from "./src/config.ts";
+import { config, requireEnv } from "./src/config.ts";
 import { detectVideoEncoder } from "./src/encoder.ts";
-import { generateImageThumbnail } from "./src/image.ts";
 import {
   MEDIA_PROCESSED_QUEUE,
   MEDIA_PROCESSING_QUEUE,
   type MediaProcessedJob,
   type MediaProcessingJob,
-  type VideoMeta,
 } from "./src/jobs.ts";
-import { processVideo } from "./src/video.ts";
+import { closeModal, connectModal, runOnModal } from "./src/modal.ts";
+import { runMediaJob } from "./src/pipeline.ts";
 
-const connection = { url: config.redisUrl };
+const connection = { url: requireEnv("REDIS_URL") };
+
+if (config.computeBackend === "modal") {
+  console.info("connecting to Modal", { app: config.modal?.appName });
+  console.info("Modal ready", await connectModal());
+}
+
+const runJob = (data: MediaProcessingJob, onProgress: (percent: number) => void) =>
+  config.computeBackend === "modal" && data.type === "video"
+    ? runOnModal(data, onProgress)
+    : runMediaJob(data, onProgress);
 
 const mediaProcessedQueue = new Queue<MediaProcessedJob>(MEDIA_PROCESSED_QUEUE, {
   connection,
@@ -23,23 +32,19 @@ const mediaProcessedQueue = new Queue<MediaProcessedJob>(MEDIA_PROCESSED_QUEUE, 
   },
 });
 
-const processMedia = async (job: Job<MediaProcessingJob>): Promise<VideoMeta | null> => {
+const processMedia = (job: Job<MediaProcessingJob>) => {
   const { data } = job;
-  if (data.type === "image") {
-    await generateImageThumbnail(data.sourceKey, data.thumbnailKey);
-    return null;
-  }
   if (data.type === "video") {
-    console.info(`Media job ${job.id} (video) started`, { sourceKey: data.sourceKey, target: data.target });
-    return await processVideo({
-      ...data,
-      onProgress: (percent) => {
-        console.info(`Media job ${job.id} (video) progress ${percent}%`);
-        void job.updateProgress(percent).catch(console.error);
-      },
+    console.info(`Media job ${job.id} (video) started`, {
+      sourceKey: data.sourceKey,
+      target: data.target,
+      compute: config.computeBackend,
     });
   }
-  throw new UnrecoverableError(`Unsupported media job type ${(data as { type: unknown }).type}`);
+  return runJob(data, (percent) => {
+    console.info(`Media job ${job.id} (${data.type}) progress ${percent}%`);
+    void job.updateProgress(percent).catch(console.error);
+  });
 };
 
 const publishResult = (job: Job<MediaProcessingJob>, result: MediaProcessedJob["result"]) =>
@@ -59,8 +64,13 @@ const mediaWorker = new Worker<MediaProcessingJob>(
 );
 
 mediaWorker.on("ready", async () => {
-  const encoder = await detectVideoEncoder();
-  console.info("media worker listening", { queue: MEDIA_PROCESSING_QUEUE, concurrency: config.concurrency, encoder });
+  const encoder = config.computeBackend === "local" ? await detectVideoEncoder() : "remote";
+  console.info("media worker listening", {
+    queue: MEDIA_PROCESSING_QUEUE,
+    concurrency: config.concurrency,
+    compute: config.computeBackend,
+    encoder,
+  });
 });
 
 mediaWorker.on("completed", (job) => {
@@ -77,6 +87,7 @@ mediaWorker.on("failed", (job, error) => {
 const shutdown = async (signal: string) => {
   console.info("shutting down", { signal });
   setTimeout(() => process.exit(0), 30_000).unref();
+  await closeModal();
   await mediaWorker.close();
   await mediaProcessedQueue.close();
   process.exit(0);

@@ -148,14 +148,17 @@ export const transcribeMedia = async (url: string) => {
   return segments;
 };
 
+export type KeyframeOptions = {
+  sceneThreshold: number;
+  minGapSeconds: number;
+  fallbackSeconds: number;
+  maxFrames: number;
+};
+export type KeyframeVector = { timestamp: number; vector: number[] };
+
 export const extractKeyframes = (
   url: string,
-  {
-    sceneThreshold,
-    minGapSeconds,
-    fallbackSeconds,
-    maxFrames,
-  }: { sceneThreshold: number; minGapSeconds: number; fallbackSeconds: number; maxFrames: number },
+  { sceneThreshold, minGapSeconds, fallbackSeconds, maxFrames }: KeyframeOptions,
 ) =>
   withTempDir(async (dir) => {
     const sinceLast = "t-prev_selected_t";

@@ -4,6 +4,16 @@ const requireEnv = (key: string): string => {
   return value;
 };
 
+const COMPUTE_BACKENDS = ["local", "modal"] as const;
+
+const parseComputeBackend = (value: string) => {
+  const backend = COMPUTE_BACKENDS.find((candidate) => candidate === value);
+  if (!backend) throw new Error(`COMPUTE_BACKEND must be one of ${COMPUTE_BACKENDS.join(", ")}, got "${value}"`);
+  return backend;
+};
+
+const computeBackend = parseComputeBackend(process.env.COMPUTE_BACKEND ?? "local");
+
 export const config = {
   port: process.env.PORT ?? "4000",
   mongodbUri: requireEnv("MONGODB_URI"),
@@ -11,6 +21,16 @@ export const config = {
   redisUrl: requireEnv("REDIS_URL"),
   qdrantUrl: requireEnv("QDRANT_URL"),
   modelCacheDir: process.env.MODEL_CACHE_DIR || undefined,
+  embedWorkerConcurrency: Number(process.env.EMBED_WORKER_CONCURRENCY ?? "1"),
+  computeBackend,
+  modal:
+    computeBackend === "modal"
+      ? {
+          tokenId: requireEnv("MODAL_TOKEN_ID"),
+          tokenSecret: requireEnv("MODAL_TOKEN_SECRET"),
+          appName: process.env.MODAL_APP_NAME || "cloudvault",
+        }
+      : null,
   frontendBaseUrl: requireEnv("FRONTEND_BASE_URL"),
   allowedOrigins: (process.env.ALLOWED_ORIGINS ?? requireEnv("FRONTEND_BASE_URL"))
     .split(",")

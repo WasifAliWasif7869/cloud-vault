@@ -383,62 +383,87 @@ export const processVideo = async ({
   outputPrefix: string;
   onProgress: (percent: number) => void;
 }): Promise<VideoMeta> => {
+  const startedAt = Date.now();
+  const timings: Record<string, number> = {};
+  const timed = async <T>(phase: string, task: () => Promise<T>) => {
+    const phaseStartedAt = Date.now();
+    try {
+      return await task();
+    } finally {
+      timings[phase] = (Date.now() - phaseStartedAt) / 1000;
+    }
+  };
+
   const url = await generateSignedUrl(sourceKey);
-  const source = await probeVideo(url);
+  const source = await timed("probe", () => probeVideo(url));
   const interval = getOptimalInterval(source.duration);
 
   const outputDir = await fs.mkdtemp(path.join(os.tmpdir(), "video-"));
   try {
     await fs.mkdir(path.join(outputDir, "storyboards"));
-    await runProcess("ffmpeg", [
-      "-v",
-      "error",
-      "-ss",
-      String(source.duration / 2),
-      "-i",
-      url,
-      "-frames:v",
-      "1",
-      "-vf",
-      `scale='min(${POSTER_WIDTH},iw)':-2`,
-      "-q:v",
-      "3",
-      path.join(outputDir, "thumbnail.jpg"),
-    ]);
+    const createPoster = () =>
+      timed("poster", () =>
+        runProcess("ffmpeg", [
+          "-v",
+          "error",
+          "-ss",
+          String(source.duration / 2),
+          "-i",
+          url,
+          "-frames:v",
+          "1",
+          "-vf",
+          `scale='min(${POSTER_WIDTH},iw)':-2`,
+          "-q:v",
+          "3",
+          path.join(outputDir, "thumbnail.jpg"),
+        ]),
+      );
 
     const storyboardDir = path.join(outputDir, "storyboards");
     const transcode = async (encoder: VideoEncoder) => {
       const { args, renditions } = buildTranscodeArgs(url, outputDir, source, interval, encoder);
-      const startedAt = Date.now();
+      const transcodeStartedAt = Date.now();
       await runProcess("ffmpeg", args, trackTranscodeProgress(source.duration, onProgress));
-      console.info("video transcoded", { encoder, renditions, seconds: (Date.now() - startedAt) / 1000 });
+      console.info("video transcoded", { encoder, renditions, seconds: (Date.now() - transcodeStartedAt) / 1000 });
       return renditions;
     };
 
-    const encoder = await detectVideoEncoder();
-    const renditions = await transcode(encoder).catch(async (error: Error) => {
-      if (encoder === "cpu") throw error;
-      console.warn("NVENC transcode failed, retrying on CPU", { error: error.message.slice(0, 300) });
-      for (const entry of await fs.readdir(outputDir)) {
-        if (entry !== "thumbnail.jpg") await fs.rm(path.join(outputDir, entry), { recursive: true, force: true });
-      }
-      await fs.mkdir(storyboardDir);
-      return transcode("cpu");
-    });
+    const transcodeWithFallback = () =>
+      timed("transcode", async () => {
+        const encoder = await detectVideoEncoder();
+        return transcode(encoder).catch(async (error: Error) => {
+          if (encoder === "cpu") throw error;
+          console.warn("NVENC transcode failed, retrying on CPU", { error: error.message.slice(0, 300) });
+          for (const entry of await fs.readdir(outputDir)) {
+            if (entry !== "thumbnail.jpg") await fs.rm(path.join(outputDir, entry), { recursive: true, force: true });
+          }
+          await fs.mkdir(storyboardDir);
+          return transcode("cpu");
+        });
+      });
+
+    const [transcoded, poster] = await Promise.allSettled([transcodeWithFallback(), createPoster()]);
+    if (transcoded.status === "rejected") throw transcoded.reason;
+    if (poster.status === "rejected") throw poster.reason;
+    const renditions = transcoded.value;
 
     await labelAudioRenditions(outputDir, source.audioTracks);
-    const captions = await extractCaptions(url, outputDir, source.subtitleTracks);
+    const captions = await timed("captions", () => extractCaptions(url, outputDir, source.subtitleTracks));
 
     const frames = (await fs.readdir(storyboardDir)).filter((file) => file.endsWith(".png"));
     frames.sort();
     if (!frames.length) throw new Error("No storyboard sheets were produced");
-    const sheets: string[] = [];
-    for (const frame of frames) {
-      const sheet = frame.replace(/\.png$/, ".webp");
-      await sharp(path.join(storyboardDir, frame)).webp({ quality: 70 }).toFile(path.join(storyboardDir, sheet));
-      await fs.rm(path.join(storyboardDir, frame));
-      sheets.push(sheet);
-    }
+    const sheets = await timed("storyboard", async () => {
+      const converted: string[] = [];
+      for (const frame of frames) {
+        const sheet = frame.replace(/\.png$/, ".webp");
+        await sharp(path.join(storyboardDir, frame)).webp({ quality: 70 }).toFile(path.join(storyboardDir, sheet));
+        await fs.rm(path.join(storyboardDir, frame));
+        converted.push(sheet);
+      }
+      return converted;
+    });
     const { height: sheetHeight } = await sharp(path.join(storyboardDir, sheets[0]!)).metadata();
     const tileHeight = Math.round(sheetHeight / GRID_ROWS);
     await fs.writeFile(
@@ -446,7 +471,8 @@ export const processVideo = async ({
       buildStoryboardVtt(sheets, tileHeight, interval, source.duration),
     );
 
-    await uploadDirectory(outputDir, outputPrefix);
+    await timed("upload", () => uploadDirectory(outputDir, outputPrefix));
+    console.info("video processed", { ...timings, total: (Date.now() - startedAt) / 1000 });
 
     return {
       hlsPrefix: outputPrefix,

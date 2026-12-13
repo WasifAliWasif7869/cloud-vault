@@ -9,7 +9,7 @@ export const embedFileWorker = new Worker<{ fileId: string }>(
   },
   {
     connection: { url: config.redisUrl },
-    concurrency: 1,
+    concurrency: config.embedWorkerConcurrency,
   },
 );
 
