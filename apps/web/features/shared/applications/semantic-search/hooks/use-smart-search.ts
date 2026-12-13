@@ -8,9 +8,10 @@ export const useSmartSearch = () => {
 
   return useQuery({
     queryKey: ["smart-search", query],
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const response = await get<SmartSearchResponse>("/search", {
         params: { q: query },
+        signal,
       });
       return response.data;
     },
