@@ -12,7 +12,8 @@ const readBuffer = async (key: string) => {
 
 const localInference = {
   embedTexts,
-  embedQuery: async (query: string, visualPrompts: string[]) => {
+  embedQuery: async (query: string, visualPrompts: string[], signal: AbortSignal) => {
+    signal.throwIfAborted();
     const [[text = []], visual] = await Promise.all([embedTexts([query]), embedVisionTexts(visualPrompts)]);
     return { text, visual };
   },

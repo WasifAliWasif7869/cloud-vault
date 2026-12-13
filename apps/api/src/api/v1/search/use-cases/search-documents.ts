@@ -105,26 +105,30 @@ const searchCollection = async (
   { source, collectionName, minScore, maxScore }: (typeof SEMANTIC_SOURCES)[number],
   { vector, scale }: QueryVector,
   fileIds: string[],
+  signal: AbortSignal,
 ) => {
-  const { result } = await qdrantClient.api("points").queryGroups({
-    collectionName,
-    query: { variant: { case: "nearest", value: { variant: { case: "dense", value: { data: vector } } } } },
-    filter: {
-      must: [
-        {
-          conditionOneOf: {
-            case: "field",
-            value: { key: "fileId", match: { matchValue: { case: "keywords", value: { strings: fileIds } } } },
+  const { result } = await qdrantClient.api("points").queryGroups(
+    {
+      collectionName,
+      query: { variant: { case: "nearest", value: { variant: { case: "dense", value: { data: vector } } } } },
+      filter: {
+        must: [
+          {
+            conditionOneOf: {
+              case: "field",
+              value: { key: "fileId", match: { matchValue: { case: "keywords", value: { strings: fileIds } } } },
+            },
           },
-        },
-      ],
+        ],
+      },
+      groupBy: "fileId",
+      groupSize: BigInt(SEARCH_MATCHES_PER_FILE),
+      limit: BigInt(SEARCH_RESULT_LIMIT),
+      scoreThreshold: minScore / scale,
+      withPayload: { selectorOptions: { case: "enable", value: true } },
     },
-    groupBy: "fileId",
-    groupSize: BigInt(SEARCH_MATCHES_PER_FILE),
-    limit: BigInt(SEARCH_RESULT_LIMIT),
-    scoreThreshold: minScore / scale,
-    withPayload: { selectorOptions: { case: "enable", value: true } },
-  });
+    { signal },
+  );
 
   return (result?.groups ?? []).flatMap((group) =>
     group.hits.map((hit): [string, SearchMatch] => {
@@ -167,7 +171,7 @@ const resolveFolders = async (user: AuthUserType, parentIds: string[]) => {
   return names;
 };
 
-export const searchDocuments = async (user: AuthUserType, { q }: SearchDocumentsParams) => {
+export const searchDocuments = async (user: AuthUserType, { q }: SearchDocumentsParams, signal: AbortSignal) => {
   const userId = new mongoose.Types.ObjectId(user._id);
   const visibleFileFilter = { userId, type: "file" as const, trashed: { $ne: true } };
 
@@ -184,19 +188,22 @@ export const searchDocuments = async (user: AuthUserType, { q }: SearchDocuments
 
   let semanticMatches: [string, SearchMatch][] = [];
   if (fileIds.length) {
-    const { text, visual } = await inference.embedQuery(q, [
-      `${SEARCH_VISUAL_PROMPT_PREFIX}${q}`,
-      ...SEARCH_VISUAL_BASELINE_PROMPTS,
-    ]);
+    const { text, visual } = await inference.embedQuery(
+      q,
+      [`${SEARCH_VISUAL_PROMPT_PREFIX}${q}`, ...SEARCH_VISUAL_BASELINE_PROMPTS],
+      signal,
+    );
     const [visualQuery = [], ...baselines] = visual;
     const vectors = { text: toQueryVector(text), visual: visualContrast(visualQuery, baselines) };
     await ensureEmbeddingCollections();
     const ids = fileIds.map(String);
     const results = await Promise.all(
-      SEMANTIC_SOURCES.map((source) => searchCollection(source, vectors[source.source], ids)),
+      SEMANTIC_SOURCES.map((source) => searchCollection(source, vectors[source.source], ids, signal)),
     );
     semanticMatches = results.flat();
   }
+
+  signal.throwIfAborted();
 
   const matchesByFileId = Map.groupBy(semanticMatches, ([fileId]) => fileId);
   const documents = await DocumentsModel.aggregate<DocumentWithFile>([
@@ -228,6 +235,7 @@ export const searchDocuments = async (user: AuthUserType, { q }: SearchDocuments
     .sort((a, b) => b.relevance - a.relevance)
     .slice(0, SEARCH_RESULT_LIMIT);
 
+  signal.throwIfAborted();
   const folders = await resolveFolders(
     user,
     ranked.flatMap(({ doc }) => (doc.parentId ? [doc.parentId] : [])),

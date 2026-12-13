@@ -35,11 +35,26 @@ export const connectModalInference = async () => {
 
 export const closeModalInference = () => client?.close();
 
-const call = async <T>(name: MethodName, ...args: unknown[]): Promise<T> => {
+const methodFor = async (name: MethodName) => {
   await connectModalInference();
   const methods = await connection;
   if (!methods) throw new Error("Modal is not connected");
-  return (await methods[name].remote(args)) as T;
+  return methods[name];
+};
+
+const call = async <T>(name: MethodName, ...args: unknown[]): Promise<T> =>
+  (await (await methodFor(name)).remote(args)) as T;
+
+const callUntilAborted = async <T>(name: MethodName, signal: AbortSignal, ...args: unknown[]): Promise<T> => {
+  signal.throwIfAborted();
+  const { promise: aborted, reject } = Promise.withResolvers<never>();
+  const onAbort = () => reject(signal.reason);
+  signal.addEventListener("abort", onAbort, { once: true });
+  try {
+    return await Promise.race([call<T>(name, ...args), aborted]);
+  } finally {
+    signal.removeEventListener("abort", onAbort);
+  }
 };
 
 const signedUrl = async (key: string) => {
@@ -50,8 +65,8 @@ const signedUrl = async (key: string) => {
 
 export const modalInference = {
   embedTexts: (texts: string[]) => call<number[][]>("embed_texts", texts),
-  embedQuery: (query: string, visualPrompts: string[]) =>
-    call<{ text: number[]; visual: number[][] }>("embed_query", query, visualPrompts),
+  embedQuery: (query: string, visualPrompts: string[], signal: AbortSignal) =>
+    callUntilAborted<{ text: number[]; visual: number[][] }>("embed_query", signal, query, visualPrompts),
   embedImage: async (bucketKey: string) => call<number[] | undefined>("embed_image", await signedUrl(bucketKey)),
   transcribe: (url: string) => call<TranscriptSegment[]>("transcribe", url),
   embedKeyframes: (url: string, options: KeyframeOptions) =>
