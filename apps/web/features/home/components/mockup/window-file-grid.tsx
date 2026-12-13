@@ -1,8 +1,5 @@
 import FolderIcon from "@/components/icons/folder-icon";
-import JPG from "@/components/icons/files-cons/jpg";
-import MKV from "@/components/icons/files-cons/mkv";
-import MP3 from "@/components/icons/files-cons/mp3";
-import PNG from "@/components/icons/files-cons/png";
+import HomeFileIcon from "@/features/shared/applications/browser/components/files/home-file-icon";
 import WindowFileTile from "./window-file-tile";
 
 export default function WindowFileGrid() {
@@ -15,16 +12,24 @@ export default function WindowFileGrid() {
         <FolderIcon className="size-9" />
       </WindowFileTile>
       <WindowFileTile name="cover.png" meta="2.4 MB" selected>
-        <PNG className="size-9" />
+        <span className="size-9 [&>svg]:size-full">
+          <HomeFileIcon name="cover.png" />
+        </span>
       </WindowFileTile>
       <WindowFileTile name="teaser.mkv" meta="418 MB">
-        <MKV className="size-9" />
+        <span className="size-9 [&>svg]:size-full">
+          <HomeFileIcon name="teaser.mkv" />
+        </span>
       </WindowFileTile>
       <WindowFileTile name="notes.jpg" meta="880 KB">
-        <JPG className="size-9" />
+        <span className="size-9 [&>svg]:size-full">
+          <HomeFileIcon name="notes.jpg" />
+        </span>
       </WindowFileTile>
       <WindowFileTile name="demo.mp3" meta="6.1 MB">
-        <MP3 className="size-9" />
+        <span className="size-9 [&>svg]:size-full">
+          <HomeFileIcon name="demo.mp3" />
+        </span>
       </WindowFileTile>
     </div>
   );

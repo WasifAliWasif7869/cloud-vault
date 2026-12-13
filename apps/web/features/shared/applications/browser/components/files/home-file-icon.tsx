@@ -1,12 +1,6 @@
 import FolderIcon from "@/components/icons/folder-icon";
-import { customExtensions } from "@/features/shared/common/documents/file-type-icon/custom-extensions";
-import {
-  fallbackIcon,
-  fallbackTone,
-  fileToneMap,
-  iconMap,
-} from "@/features/shared/common/documents/file-type-icon/iconsMap";
-import { cn } from "@/lib/utils";
+import FileTypeIcon from "@/components/icons/files-cons/file-type-icon";
+import { resolveFileType } from "@/features/shared/common/documents/file-type-icon/file-type";
 import mime from "mime-types";
 
 export default function HomeFileIcon({
@@ -18,10 +12,10 @@ export default function HomeFileIcon({
 }) {
   if (folder) return <FolderIcon />;
 
-  const mimeType = mime.lookup(name) || "";
-  const mapKey = customExtensions[mimeType] || mime.extension(mimeType);
-  const key = typeof mapKey === "string" ? mapKey : "";
-  const Icon = iconMap[key] ?? fallbackIcon;
+  const { category, label, tone } = resolveFileType({
+    mimeType: mime.lookup(name) || "",
+    name,
+  });
 
-  return <Icon className={cn(fileToneMap[key] ?? fallbackTone)} />;
+  return <FileTypeIcon category={category} label={label} className={tone} />;
 }

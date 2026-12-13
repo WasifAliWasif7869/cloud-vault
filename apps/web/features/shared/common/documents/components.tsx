@@ -4,7 +4,6 @@ import { Badge } from "@/components/ui/badge";
 import { useRenameDocument } from "@/features/shared/hooks/use-rename-document";
 import { cn } from "@/lib/utils";
 import { Loader2, TriangleAlert, CloudOff } from "lucide-react";
-import mime from "mime-types";
 import { KeyboardEvent, PropsWithChildren } from "react";
 import { DocumentItem } from "../../types/documents";
 import {
@@ -12,13 +11,8 @@ import {
   pendingStatus,
   statusLabel,
 } from "./lib/document-status";
-import { customExtensions } from "./file-type-icon/custom-extensions";
-import {
-  fallbackIcon,
-  fallbackTone,
-  fileToneMap,
-  iconMap,
-} from "./file-type-icon/iconsMap";
+import FileTypeIcon from "@/components/icons/files-cons/file-type-icon";
+import { resolveFileType } from "./file-type-icon/file-type";
 
 // A "normal" character is a letter, number, punctuation or space — i.e. valid
 // to type into a name. Control keys (Backspace, arrows, etc.) report a multi-
@@ -128,17 +122,11 @@ export const DocumentIcon = ({
     return <FolderIcon className={className} />;
   }
 
-  const mapKey =
-    customExtensions[document.mimeType] || mime.extension(document.mimeType);
-  const key = typeof mapKey === "string" ? mapKey : "";
-  const IconFile = iconMap[key];
-  const FallbackIcon = fallbackIcon;
-  const tone = fileToneMap[key] ?? fallbackTone;
-  const icon = IconFile ? (
-    <IconFile className={cn(className, tone)} />
-  ) : (
-    <FallbackIcon
-      label={key || document.fileExtension?.replace(/^\./, "")}
+  const { category, label, tone } = resolveFileType(document);
+  const icon = (
+    <FileTypeIcon
+      category={category}
+      label={label}
       className={cn(className, tone)}
     />
   );
