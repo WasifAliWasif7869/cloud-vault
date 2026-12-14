@@ -1,5 +1,6 @@
 import type { ChatModelType } from "../../../db/models/chat.model.js";
-import type { ChatAttachment, ChatMessageModelType } from "../../../db/models/chat-message.model.js";
+import type { ChatAttachment, ChatBlock, ChatMessageModelType } from "../../../db/models/chat-message.model.js";
+import type { ChatBlockResolver } from "./chat-blocks.shared.js";
 
 type Identified = { _id: { toString(): string } };
 type ChatRecord = ChatModelType & Identified & { createdAt?: Date };
@@ -12,7 +13,7 @@ export const serializeChatForClient = (chat: ChatRecord) => ({
   createdAt: chat.createdAt ?? null,
 });
 
-export const serializeChatMessageForClient = (message: ChatMessageRecord) => ({
+export const serializeChatMessageForClient = (message: ChatMessageRecord, resolveBlock: ChatBlockResolver) => ({
   messageId: message._id.toString(),
   chatId: message.chatId.toString(),
   role: message.role,
@@ -29,6 +30,7 @@ export const serializeChatMessageForClient = (message: ChatMessageRecord) => ({
       truncated,
     }),
   ),
+  blocks: ((message.blocks ?? []) as ChatBlock[]).map(resolveBlock),
   meta:
     message.role === "assistant"
       ? {

@@ -1,14 +1,22 @@
+import { TZDate } from "@date-fns/tz";
 import { format } from "date-fns";
 import { CHAT_FILES_CONTEXT_SHARE, CHAT_TITLE_MAX_LENGTH } from "../../../config/constants.js";
-import type { ChatAttachment } from "../../../db/models/chat-message.model.js";
-import type { ChatPrompt, ChatTurn } from "../../../lib/chat/chat.types.js";
+import type { ChatAttachment, ChatBlock } from "../../../db/models/chat-message.model.js";
+import type { ChatPrompt, ChatStep, ChatTurn } from "../../../lib/chat/chat.types.js";
 import { formatBillingDate } from "../../../lib/emails/email.utils.js";
 import { formatBytes } from "../../../lib/global-functions.js";
+import { actionDestination } from "./tools/show-action.js";
 
 const SYSTEM_PROMPT = [
   "You are CloudVault Assistant, a helpful AI built into the CloudVault cloud storage app.",
   "Answer clearly and concisely in Markdown, using headings, lists, tables and fenced code blocks when they help.",
   "Keep track of the whole conversation so follow-up questions are answered in context.",
+  "You have tools: use them instead of guessing whenever the user wants to find their files, create an image,",
+  "go somewhere in the app or upgrade, or asks about their storage, recent activity, or CloudVault's features and plans.",
+  "Whenever the user wants to upgrade, change plan, get more storage or open a part of the app, also call show_action so they get a button to click.",
+  "Never invent file names, features, prices or settings. Only describe actions as done after a tool confirms them.",
+  "Writing that you searched, created an image or added a button does nothing: you must call the tool every time, even if you did something similar earlier.",
+  "Files, images and buttons from tools appear in the chat on their own, so never say where they are (above, below, here).",
 ].join(" ");
 
 const FILES_PROMPT = [
@@ -22,6 +30,7 @@ const USER_PROMPT =
 
 export type ChatUserContext = {
   name: string;
+  timezone: string;
   subscription: AuthUserType["subscription"];
   storage: { used: number; total: number; available: number };
   counts: { files: number; folders: number; trashedFiles: number };
@@ -41,7 +50,7 @@ const planLine = ({
   return `${name}${details ? ` (${details})` : ""}${period}`;
 };
 
-const renderUser = ({ name, subscription, storage, counts }: ChatUserContext) => {
+const renderUser = ({ name, timezone, subscription, storage, counts }: ChatUserContext) => {
   const percentUsed = storage.total > 0 ? ((storage.used / storage.total) * 100).toFixed(1) : "0";
   return [
     USER_PROMPT,
@@ -49,8 +58,39 @@ const renderUser = ({ name, subscription, storage, counts }: ChatUserContext) =>
     `- Plan: ${planLine(subscription)}`,
     `- Storage: ${formatBytes(storage.used)} of ${formatBytes(storage.total)} used (${percentUsed}%), ${formatBytes(storage.available)} free`,
     `- Files: ${counts.files} files in ${counts.folders} folders, ${counts.trashedFiles} in trash`,
-    `- Today: ${format(new Date(), "MMM d, yyyy")}`,
+    `- Now: ${format(new TZDate(Date.now(), timezone), "EEE, MMM d, yyyy h:mm a")} (${timezone})`,
   ].join("\n");
+};
+
+const replayBlock = (block: ChatBlock) => {
+  if (block.type === "files") {
+    return {
+      name: "search_files",
+      args: { query: block.query },
+      result: `Showed ${block.files.length} files: ${block.files.map(({ name }) => name).join(", ")}`,
+    };
+  }
+  if (block.type === "image") {
+    return { name: "generate_image", args: { prompt: block.prompt }, result: "The image was created and shown." };
+  }
+  return {
+    name: "show_action",
+    args: { destination: actionDestination(block.app, block.section) },
+    result: `A "${block.label}" button was shown.`,
+  };
+};
+
+export const replayBlocks = (messageId: string, blocks: ChatBlock[]): ChatStep[] => {
+  if (!blocks.length) return [];
+  const calls = blocks.map((block, index) => ({ id: `${messageId}_${index}`, ...replayBlock(block) }));
+  return [
+    {
+      role: "assistant",
+      content: "",
+      toolCalls: calls.map(({ id, name, args }) => ({ id, name, arguments: JSON.stringify(args) })),
+    },
+    ...calls.map(({ id, result }): ChatStep => ({ role: "tool", toolCallId: id, content: result })),
+  ];
 };
 
 const escapeAttribute = (value: string) => value.replace(/[&"<>]/g, (char) => `&#${char.charCodeAt(0)};`);
@@ -91,8 +131,10 @@ const renderFiles = (attachments: ChatAttachment[], shares: number[]) =>
 const mergeTurns = (turns: ChatTurn[]) =>
   turns.reduce<ChatTurn[]>((merged, turn) => {
     const last = merged.at(-1);
-    if (last?.role === turn.role) last.content = `${last.content}\n\n${turn.content}`;
-    else merged.push({ ...turn });
+    if (last?.role === turn.role) {
+      last.content = [last.content, turn.content].filter(Boolean).join("\n\n");
+      last.steps = [...(last.steps ?? []), ...(turn.steps ?? [])];
+    } else merged.push({ ...turn });
     return merged;
   }, []);
 
@@ -100,9 +142,10 @@ const fitHistory = (history: ChatTurn[], budget: number) => {
   const kept: ChatTurn[] = [];
   let used = 0;
   for (const turn of [...history].reverse()) {
-    if (kept.length && used + turn.content.length > budget) break;
+    const length = turn.content.length + (turn.steps ?? []).reduce((sum, step) => sum + JSON.stringify(step).length, 0);
+    if (kept.length && used + length > budget) break;
     kept.unshift(turn);
-    used += turn.content.length;
+    used += length;
   }
   while (kept[0]?.role === "assistant") kept.shift();
   return kept;

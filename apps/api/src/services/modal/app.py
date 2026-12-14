@@ -55,6 +55,7 @@ embed_image = (
         "sentence-transformers==5.1.2",
         "pillow==11.3.0",
         "numpy==2.3.4",
+        "silero-vad==6.3",
     )
     .env({"HF_HOME": "/models/huggingface"})
 )
@@ -120,6 +121,7 @@ class Embedder:
     def load_models(self):
         import torch
         from sentence_transformers import SentenceTransformer
+        from silero_vad import load_silero_vad
         from transformers import (
             AutoModelForSpeechSeq2Seq,
             AutoProcessor,
@@ -137,6 +139,7 @@ class Embedder:
         self.clip_text = CLIPTextModelWithProjection.from_pretrained(VISION_MODEL, dtype=torch.float16).eval()
         self.speech_processor = AutoProcessor.from_pretrained(SPEECH_MODEL)
         self.speech_model = AutoModelForSpeechSeq2Seq.from_pretrained(SPEECH_MODEL, dtype=torch.float16).eval()
+        self.vad = load_silero_vad()
         models_volume.commit()
         print(f"models loaded into memory for snapshot in {time.perf_counter() - started:.2f}s")
 
@@ -260,15 +263,22 @@ class Embedder:
     @modal.method()
     def transcribe(self, url):
         import numpy
+        import torch
+        from silero_vad import get_speech_timestamps
 
         started = time.perf_counter()
         pcm = run_process(
             ["ffmpeg", "-loglevel", "error", "-i", url, "-vn", "-ac", "1", "-ar", str(SAMPLE_RATE), "-f", "f32le", "pipe:1"]
         )
-        samples = numpy.frombuffer(pcm, dtype=numpy.float32)
+        samples = numpy.frombuffer(pcm, dtype=numpy.float32).copy()
         if not samples.size:
             return []
         decoded = time.perf_counter()
+        speech = get_speech_timestamps(torch.from_numpy(samples), self.vad, sampling_rate=SAMPLE_RATE, return_seconds=True)
+        detected = time.perf_counter()
+        if not speech:
+            print(f"transcribe: {samples.size / SAMPLE_RATE:.1f}s audio, no speech detected in {detected - decoded:.2f}s")
+            return []
         output = self.speech(
             {"raw": samples, "sampling_rate": SAMPLE_RATE},
             chunk_length_s=30,
@@ -280,10 +290,11 @@ class Embedder:
         for chunk in output.get("chunks", []):
             start, end = chunk["timestamp"]
             text = chunk["text"].strip()
-            if text and start is not None:
-                segments.append({"start": start, "end": end if end is not None else start, "text": text})
+            end = end if end is not None else start
+            if text and start is not None and any(min(end, region["end"]) > max(start, region["start"]) for region in speech):
+                segments.append({"start": start, "end": end, "text": text})
         print(
             f"transcribe: {samples.size / SAMPLE_RATE:.1f}s audio, {len(segments)} segments, "
-            f"decode {decoded - started:.2f}s, transcribe {time.perf_counter() - decoded:.2f}s"
+            f"decode {decoded - started:.2f}s, vad {detected - decoded:.2f}s, transcribe {time.perf_counter() - detected:.2f}s"
         )
         return segments

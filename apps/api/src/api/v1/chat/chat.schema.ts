@@ -53,6 +53,14 @@ export const renameChatSchema = z.object({
     .max(CHAT_TITLE_MAX_LENGTH, { error: `title must be at most ${CHAT_TITLE_MAX_LENGTH} characters` }),
 });
 
+export const saveChatImageSchema = z.object({
+  messageId: z
+    .string({ error: "messageId is required" })
+    .regex(/^[a-f\d]{24}$/i, { error: "messageId must be a message identifier" }),
+  imageId: z.uuid({ error: "imageId must be an image identifier" }),
+});
+
 export type ChatParams = z.infer<typeof chatParamsSchema>;
 export type SendMessageParams = z.infer<typeof sendMessageSchema>;
 export type RenameChatParams = z.infer<typeof renameChatSchema>;
+export type SaveChatImageParams = z.infer<typeof saveChatImageSchema>;

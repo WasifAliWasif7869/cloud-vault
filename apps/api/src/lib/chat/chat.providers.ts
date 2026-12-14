@@ -1,4 +1,4 @@
-import { CHAT_FIRST_TOKEN_TIMEOUT } from "../../config/constants.js";
+import { CHAT_FIRST_TOKEN_TIMEOUT, CHAT_MAX_TOOL_ROUNDS } from "../../config/constants.js";
 import { config } from "../../config/index.js";
 import { createGroqProvider } from "./chat.groq.js";
 import { createOpenRouterProvider } from "./chat.openrouter.js";
@@ -9,6 +9,9 @@ import {
   type ChatProviderId,
   type ChatRunEvent,
   type ChatRunResult,
+  type ChatStep,
+  type ChatToolCall,
+  type ChatToolkit,
   type ChatUsage,
 } from "./chat.types.js";
 
@@ -19,13 +22,23 @@ export const CHAT_PROVIDERS: ChatProvider[] = [
   ...(openrouter ? [createOpenRouterProvider(openrouter)] : []),
 ];
 
+const addTokens = (total: number | null | undefined, next: number | null) =>
+  next === null ? (total ?? null) : (total ?? 0) + next;
+
+const addUsage = (total: ChatUsage | null, next: ChatUsage): ChatUsage => ({
+  inputTokens: addTokens(total?.inputTokens, next.inputTokens),
+  outputTokens: addTokens(total?.outputTokens, next.outputTokens),
+});
+
 export const runChatCompletion = async (
   buildPrompt: (provider: ChatProvider) => ChatPrompt,
+  toolkit: ChatToolkit,
   signal: AbortSignal,
   emit: (event: ChatRunEvent) => void,
 ): Promise<ChatRunResult> => {
   const started = performance.now();
   const failedProviders: ChatProviderId[] = [];
+  const steps: ChatStep[] = [];
   const elapsed = () => Math.round(performance.now() - started);
 
   for (const [index, provider] of CHAT_PROVIDERS.entries()) {
@@ -62,17 +75,34 @@ export const runChatCompletion = async (
 
     emit({ type: "provider", provider: provider.id, label: provider.label, model: provider.model });
     try {
-      for await (const event of provider.stream(prompt, attempt.signal)) {
-        if (event.type === "usage") {
-          usage = event.usage;
-          continue;
+      for (let round = 0; ; round += 1) {
+        const allowTools = round < CHAT_MAX_TOOL_ROUNDS;
+        let calls: ChatToolCall[] = [];
+        let roundText = "";
+        const request = { ...prompt, steps, tools: toolkit.definitions, allowTools };
+        for await (const event of provider.stream(request, attempt.signal)) {
+          if (event.type === "usage") {
+            usage = addUsage(usage, event.usage);
+            continue;
+          }
+          clearTimeout(firstTokenTimer);
+          if (event.type === "tool_calls") {
+            calls = event.calls;
+            continue;
+          }
+          const chunk = roundText ? event.text : event.text.trimStart();
+          if (!chunk) continue;
+          const delta = !roundText && text && !/\n\s*$/.test(text) ? `\n\n${chunk}` : chunk;
+          roundText += chunk;
+          firstTokenMs ??= elapsed();
+          text += delta;
+          emit({ type: "delta", text: delta });
         }
-        const delta = text ? event.text : event.text.trimStart();
-        if (!delta) continue;
-        firstTokenMs ??= elapsed();
-        clearTimeout(firstTokenTimer);
-        text += delta;
-        emit({ type: "delta", text: delta });
+        if (!calls.length || !allowTools) break;
+        steps.push({ role: "assistant", content: roundText, toolCalls: calls });
+        for (const call of calls) {
+          steps.push({ role: "tool", toolCallId: call.id, content: await toolkit.run(call, attempt.signal) });
+        }
       }
       if (signal.aborted) return result("stopped");
       if (!text) throw new ChatProviderError(`${provider.label} returned an empty reply`);

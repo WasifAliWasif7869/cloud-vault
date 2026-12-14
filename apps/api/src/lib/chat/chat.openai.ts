@@ -1,13 +1,25 @@
 import { ensureOk, readEventData } from "./chat.sse.js";
-import { type ChatPrompt, ChatProviderError, type ProviderEvent } from "./chat.types.js";
+import {
+  ChatProviderError,
+  type ChatRequest,
+  type ChatStep,
+  type ChatToolCall,
+  type ProviderEvent,
+} from "./chat.types.js";
 
 const THINK_OPEN = "<think>";
 const THINK_CLOSE = "</think>";
 
 type OpenAiUsage = { prompt_tokens?: number; completion_tokens?: number };
 
+type OpenAiToolCallDelta = {
+  index?: number;
+  id?: string;
+  function?: { name?: string; arguments?: string };
+};
+
 type OpenAiChunk = {
-  choices?: { delta?: { content?: string | null } }[];
+  choices?: { delta?: { content?: string | null; tool_calls?: OpenAiToolCallDelta[] | null } }[];
   usage?: OpenAiUsage | null;
   x_groq?: { usage?: OpenAiUsage; error?: string };
   error?: { message?: string };
@@ -53,9 +65,52 @@ const createThinkFilter = () => {
   };
 };
 
+const toStepMessages = (steps: ChatStep[]) =>
+  steps.map((step) =>
+    step.role === "tool"
+      ? { role: "tool", tool_call_id: step.toolCallId, content: step.content }
+      : {
+          role: "assistant",
+          content: step.content || null,
+          tool_calls: step.toolCalls.map(({ id, name, arguments: args }) => ({
+            id,
+            type: "function",
+            function: { name, arguments: args },
+          })),
+        },
+  );
+
+const toOpenAiMessages = ({ system, turns, steps }: ChatRequest) => [
+  { role: "system", content: system },
+  ...turns.flatMap(({ role, content, steps: turnSteps = [] }) => [
+    ...toStepMessages(turnSteps),
+    ...(content ? [{ role, content }] : []),
+  ]),
+  ...toStepMessages(steps),
+];
+
+const collectToolCalls = () => {
+  const calls = new Map<number, ChatToolCall>();
+  return {
+    add: (deltas: OpenAiToolCallDelta[]) => {
+      for (const { index = calls.size, id, function: fn } of deltas) {
+        const call = calls.get(index) ?? { id: "", name: "", arguments: "" };
+        if (id) call.id = id;
+        if (fn?.name) call.name += fn.name;
+        if (fn?.arguments) call.arguments += fn.arguments;
+        calls.set(index, call);
+      }
+    },
+    list: () =>
+      [...calls.values()]
+        .map((call, index) => ({ ...call, id: call.id || `call_${index}` }))
+        .filter((call) => call.name),
+  };
+};
+
 export async function* streamOpenAiChat(
   { label, url, apiKey, model, maxOutputTokens, extraBody }: OpenAiStreamOptions,
-  { system, turns }: ChatPrompt,
+  request: ChatRequest,
   signal: AbortSignal,
 ): AsyncGenerator<ProviderEvent> {
   const response = await fetch(url, {
@@ -67,19 +122,28 @@ export async function* streamOpenAiChat(
       stream: true,
       stream_options: { include_usage: true },
       max_completion_tokens: maxOutputTokens,
-      messages: [{ role: "system", content: system }, ...turns],
+      messages: toOpenAiMessages(request),
+      ...(request.tools.length
+        ? {
+            tools: request.tools.map((tool) => ({ type: "function", function: tool })),
+            tool_choice: request.allowTools ? "auto" : "none",
+          }
+        : {}),
       ...extraBody,
     }),
   });
   await ensureOk(response, label);
 
   const filterThinking = createThinkFilter();
+  const toolCalls = collectToolCalls();
   for await (const data of readEventData(response)) {
     if (data === "[DONE]") break;
     const chunk = JSON.parse(data) as OpenAiChunk;
     const error = chunk.error?.message ?? chunk.x_groq?.error;
     if (error) throw new ChatProviderError(`${label}: ${error}`);
-    const text = filterThinking(chunk.choices?.[0]?.delta?.content ?? "");
+    const delta = chunk.choices?.[0]?.delta;
+    if (delta?.tool_calls?.length) toolCalls.add(delta.tool_calls);
+    const text = filterThinking(delta?.content ?? "");
     if (text) yield { type: "delta", text };
     const usage = chunk.usage ?? chunk.x_groq?.usage;
     if (usage) {
@@ -89,4 +153,6 @@ export async function* streamOpenAiChat(
       };
     }
   }
+  const calls = toolCalls.list();
+  if (calls.length) yield { type: "tool_calls", calls };
 }

@@ -38,6 +38,14 @@ export const config = {
     openrouter: process.env.OPENROUTER_API_KEY
       ? { apiKey: process.env.OPENROUTER_API_KEY, model: process.env.OPENROUTER_MODEL || "qwen/qwen3.8-27b" }
       : null,
+    images:
+      process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_AI_API_TOKEN
+        ? {
+            accountId: process.env.CLOUDFLARE_ACCOUNT_ID,
+            apiToken: process.env.CLOUDFLARE_AI_API_TOKEN,
+            model: process.env.CLOUDFLARE_IMAGE_MODEL || "@cf/black-forest-labs/flux-2-klein-4b",
+          }
+        : null,
   },
   frontendBaseUrl: requireEnv("FRONTEND_BASE_URL"),
   allowedOrigins: (process.env.ALLOWED_ORIGINS ?? requireEnv("FRONTEND_BASE_URL"))

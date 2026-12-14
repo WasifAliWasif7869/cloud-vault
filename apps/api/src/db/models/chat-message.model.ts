@@ -13,12 +13,41 @@ export type ChatAttachment = {
   truncated: boolean;
 };
 
+export type ChatFilesBlock = {
+  type: "files";
+  query: string;
+  files: { documentId: string; name: string }[];
+};
+
+export type ChatImageBlock = {
+  type: "image";
+  imageId: string;
+  prompt: string;
+  key: string;
+  mimeType: string;
+  size: number;
+  width: number;
+  height: number;
+  hash: string;
+  documentId: string | null;
+};
+
+export type ChatActionBlock = {
+  type: "action";
+  app: string;
+  section: string | null;
+  label: string;
+};
+
+export type ChatBlock = ChatFilesBlock | ChatImageBlock | ChatActionBlock;
+
 const chatMessageConfig = {
   chatId: { type: mongoose.Types.ObjectId, required: true, ref: "Chat" },
   userId: { type: mongoose.Types.ObjectId, required: true, ref: "User" },
   role: { type: String, enum: CHAT_ROLES, required: true },
   content: { type: String, required: false, default: "" },
   attachments: { type: [mongoose.Schema.Types.Mixed], required: false, default: [] },
+  blocks: { type: [mongoose.Schema.Types.Mixed], required: false, default: [] },
   status: { type: String, enum: CHAT_MESSAGE_STATUSES, required: false, default: "complete" },
   error: { type: String, required: false, default: null },
   provider: { type: String, required: false, default: null },
