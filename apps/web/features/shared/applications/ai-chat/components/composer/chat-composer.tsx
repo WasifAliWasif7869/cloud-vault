@@ -1,0 +1,57 @@
+"use client";
+
+import { FormProvider } from "@/components/shared/form";
+import { InputGroup, InputGroupAddon } from "@/components/ui/input-group";
+import { useAiChatStore } from "@/stores/use-ai-chat-store";
+import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
+import { useForm } from "react-hook-form";
+import { useSendMessage } from "../../hooks/use-send-message";
+import {
+  messageSchema,
+  type MessageFormValues,
+} from "../../schemas/message.schema";
+import AttachMenu from "./attach-menu";
+import MessageField from "./message-field";
+import PendingAttachments from "./pending-attachments";
+import SendButton from "./send-button";
+import StopButton from "./stop-button";
+
+export default function ChatComposer() {
+  const initialContent = useAiChatStore((state) => state.draft.content);
+  const sendMessage = useSendMessage();
+  const form = useForm<MessageFormValues>({
+    resolver: standardSchemaResolver(messageSchema),
+    defaultValues: { content: initialContent },
+  });
+
+  const onSubmit = ({ content }: MessageFormValues) => {
+    if (useAiChatStore.getState().stream) return;
+    form.reset({ content: "" });
+    void sendMessage(content);
+  };
+
+  return (
+    <FormProvider
+      form={form}
+      onSubmit={form.handleSubmit(onSubmit)}
+      className="shrink-0 border-t border-border px-4 pt-3 pb-2"
+    >
+      <div className="mx-auto flex max-w-3xl flex-col gap-1.5">
+        <InputGroup className="bg-card">
+          <PendingAttachments />
+          <MessageField />
+          <InputGroupAddon align="block-end" className="justify-between">
+            <AttachMenu />
+            <div className="flex items-center gap-1.5">
+              <StopButton />
+              <SendButton />
+            </div>
+          </InputGroupAddon>
+        </InputGroup>
+        <p className="text-center text-[0.7rem] text-muted-foreground">
+          AI replies can be wrong. Check important details against your files.
+        </p>
+      </div>
+    </FormProvider>
+  );
+}
