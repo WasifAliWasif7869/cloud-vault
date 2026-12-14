@@ -2,6 +2,7 @@ import { Badge } from "@/components/ui/badge";
 import { TriangleAlertIcon } from "lucide-react";
 import type { ChatMessage } from "../../lib/chat";
 import AssistantBubble from "./assistant-bubble";
+import MessageBlocks from "./blocks/message-blocks";
 import MarkdownContent from "./markdown-content";
 import MessageMeta from "./message-meta";
 
@@ -13,6 +14,14 @@ export default function AssistantMessage({
   return (
     <AssistantBubble>
       {message.content ? <MarkdownContent markdown={message.content} /> : null}
+      {message.blocks.length ? (
+        <MessageBlocks
+          blocks={message.blocks}
+          messageId={
+            message.messageId.startsWith("local-") ? null : message.messageId
+          }
+        />
+      ) : null}
       {message.status === "error" ? (
         <p
           role="alert"

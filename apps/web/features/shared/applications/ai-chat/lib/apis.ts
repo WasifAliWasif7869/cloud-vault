@@ -1,8 +1,9 @@
-import { del, get, patch } from "@/lib/axios";
+import { del, get, patch, post } from "@/lib/axios";
 import { API_BASE_URL } from "@/lib/constants";
 import { getBrowserTimezone } from "@/lib/date";
 import type {
   Chat,
+  ChatBlock,
   ChatMessage,
   ChatModelInfo,
   ChatProviderId,
@@ -30,6 +31,8 @@ export type ChatStreamEvent =
     }
   | { event: "reset"; data: Record<string, never> }
   | { event: "delta"; data: { text: string } }
+  | { event: "tool"; data: { name: string; status: string } }
+  | { event: "block"; data: { block: ChatBlock } }
   | { event: "done"; data: { message: ChatMessage } }
   | { event: "error"; data: { message: string } };
 
@@ -61,6 +64,14 @@ export const renameChat = async (chatId: string, title: string) =>
 
 export const deleteChat = async (chatId: string) =>
   del<BaseApiResponse>("/chat", { data: { chatId } });
+
+interface SaveChatImageResponse extends BaseApiResponse {
+  documentId: string;
+}
+
+export const saveChatImage = async (messageId: string, imageId: string) =>
+  (await post<SaveChatImageResponse>("/chat/images", { messageId, imageId }))
+    .data.documentId;
 
 const toFormData = ({
   chatId,

@@ -29,6 +29,7 @@ const stoppedReply = (stream: ChatStream, chatId: string): ChatMessage => ({
   status: "stopped",
   error: null,
   attachments: [],
+  blocks: stream.blocks,
   meta: {
     provider: stream.provider?.provider ?? null,
     model: stream.provider?.model ?? null,
@@ -68,6 +69,8 @@ export const useSendMessage = () => {
       provider: null,
       failedProviders: [],
       text: "",
+      toolStatus: null,
+      blocks: [],
       startedAt: Date.now(),
       firstTokenAt: null,
       controller,
@@ -103,8 +106,16 @@ export const useSendMessage = () => {
           }));
         } else if (event === "reset") {
           updateStream(() => ({ text: "" }));
+        } else if (event === "tool") {
+          updateStream(() => ({ toolStatus: data.status }));
+        } else if (event === "block") {
+          updateStream((stream) => ({
+            toolStatus: null,
+            blocks: [...stream.blocks, data.block],
+          }));
         } else if (event === "delta") {
           updateStream((stream) => ({
+            toolStatus: null,
             text: stream.text + data.text,
             firstTokenAt: stream.firstTokenAt ?? Date.now(),
           }));

@@ -9,6 +9,7 @@ import MetaItem from "./meta-item";
 const statusLabel = (stream: ChatStream) => {
   if (!stream.accepted) return "Reading your message and attachments…";
   if (!stream.provider) return "Preparing the conversation…";
+  if (stream.toolStatus) return stream.toolStatus;
   return stream.text ? "Writing…" : "Thinking…";
 };
 

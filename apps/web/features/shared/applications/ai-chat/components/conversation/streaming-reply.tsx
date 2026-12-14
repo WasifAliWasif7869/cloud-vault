@@ -2,10 +2,12 @@
 
 import { useAiChatStore } from "@/stores/use-ai-chat-store";
 import AssistantBubble from "./assistant-bubble";
+import MessageBlocks from "./blocks/message-blocks";
 import LiveMeta from "./live-meta";
 
 export default function StreamingReply() {
   const text = useAiChatStore((state) => state.stream?.text ?? "");
+  const blocks = useAiChatStore((state) => state.stream?.blocks);
 
   return (
     <AssistantBubble>
@@ -29,6 +31,9 @@ export default function StreamingReply() {
           </div>
         )}
       </div>
+      {blocks?.length ? (
+        <MessageBlocks blocks={blocks} messageId={null} />
+      ) : null}
       <LiveMeta />
     </AssistantBubble>
   );

@@ -1,5 +1,6 @@
 import type {
   ChatAttachment,
+  ChatBlock,
   ChatProviderId,
   PendingAttachment,
 } from "@/features/shared/applications/ai-chat/lib/chat";
@@ -13,6 +14,8 @@ export interface ChatStream {
   provider: { provider: ChatProviderId; label: string; model: string } | null;
   failedProviders: ChatProviderId[];
   text: string;
+  toolStatus: string | null;
+  blocks: ChatBlock[];
   startedAt: number;
   firstTokenAt: number | null;
   controller: AbortController;

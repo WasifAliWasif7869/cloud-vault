@@ -1,3 +1,5 @@
+import type { DocumentItem } from "@/features/shared/types/documents";
+
 export type ChatProviderId = "groq" | "openrouter" | "gemini" | "modal";
 
 export type ChatMessageStatus = "complete" | "stopped" | "error";
@@ -28,6 +30,19 @@ export interface ChatReplyMeta {
   outputTokens: number | null;
 }
 
+export type ChatBlock =
+  | { type: "files"; query: string; files: DocumentItem[] }
+  | {
+      type: "image";
+      imageId: string;
+      prompt: string;
+      url: string | null;
+      width: number;
+      height: number;
+      documentId: string | null;
+    }
+  | { type: "action"; app: string; section: string | null; label: string };
+
 export interface ChatMessage {
   messageId: string;
   chatId: string;
@@ -36,6 +51,7 @@ export interface ChatMessage {
   status: ChatMessageStatus;
   error: string | null;
   attachments: ChatAttachment[];
+  blocks: ChatBlock[];
   meta: ChatReplyMeta | null;
   createdAt: string | null;
 }
