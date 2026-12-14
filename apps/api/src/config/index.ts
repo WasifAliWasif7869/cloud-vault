@@ -46,6 +46,19 @@ export const config = {
             model: process.env.CLOUDFLARE_IMAGE_MODEL || "@cf/black-forest-labs/flux-2-klein-4b",
           }
         : null,
+    speech: {
+      groq: process.env.GROQ_API_KEY
+        ? { apiKey: process.env.GROQ_API_KEY, model: process.env.GROQ_SPEECH_MODEL || "whisper-large-v3-turbo" }
+        : null,
+      cloudflare:
+        process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_AI_API_TOKEN
+          ? {
+              accountId: process.env.CLOUDFLARE_ACCOUNT_ID,
+              apiToken: process.env.CLOUDFLARE_AI_API_TOKEN,
+              model: process.env.CLOUDFLARE_SPEECH_MODEL || "@cf/openai/whisper-large-v3-turbo",
+            }
+          : null,
+    },
   },
   frontendBaseUrl: requireEnv("FRONTEND_BASE_URL"),
   allowedOrigins: (process.env.ALLOWED_ORIGINS ?? requireEnv("FRONTEND_BASE_URL"))
