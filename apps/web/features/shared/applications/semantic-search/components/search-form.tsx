@@ -7,6 +7,7 @@ import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
 import { SparklesIcon } from "lucide-react";
 import { useForm } from "react-hook-form";
 import ClearSearchButton from "./clear-search-button";
+import VoiceSearchButton from "./voice-search-button";
 import { useSmartSearch } from "../hooks/use-smart-search";
 import { useSmartSearchFilters } from "../hooks/use-smart-search-filters";
 import {
@@ -43,6 +44,7 @@ export default function SearchForm() {
           autoFocus
         >
           <ClearSearchButton />
+          <VoiceSearchButton />
         </InputWithIcon>
       </div>
       <FormButton type="submit" size="lg" className="h-11 shrink-0 px-5">

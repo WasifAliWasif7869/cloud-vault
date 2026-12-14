@@ -11,6 +11,7 @@ import {
   type MessageFormValues,
 } from "../../schemas/message.schema";
 import AttachMenu from "./attach-menu";
+import DictateButton from "./dictate-button";
 import MessageField from "./message-field";
 import PendingAttachments from "./pending-attachments";
 import SendButton from "./send-button";
@@ -43,6 +44,7 @@ export default function ChatComposer() {
           <InputGroupAddon align="block-end" className="justify-between">
             <AttachMenu />
             <div className="flex items-center gap-1.5">
+              <DictateButton />
               <StopButton />
               <SendButton />
             </div>
