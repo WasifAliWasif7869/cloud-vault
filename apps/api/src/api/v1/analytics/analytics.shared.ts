@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import DocumentsModel from "../../../db/models/documents.model.js";
 
 export const FILE_CATEGORIES = ["image", "video", "audio", "document", "archive", "other"] as const;
 export type FileCategory = (typeof FILE_CATEGORIES)[number];
@@ -38,4 +39,22 @@ export const DEDUPE_BY_BLOB = {
     documents: { $sum: 1 },
     firstSeenAt: { $min: "$createdAt" },
   },
+};
+
+export const countUserDocuments = async (userId: string) => {
+  const [totals] = await DocumentsModel.aggregate<{ files: number; folders: number; trashedFiles: number }>([
+    { $match: { userId: new mongoose.Types.ObjectId(userId), parentId: { $ne: null } } },
+    {
+      $group: {
+        _id: null,
+        files: { $sum: { $cond: [{ $eq: ["$type", "file"] }, 1, 0] } },
+        folders: { $sum: { $cond: [{ $eq: ["$type", "folder"] }, 1, 0] } },
+        trashedFiles: {
+          $sum: { $cond: [{ $and: [{ $eq: ["$type", "file"] }, { $eq: ["$trashed", true] }] }, 1, 0] },
+        },
+      },
+    },
+    { $project: { _id: 0, files: 1, folders: 1, trashedFiles: 1 } },
+  ]);
+  return totals ?? { files: 0, folders: 0, trashedFiles: 0 };
 };

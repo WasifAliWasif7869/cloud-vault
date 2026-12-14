@@ -5,6 +5,7 @@ import { Server } from "socket.io";
 import { createApp } from "./app.js";
 import { config } from "./config/index.js";
 import { connectToDB } from "./db/connection.js";
+import { CHAT_PROVIDERS } from "./lib/chat/chat.providers.js";
 import { closeModalInference, connectModalInference } from "./lib/modal-inference.js";
 import { socketAuthMiddleware } from "./middleware/socket.middleware.js";
 import connectToQdrant from "./qdrant/index.js";
@@ -42,6 +43,9 @@ await connectToDB();
 const res = await connectToRedis();
 await connectToQdrant();
 if (config.computeBackend === "modal") console.info("Modal ready", await connectModalInference());
+console.info(
+  `AI chat providers: ${CHAT_PROVIDERS.map(({ id, model }) => `${id} (${model})`).join(" → ") || "none configured"}`,
+);
 
 io.adapter(createAdapter(res.pubClient, res.subClient));
 

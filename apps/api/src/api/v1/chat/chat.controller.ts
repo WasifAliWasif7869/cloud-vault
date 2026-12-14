@@ -1,0 +1,60 @@
+import type { Request, Response } from "express";
+import type { ChatParams, RenameChatParams, SendMessageParams } from "./chat.schema.js";
+import { serializeChatForClient, serializeChatMessageForClient } from "./chat.serializer.js";
+import { openEventStream } from "./chat-stream.shared.js";
+import { deleteChat } from "./use-cases/delete-chat.js";
+import { listChatMessages } from "./use-cases/list-chat-messages.js";
+import { listChatModels } from "./use-cases/list-chat-models.js";
+import { listChats } from "./use-cases/list-chats.js";
+import { prepareChatTurn } from "./use-cases/prepare-chat-turn.js";
+import { renameChat } from "./use-cases/rename-chat.js";
+import { replyToChat } from "./use-cases/reply-to-chat.js";
+
+export const listMyChats = async (req: Request, res: Response) => {
+  const chats = await listChats(req.user._id);
+  return res.ok({ message: "Chats Fetched Successfully!!", chats });
+};
+
+export const listModels = async (_req: Request, res: Response) => {
+  return res.ok({ message: "Chat Models Fetched Successfully!!", models: listChatModels() });
+};
+
+export const listMessages = async (req: Request, res: Response) => {
+  const { chatId } = req.body as ChatParams;
+  const { chat, messages } = await listChatMessages(req.user._id, chatId);
+  return res.ok({ message: "Chat Messages Fetched Successfully!!", chat, messages });
+};
+
+export const sendMessage = async (req: Request, res: Response) => {
+  const controller = new AbortController();
+  res.on("close", () => controller.abort());
+
+  const turn = await prepareChatTurn(req.user._id, req.body as SendMessageParams);
+  const stream = openEventStream(res);
+  stream.send("chat", {
+    chat: serializeChatForClient(turn.chat),
+    userMessage: serializeChatMessageForClient(turn.userMessage),
+  });
+
+  try {
+    const reply = await replyToChat(turn, req.user, controller.signal, (event) => stream.send(event.type, event));
+    stream.send("done", { message: reply });
+  } catch (error) {
+    console.error("Chat reply failed:", error);
+    stream.send("error", { message: "The reply couldn't be saved. Please try again." });
+  } finally {
+    stream.close();
+  }
+};
+
+export const renameMyChat = async (req: Request, res: Response) => {
+  const { chatId, title } = req.body as RenameChatParams;
+  const chat = await renameChat(req.user._id, chatId, title);
+  return res.ok({ message: "Chat Renamed Successfully!!", chat });
+};
+
+export const deleteMyChat = async (req: Request, res: Response) => {
+  const { chatId } = req.body as ChatParams;
+  await deleteChat(req.user._id, chatId);
+  return res.ok({ message: "Chat Deleted Successfully!!" });
+};

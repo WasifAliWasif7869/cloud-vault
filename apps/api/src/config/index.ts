@@ -31,6 +31,14 @@ export const config = {
           appName: process.env.MODAL_APP_NAME || "cloudvault",
         }
       : null,
+  ai: {
+    groq: process.env.GROQ_API_KEY
+      ? { apiKey: process.env.GROQ_API_KEY, model: process.env.GROQ_MODEL || "qwen/qwen3.8-27b" }
+      : null,
+    openrouter: process.env.OPENROUTER_API_KEY
+      ? { apiKey: process.env.OPENROUTER_API_KEY, model: process.env.OPENROUTER_MODEL || "qwen/qwen3.8-27b" }
+      : null,
+  },
   frontendBaseUrl: requireEnv("FRONTEND_BASE_URL"),
   allowedOrigins: (process.env.ALLOWED_ORIGINS ?? requireEnv("FRONTEND_BASE_URL"))
     .split(",")

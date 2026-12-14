@@ -57,6 +57,21 @@ export const SEARCH_VISUAL_BASELINE_PROMPTS = [
 ];
 export const SEARCH_MIN_CONFIDENCE = 0.35;
 export const SEARCH_NAME_CONFIDENCE = 0.8;
+export const CHAT_TITLE_MAX_LENGTH = 80;
+export const CHAT_MESSAGE_MAX_LENGTH = 20_000;
+export const CHAT_MAX_ATTACHMENTS = 5;
+export const CHAT_HISTORY_LIMIT = 40;
+export const CHAT_LIST_LIMIT = 100;
+export const CHAT_ATTACHMENT_MAX_CHARS = 400_000;
+export const CHAT_MAX_ATTACHMENT_SIZE = 25 * 1024 * 1024;
+export const CHAT_MAX_OUTPUT_TOKENS = 4096;
+export const CHAT_FILES_CONTEXT_SHARE = 0.75;
+export const CHAT_FIRST_TOKEN_TIMEOUT = 10_000;
+export const CHAT_HEARTBEAT_INTERVAL = 15_000;
+export const CHAT_CONTEXT_CHARS = {
+  groq: 20_000,
+  openrouter: 400_000,
+} as const;
 
 export const PROVIDERS = {
   GOOGLE: "google",

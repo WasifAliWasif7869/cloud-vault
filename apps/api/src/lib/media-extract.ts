@@ -235,3 +235,10 @@ export const extractPdfPages = (key: string) =>
     await pipeline(object.Body as Readable, createWriteStream(pdfPath));
     return await readPdfFilePages(pdfPath);
   });
+
+export const extractPdfBufferPages = (buffer: Buffer) =>
+  withTempDir(async (dir) => {
+    const pdfPath = path.join(dir, "source.pdf");
+    await fs.writeFile(pdfPath, buffer);
+    return await readPdfFilePages(pdfPath);
+  });

@@ -1,0 +1,13 @@
+import { Router } from "express";
+import { validateSchema } from "../../../middleware/validator.middleware.js";
+import * as chatController from "./chat.controller.js";
+import { chatParamsSchema, renameChatSchema, sendMessageSchema } from "./chat.schema.js";
+
+export const chatRouter: Router = Router();
+
+chatRouter.get("/", chatController.listMyChats);
+chatRouter.patch("/", validateSchema(renameChatSchema), chatController.renameMyChat);
+chatRouter.delete("/", validateSchema(chatParamsSchema), chatController.deleteMyChat);
+chatRouter.get("/models", chatController.listModels);
+chatRouter.get("/messages", validateSchema(chatParamsSchema), chatController.listMessages);
+chatRouter.post("/messages", validateSchema(sendMessageSchema), chatController.sendMessage);
