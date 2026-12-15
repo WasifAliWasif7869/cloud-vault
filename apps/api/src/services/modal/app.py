@@ -12,6 +12,7 @@ import modal
 APP_NAME = os.environ.get("MODAL_APP_NAME", "cloudvault")
 MEDIA_WORKER_DIR = Path(__file__).resolve().parents[1] / "media-worker"
 REMOTE_EVENT_PREFIX = "@@media-event "
+REMOTE_INPUT = ["-protocol_whitelist", "https,tls,tcp"]
 SAMPLE_RATE = 16000
 IMAGE_BATCH_SIZE = 32
 CAPTION_BATCH_SIZE = 16
@@ -28,6 +29,7 @@ CAPTION_MODEL = "florence-community/Florence-2-large"
 VIDEO_MODEL = "Qwen/Qwen3.8-27B-FP8"
 VIDEO_GPU = "H100"
 VIDEO_WINDOW_SECONDS = 120
+VIDEO_MAX_SECONDS = 60 * 60
 VIDEO_LONG_SECONDS = 600
 VIDEO_MIN_FRAMES = 4
 VIDEO_FRAME_HEIGHT = 448
@@ -325,6 +327,7 @@ class Embedder:
                     "-loglevel",
                     "error",
                     *decoder_args,
+                    *REMOTE_INPUT,
                     "-i",
                     url,
                     "-vf",
@@ -371,7 +374,7 @@ class Embedder:
 
         started = time.perf_counter()
         pcm = run_process(
-            ["ffmpeg", "-loglevel", "error", "-i", url, "-vn", "-ac", "1", "-ar", str(SAMPLE_RATE), "-f", "f32le", "pipe:1"]
+            ["ffmpeg", "-loglevel", "error", *REMOTE_INPUT, "-i", url, "-vn", "-ac", "1", "-ar", str(SAMPLE_RATE), "-f", "f32le", "pipe:1"]
         )
         samples = numpy.frombuffer(pcm, dtype=numpy.float32).copy()
         if not samples.size:
@@ -536,6 +539,7 @@ class VideoAnalyst:
                 str(start),
                 "-t",
                 str(length),
+                *REMOTE_INPUT,
                 "-i",
                 url,
                 "-an",
@@ -555,6 +559,7 @@ class VideoAnalyst:
     @modal.method()
     def analyze_video(self, url, duration, transcript):
         started = time.perf_counter()
+        duration = min(duration, VIDEO_MAX_SECONDS)
         windows = video_windows(duration)
         with tempfile.TemporaryDirectory(dir=VIDEO_WORK_DIR) as directory:
             prompts = []
