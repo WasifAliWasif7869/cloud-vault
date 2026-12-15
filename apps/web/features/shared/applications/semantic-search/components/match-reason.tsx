@@ -22,6 +22,9 @@ const describe = (match: SearchMatch) => {
       : "The image looks like this";
   }
   if (match.kind === "transcript") return "Said in the audio";
+  if (match.kind === "caption") return "Seen in the image";
+  if (match.kind === "scene") return "Happens in the video";
+  if (match.kind === "summary") return "Matches the video's summary";
   if (match.page) return `Found on page ${match.page}`;
   if (match.startLine) {
     return match.endLine && match.endLine !== match.startLine
