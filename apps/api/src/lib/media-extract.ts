@@ -18,6 +18,7 @@ import { type TranscriptSegment, transcribeAudio } from "./ai-models.js";
 import { getFileStream } from "./storage.js";
 
 const AUDIO_SAMPLE_RATE = 16000;
+const REMOTE_INPUT = ["-protocol_whitelist", "https,tls,tcp"];
 
 interface ProbeResult {
   streams: { codec_type: string }[];
@@ -57,6 +58,7 @@ export const probeMedia = async (url: string) => {
     "format=duration:stream=codec_type",
     "-of",
     "json",
+    ...REMOTE_INPUT,
     url,
   ]);
   const { streams, format } = JSON.parse(output.toString()) as ProbeResult;
@@ -75,6 +77,7 @@ export const decodeAudioWindow = async (url: string, startSeconds: number, durat
     String(startSeconds),
     "-t",
     String(durationSeconds),
+    ...REMOTE_INPUT,
     "-i",
     url,
     "-vn",
@@ -94,6 +97,7 @@ const scanAudio = async (url: string) => {
     "-loglevel",
     "error",
     "-nostats",
+    ...REMOTE_INPUT,
     "-i",
     url,
     "-vn",
@@ -174,6 +178,7 @@ export const extractKeyframes = (
     await runProcess("ffmpeg", [
       "-loglevel",
       "error",
+      ...REMOTE_INPUT,
       "-i",
       url,
       "-vf",
