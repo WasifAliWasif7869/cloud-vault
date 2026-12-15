@@ -10,6 +10,7 @@ import type {
 } from "./profile.schema.js";
 import { changeEmail } from "./use-cases/change-email.js";
 import { changePassword } from "./use-cases/change-password.js";
+import { completeTour } from "./use-cases/complete-tour.js";
 import { getNotificationPreferences } from "./use-cases/get-notification-preferences.js";
 import { getProfile } from "./use-cases/get-profile.js";
 import { getStorageUsage } from "./use-cases/get-storage-usage.js";
@@ -66,6 +67,11 @@ export const getMyNotificationPreferences = async (req: Request, res: Response) 
 export const updateMyNotificationPreference = async (req: Request, res: Response) => {
   const categories = await updateNotificationPreference(req.user._id, req.body as NotificationPreferenceValues);
   return res.ok({ message: "Notification Preference Updated Successfully", categories });
+};
+
+export const completeMyTour = async (req: Request, res: Response) => {
+  const tourCompletedAt = await completeTour(req.user._id);
+  return res.ok({ message: "Tour Completed Successfully", tourCompletedAt });
 };
 
 export const getMySessions = async (req: Request, res: Response) => {

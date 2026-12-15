@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { validateSchema } from "../../../middleware/validator.middleware.js";
 import {
+  completeMyTour,
   getMyNotificationPreferences,
   getMySessions,
   getUserInfo,
@@ -29,6 +30,7 @@ profileRouter.patch("/password", validateSchema(changePasswordSchema), updateUse
 profileRouter.get("/storage", getUserStorageUsage);
 profileRouter.get("/notifications", getMyNotificationPreferences);
 profileRouter.patch("/notifications", validateSchema(notificationPreferenceSchema), updateMyNotificationPreference);
+profileRouter.patch("/tour", completeMyTour);
 profileRouter.get("/sessions", getMySessions);
 profileRouter.delete("/sessions/all", revokeAllMySessions);
 profileRouter.delete("/sessions/:sessionId", revokeMySession);

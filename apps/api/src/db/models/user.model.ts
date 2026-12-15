@@ -26,6 +26,7 @@ const schemaConfigObject = {
   // Only the channels a user has changed are stored; everything else falls back to the event defaults.
   notificationPreferences: { type: mongoose.Schema.Types.Mixed, required: false, default: {} },
   storageAlertSentAt: { type: Date, required: false, default: null },
+  tourCompletedAt: { type: Date, required: false, default: null },
   subscription: {
     id: { type: String, required: true },
     name: { type: String, required: true },
