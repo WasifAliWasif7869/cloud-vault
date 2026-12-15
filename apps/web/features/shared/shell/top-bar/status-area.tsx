@@ -5,7 +5,7 @@ import SystemMenu from "./system-menu";
 
 export default function StatusArea() {
   return (
-    <div className="flex items-center gap-2.5 px-3">
+    <div data-tour="status-area" className="flex items-center gap-2.5 px-3">
       <DriveBadge />
       <NetworkIndicator />
       <Separator orientation="vertical" className="h-3.5" />

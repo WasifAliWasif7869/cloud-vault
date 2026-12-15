@@ -15,7 +15,9 @@ export default function Dock() {
   });
 
   return (
-    <div className="shell-blur shadow-dock relative z-20 flex w-18 shrink-0 flex-col items-center gap-1 border-r py-3">
+    <div
+      data-tour="dock"
+      className="shell-blur shadow-dock relative z-20 flex w-18 shrink-0 flex-col items-center gap-1 border-r py-3">
       {SHELL_APPS.map((app) => (
         <AppDockItem key={app.id} app={app} />
       ))}

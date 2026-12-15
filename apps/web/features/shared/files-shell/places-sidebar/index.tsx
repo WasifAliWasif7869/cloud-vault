@@ -5,7 +5,7 @@ import { SIDEBAR_GROUP } from "./sidebar-list";
 
 export default function PlacesSidebar() {
   return (
-    <div className="bg-surface-3 flex flex-col gap-2 border-r min-w-50">
+    <div data-tour="places" className="bg-surface-3 flex flex-col gap-2 border-r min-w-50">
       <nav className="px-2 flex flex-col pt-2">
         {SIDEBAR_GROUP.map((group, index) => (
           <div key={group.label}>

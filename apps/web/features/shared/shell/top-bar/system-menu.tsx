@@ -14,6 +14,7 @@ import { PLAN_BADGE_VARIANT } from "@/lib/plans";
 import { cn } from "@/lib/utils";
 import AccountSettingsMenuItem from "./account-settings-menu-item";
 import SignOut from "./sign-out";
+import TakeTourMenuItem from "./take-tour-menu-item";
 
 const AVATAR_BASE_CLASSES =
   "group/avatar relative shrink-0 overflow-hidden rounded-full select-none after:absolute after:inset-0 after:z-10 after:rounded-full after:border after:border-border after:mix-blend-darken dark:after:mix-blend-lighten";
@@ -37,7 +38,7 @@ export default function SystemMenu() {
 
   return (
     <ActionMenu>
-      <ActionMenuTrigger>
+      <ActionMenuTrigger data-tour="account-menu" aria-label="Account menu">
         <div className={cn(AVATAR_BASE_CLASSES, "size-5 cursor-pointer")}>
           {user?.profileImage ? (
             <Image
@@ -98,6 +99,7 @@ export default function SystemMenu() {
         </div>
         <ActionMenuSeparator />
         <AccountSettingsMenuItem />
+        <TakeTourMenuItem />
         <SignOut />
       </ActionMenuContent>
     </ActionMenu>

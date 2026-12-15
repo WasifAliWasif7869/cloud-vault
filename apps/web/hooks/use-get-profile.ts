@@ -34,6 +34,7 @@ export interface User {
   profileImage: string | null;
   rootFolderId: string;
   subscription: Subscription;
+  tourCompletedAt: string | null;
   createdAt: string;
   updatedAt: string;
 }

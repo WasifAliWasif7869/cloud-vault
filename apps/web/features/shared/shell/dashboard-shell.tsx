@@ -6,6 +6,7 @@ import ActivitiesOverlay from "@/features/shared/shell/activities";
 import BootSplash from "@/features/shared/shell/boot-splash";
 import Desktop from "@/features/shared/shell/desktop";
 import Dock from "@/features/shared/shell/dock";
+import ProductTour from "@/features/shared/shell/product-tour";
 import FilesOutlet from "@/features/shared/shell/files-window/files-outlet";
 import { WINDOW_REGISTRY } from "@/features/shared/shell/lib/window-registry";
 import TopBar from "@/features/shared/shell/top-bar";
@@ -63,6 +64,7 @@ export default function DashboardShell({
         <FilesOutlet>{children}</FilesOutlet>
         <ActivitiesOverlay />
         <BootSplash />
+        <ProductTour />
       </div>
     </TooltipProvider>
   );

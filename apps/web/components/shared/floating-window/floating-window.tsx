@@ -76,6 +76,7 @@ export default function FloatingWindow({
       }}
     >
       <motion.div
+        data-window-id={id}
         data-maximized={maximized || undefined}
         data-focused={focused || undefined}
         variants={WINDOW_VARIANTS}

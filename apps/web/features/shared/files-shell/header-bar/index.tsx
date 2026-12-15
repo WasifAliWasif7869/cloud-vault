@@ -18,7 +18,7 @@ export default function FilesHeaderBar() {
 
   if (isActivity) {
     return (
-      <div className="headerbar h-12 p-2 flex gap-2 items-center border-b">
+      <div data-tour="files-headerbar" className="headerbar h-12 p-2 flex gap-2 items-center border-b">
         <NavigationButtons />
         <ActivityPathBar />
         <SearchToggle />
@@ -32,7 +32,7 @@ export default function FilesHeaderBar() {
   }
 
   return (
-    <div className="headerbar h-12 p-2 flex gap-2 items-center border-b">
+    <div data-tour="files-headerbar" className="headerbar h-12 p-2 flex gap-2 items-center border-b">
       <NavigationButtons />
       <PathBar />
       <SearchToggle />

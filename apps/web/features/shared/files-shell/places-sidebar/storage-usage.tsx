@@ -16,7 +16,7 @@ export default function StorageUsage() {
 
   if (isPending || !data) {
     return (
-      <div className="mt-auto border-t-2 px-4 py-3">
+      <div data-tour="storage" className="mt-auto border-t-2 px-4 py-3">
         <div className="flex items-center justify-between gap-2">
           <Skeleton className="h-3 w-20" />
           <Skeleton className="h-5 w-12 rounded-4xl" />
@@ -33,7 +33,7 @@ export default function StorageUsage() {
     percent >= 100 ? "destructive" : percent >= 80 ? "warning" : "primary";
 
   return (
-    <div className="mt-auto border-t-2 px-4 py-3">
+    <div data-tour="storage" className="mt-auto border-t-2 px-4 py-3">
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs font-semibold tracking-widest uppercase text-muted-foreground">
           Storage
