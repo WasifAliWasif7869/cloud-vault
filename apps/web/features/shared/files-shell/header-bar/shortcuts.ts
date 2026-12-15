@@ -10,10 +10,11 @@ export const SHORTCUT_GROUPS: { title: string; shortcuts: Shortcut[] }[] = [
     title: "Navigation",
     shortcuts: [
       { label: "Open selected item", keys: ["Enter"] },
+      { label: "Open in new window", keys: FILE_HOTKEYS.openInNewWindow },
       { label: "Go back", keys: FILE_HOTKEYS.back },
       { label: "Go forward", keys: FILE_HOTKEYS.forward },
       { label: "Go to parent folder", keys: FILE_HOTKEYS.parent },
-      { label: "Refresh", keys: ["F5"] },
+      { label: "Refresh", keys: FILE_HOTKEYS.refresh },
       { label: "Search", keys: FILE_HOTKEYS.search },
       { label: "Keyboard shortcuts", keys: FILE_HOTKEYS.help },
     ],
@@ -21,9 +22,10 @@ export const SHORTCUT_GROUPS: { title: string; shortcuts: Shortcut[] }[] = [
   {
     title: "Selection",
     shortcuts: [
+      { label: "Move and select", keys: ["ArrowUp", "ArrowDown"] },
       {
-        label: "Move and select",
-        keys: ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"],
+        label: "Move across the grid",
+        keys: ["ArrowLeft", "ArrowRight"],
       },
       { label: "First / last item", keys: ["Home", "End"] },
       { label: "Extend selection", keys: ["Shift+ArrowUp", "Shift+ArrowDown"] },

@@ -24,14 +24,6 @@ export const useNavigationStack = create<NavigationStack>((set, get) => {
       if (url === currentItem) {
         return;
       }
-      if (url === stack[currentIndex - 1]) {
-        set({ currentIndex: currentIndex - 1 });
-        return;
-      }
-      if (url === stack[currentIndex + 1]) {
-        set({ currentIndex: currentIndex + 1 });
-        return;
-      }
       if (currentItem?.split("?")[0] === url.split("?")[0]) {
         const updatedStack = [...stack];
         updatedStack[currentIndex] = url;

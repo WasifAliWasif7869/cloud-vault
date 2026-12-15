@@ -1,5 +1,6 @@
 "use client";
 import { FILE_HOTKEYS } from "@/features/my-files/lib/file-hotkeys";
+import { useActivitiesOverlay } from "@/stores/use-activities-overlay";
 import { useBrowserStore } from "@/stores/use-browser-store";
 import { useFilesWindow } from "@/stores/use-files-window";
 import { useNavigationStack } from "@/stores/use-navigation-stack";
@@ -21,6 +22,7 @@ export default function NavigationStack() {
     (state) => state.focusedId === "files",
   );
   const keyboardCaptured = useBrowserStore((state) => state.keyboardCaptured);
+  const activitiesOpen = useActivitiesOverlay((state) => state.open);
   const url = (
     searchParams ? `${pathname}?${searchParams}` : pathname
   ) as Route;
@@ -31,10 +33,13 @@ export default function NavigationStack() {
       const target = event.target;
       const isInFiles =
         target === document.body ||
+        (target instanceof Element &&
+          target.matches('[data-window-id="files"]')) ||
         (target instanceof Node && !!outlet?.contains(target));
-      const path = stack[index];
-      if (!isInFiles || !path) return;
+      if (!isInFiles) return;
       event.preventDefault();
+      const path = stack[index];
+      if (!path) return;
       setCurrentIndex(index);
       router.push(path);
     };
@@ -51,7 +56,7 @@ export default function NavigationStack() {
       })),
     ],
     {
-      enabled: isFilesFocused && !keyboardCaptured,
+      enabled: isFilesFocused && !keyboardCaptured && !activitiesOpen,
       preventDefault: false,
       ignoreInputs: true,
     },

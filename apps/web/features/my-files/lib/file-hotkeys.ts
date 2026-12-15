@@ -6,6 +6,8 @@ export const FILE_HOTKEYS = {
   back: isMac ? ["Mod+[", "Alt+ArrowLeft"] : ["Backspace", "Alt+ArrowLeft"],
   forward: isMac ? ["Mod+]", "Alt+ArrowRight"] : ["Alt+ArrowRight"],
   parent: ["Alt+ArrowUp"],
+  openInNewWindow: ["Shift+Enter"],
+  refresh: ["F5"],
   trash: isMac ? ["Backspace", "Delete"] : ["Delete"],
   permanentDelete: isMac
     ? ["Mod+Backspace", "Mod+Delete"]

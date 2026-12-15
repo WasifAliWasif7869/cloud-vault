@@ -2,22 +2,24 @@
 
 import { useWindowsStore } from "@/stores/use-windows-store";
 import { useActivitiesOverlay } from "@/stores/use-activities-overlay";
-import { WINDOW_REGISTRY } from "../lib/window-registry";
+import { windowKindOf } from "../lib/window-registry";
 
 export default function RunningWindowCard({ id }: { id: string }) {
   const window = useWindowsStore((state) => state.byId[id]);
-  const activateWindow = useWindowsStore((state) => state.activateWindow);
+  const focusWindow = useWindowsStore((state) => state.focusWindow);
+  const toggleMinimize = useWindowsStore((state) => state.toggleMinimize);
   const close = useActivitiesOverlay((state) => state.close);
 
-  const kind = WINDOW_REGISTRY[id];
-
-  if (!window || !kind) return null;
+  if (!window) return null;
+  const kind = windowKindOf(window);
+  if (!kind) return null;
 
   return (
     <button
       type="button"
       onClick={() => {
-        activateWindow(id);
+        if (window.minimized) toggleMinimize(id);
+        else focusWindow(id);
         close();
       }}
       className="bg-surface-3 shadow-window hover:bg-surface-4 flex w-44 flex-col items-center gap-2 rounded-xl border p-4 text-center transition-colors duration-(--duration-fast) ease-out-quad"
@@ -25,7 +27,10 @@ export default function RunningWindowCard({ id }: { id: string }) {
       <span className="[&_svg]:size-8">
         <kind.Icon />
       </span>
-      <span className="line-clamp-1 text-xs font-medium">
+      <span
+        className="line-clamp-1 text-xs font-medium"
+        title={window.meta.title}
+      >
         {window.meta.title}
       </span>
     </button>

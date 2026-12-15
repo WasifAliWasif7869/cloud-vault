@@ -13,7 +13,7 @@ const inWindow = (appId: string, selector: string) =>
 const loadedWindow = (appId: string, content: string) =>
   `[data-window-id="${appId}"]:has(${content})`;
 
-const inDock = (label: string) => `[data-tour="dock"] [aria-label="${label}"]`;
+const onDesktop = (appId: string) => `[data-desktop-app="${appId}"]`;
 
 const openApp = (app: string): Partial<DriveStep> => ({
   data: { app } satisfies TourStepData,
@@ -34,7 +34,7 @@ export const TOUR_STEPS: DriveStep[] = [
     popover: {
       title: "Desktop apps",
       description:
-        "Every app is on your desktop. Double-click an icon, or select it and press Enter, to open it.",
+        "Every app is on your desktop. Double-click an icon, or select it and press Enter, to open it. Drag icons to arrange them the way you like, and right-click the desktop to reset them.",
       side: "right",
     },
   },
@@ -43,7 +43,7 @@ export const TOUR_STEPS: DriveStep[] = [
     popover: {
       title: "Dock",
       description:
-        "The dock is the quickest way to switch apps. Click an icon to open it, click again to bring it forward or minimize it. A dot under an icon means the app is open. Files you open, such as photos, videos or PDFs, appear below the divider.",
+        "The dock shows only what you have open: apps and files such as photos, videos or PDFs. Click an icon to bring it forward, click again to minimize it, and drag icons to reorder them. Right-click an icon to switch between its windows. The grid button at the top shows every app.",
       side: "right",
     },
   },
@@ -62,6 +62,16 @@ export const TOUR_STEPS: DriveStep[] = [
       title: "Status bar",
       description:
         "See at a glance whether Google Drive is connected and whether you're online.",
+      side: "bottom",
+      align: "end",
+    },
+  },
+  {
+    element: '[data-tour="notifications"]',
+    popover: {
+      title: "Notifications",
+      description:
+        "Follow your files as they're processed, see when videos are ready, and get security and billing alerts. Notifications stay here until you mark them as read, and if something fails, such as a video or a Google Drive sync, you can retry it from here.",
       side: "bottom",
       align: "end",
     },
@@ -123,7 +133,7 @@ export const TOUR_STEPS: DriveStep[] = [
     popover: {
       title: "Smart Search",
       description:
-        "Search by meaning, not just file names. Describe what you're looking for, like \"a dog on the beach\" or \"the invoice from March\", and it finds matching documents, things said in audio and video, and objects in photos and video scenes. Use the microphone to search by voice, filter by type, and jump straight to the moment in a video where it happens.",
+        'Search by meaning, not just file names. Describe what you\'re looking for, like "a dog on the beach" or "the invoice from March", and it finds matching documents, things said in audio and video, and objects in photos and video scenes. Use the microphone to search by voice, filter by type, and jump straight to the moment in a video where it happens.',
       side: "left",
     },
   },
@@ -138,7 +148,7 @@ export const TOUR_STEPS: DriveStep[] = [
     },
   },
   {
-    element: inDock("Browser"),
+    element: onDesktop("browser"),
     popover: {
       title: "Browser",
       description:
@@ -147,7 +157,7 @@ export const TOUR_STEPS: DriveStep[] = [
     },
   },
   {
-    element: inDock("Analytics"),
+    element: onDesktop("analytics"),
     popover: {
       title: "Analytics",
       description:
@@ -156,7 +166,7 @@ export const TOUR_STEPS: DriveStep[] = [
     },
   },
   {
-    element: inDock("Account Settings"),
+    element: onDesktop("account-settings"),
     popover: {
       title: "Account Settings",
       description:

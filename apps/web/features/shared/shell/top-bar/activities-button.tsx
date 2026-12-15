@@ -13,6 +13,7 @@ export default function ActivitiesButton() {
       onClick={toggle}
       data-tour="activities"
       data-active={open || undefined}
+      aria-expanded={open}
       className={cn(
         "hover:bg-chrome-control data-active:bg-chrome-control-hover h-7 rounded-b-md px-3 text-xs font-medium transition-colors duration-(--duration-fast) ease-out-quad",
       )}

@@ -1,4 +1,7 @@
-import { useWindowGeometry, type ResizeDirection } from "@/hooks/use-window-geometry";
+import {
+  useWindowGeometry,
+  type ResizeDirection,
+} from "@/hooks/use-window-geometry";
 import { WINDOW_VARIANTS } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { motion } from "motion/react";
@@ -60,6 +63,7 @@ export default function FloatingWindow({
     rect,
     minWidth,
     minHeight,
+    focused,
   });
 
   return (
@@ -77,6 +81,7 @@ export default function FloatingWindow({
     >
       <motion.div
         data-window-id={id}
+        tabIndex={-1}
         data-maximized={maximized || undefined}
         data-focused={focused || undefined}
         variants={WINDOW_VARIANTS}
@@ -96,7 +101,7 @@ export default function FloatingWindow({
           } as CSSProperties
         }
         className={cn(
-          "shadow-window-backdrop data-focused:shadow-window absolute flex flex-col overflow-hidden rounded-window border border-window-border bg-window contain-[layout_paint] data-maximized:top-0! data-maximized:left-0! data-maximized:h-full! data-maximized:w-full! data-maximized:rounded-none!",
+          "shadow-window-backdrop data-focused:shadow-window absolute flex outline-none flex-col overflow-hidden rounded-window border border-window-border bg-window contain-[layout_paint] data-maximized:top-0! data-maximized:left-0! data-maximized:h-full! data-maximized:w-full! data-maximized:rounded-none!",
           className,
         )}
         ref={windowRef}

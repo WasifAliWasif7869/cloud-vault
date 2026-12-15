@@ -31,6 +31,7 @@ export const FloatingWindowHeader = ({
       <div
         className="absolute top-1/2 right-2 flex -translate-y-1/2 items-center gap-1.5"
         onPointerDown={(e) => e.stopPropagation()}
+        onDoubleClick={(e) => e.stopPropagation()}
       >
         <Hint label="Minimize" side="bottom">
           <button

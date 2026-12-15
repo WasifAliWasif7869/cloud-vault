@@ -1,5 +1,7 @@
+import ErrorFallback from "@/components/shared/error-fallback";
 import { useDocumentsSection } from "../hooks/use-documents-section";
 import { useFilesView } from "../hooks/use-files-view";
+import { useFolderHotkeys } from "../hooks/use-folder-hotkeys";
 import { useGetDocuments } from "../hooks/use-get-documents";
 import { useDocumentsAddedEvents } from "../hooks/use-documents-added-events";
 import { useDocumentsDeletedEvents } from "../hooks/use-documents-deleted-events";
@@ -15,7 +17,7 @@ import FilesTable from "./files-table";
 import FolderBackgroundDropZone from "./folder-background-drop-zone";
 
 export default function FilesMainContent() {
-  const { data, isPending } = useGetDocuments();
+  const { data, isPending, isError, error, refetch } = useGetDocuments();
   const { isTrashed } = useDocumentsSection();
   const { view, sort, order } = useFilesView();
   const files = data?.data.files;
@@ -26,9 +28,18 @@ export default function FilesMainContent() {
   useDocumentsAddedEvents();
   useDocumentsUpdatedEvents();
   useProcessingProgressEvents();
+  useFolderHotkeys();
 
   if (isPending) {
     return <FilesSkeletonGrid />;
+  }
+
+  if (isError) {
+    return (
+      <div className="flex grow flex-col items-center justify-center p-4">
+        <ErrorFallback error={error} onRetry={() => refetch()} />
+      </div>
+    );
   }
   const content =
     !sortedFiles || sortedFiles.length === 0 ? (

@@ -1,5 +1,6 @@
 "use client";
 
+import { useFloatingWindowContext } from "@/components/shared/floating-window";
 import { Image } from "@/components/shared/image";
 import Loader from "@/components/shared/loader";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -35,6 +36,7 @@ export default function ProfileAvatar() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const { data } = useGetProfile();
   const { mutate, isPending } = useUpdateProfile();
+  const { focused } = useFloatingWindowContext();
   const user = data?.user;
   const initials = getInitials(user?.name);
 
@@ -57,7 +59,7 @@ export default function ProfileAvatar() {
     });
   }
 
-  useHotkey("Escape", closePreview, { enabled: isPreviewOpen });
+  useHotkey("Escape", closePreview, { enabled: isPreviewOpen && focused });
 
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];

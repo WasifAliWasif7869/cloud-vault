@@ -87,6 +87,7 @@ export const DocumentName = ({
       data-editing={isEditing || undefined}
       contentEditable={isEditing}
       suppressContentEditableWarning
+      title={isEditing ? undefined : name}
       className={cn(
         "text-xs line-clamp-2 text-center wrap-anywhere not-data-editing:select-none data-editing:line-clamp-none data-editing:cursor-text data-editing:rounded-sm data-editing:bg-surface-1 data-editing:px-1 data-editing:ring-2 data-editing:ring-ring data-editing:outline-none",
         className,

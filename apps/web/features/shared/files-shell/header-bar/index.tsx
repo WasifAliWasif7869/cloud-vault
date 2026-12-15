@@ -7,6 +7,7 @@ import ActivityPathBar from "./activity-path-bar";
 import CreateFolderButton from "./create-folder-button";
 import NavigationButtons from "./navigation-buttons";
 import PathBar from "./path-bar";
+import RefreshButton from "./refresh-button";
 import SearchToggle from "./search-toggle";
 import ShortcutsButton from "./shortcuts-button";
 import SortMenu from "./sort-menu";
@@ -18,7 +19,10 @@ export default function FilesHeaderBar() {
 
   if (isActivity) {
     return (
-      <div data-tour="files-headerbar" className="headerbar h-12 p-2 flex gap-2 items-center border-b">
+      <div
+        data-tour="files-headerbar"
+        className="headerbar h-12 p-2 flex gap-2 items-center border-b"
+      >
         <NavigationButtons />
         <ActivityPathBar />
         <SearchToggle />
@@ -32,8 +36,12 @@ export default function FilesHeaderBar() {
   }
 
   return (
-    <div data-tour="files-headerbar" className="headerbar h-12 p-2 flex gap-2 items-center border-b">
+    <div
+      data-tour="files-headerbar"
+      className="headerbar h-12 p-2 flex gap-2 items-center border-b"
+    >
       <NavigationButtons />
+      <RefreshButton />
       <PathBar />
       <SearchToggle />
       <Separator

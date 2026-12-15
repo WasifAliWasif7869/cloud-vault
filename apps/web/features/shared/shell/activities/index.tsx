@@ -3,6 +3,7 @@
 import { TWEEN } from "@/lib/motion";
 import { useActivitiesOverlay } from "@/stores/use-activities-overlay";
 import { useWindowsStore } from "@/stores/use-windows-store";
+import { useHotkey } from "@tanstack/react-hotkeys";
 import { AnimatePresence, motion } from "motion/react";
 import { SHELL_APPS } from "../lib/apps";
 import AppGridItem from "./app-grid-item";
@@ -12,6 +13,8 @@ export default function ActivitiesOverlay() {
   const open = useActivitiesOverlay((state) => state.open);
   const close = useActivitiesOverlay((state) => state.close);
   const mounted = useWindowsStore((state) => state.mounted);
+
+  useHotkey("Escape", close, { enabled: open });
 
   return (
     <AnimatePresence>

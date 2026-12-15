@@ -11,9 +11,11 @@ import FilesOutlet from "@/features/shared/shell/files-window/files-outlet";
 import { WINDOW_REGISTRY } from "@/features/shared/shell/lib/window-registry";
 import TopBar from "@/features/shared/shell/top-bar";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { useShellLayoutHydrated } from "@/hooks/use-shell-layout-hydrated";
 import { useWindowsHydrated } from "@/hooks/use-windows-hydrated";
 import { useBrowserStore } from "@/stores/use-browser-store";
 import { useFilesTableColumns } from "@/stores/use-files-table-columns";
+import { useShellLayout } from "@/stores/use-shell-layout";
 import { useWindowsStore } from "@/stores/use-windows-store";
 import dynamic from "next/dynamic";
 import React, { useEffect } from "react";
@@ -34,11 +36,13 @@ export default function DashboardShell({
   children: React.ReactNode;
 }) {
   const hydrated = useWindowsHydrated();
+  const layoutHydrated = useShellLayoutHydrated();
 
   useEffect(() => {
     useWindowsStore.persist.rehydrate();
     useBrowserStore.persist.rehydrate();
     useFilesTableColumns.persist.rehydrate();
+    useShellLayout.persist.rehydrate();
   }, []);
 
   return (
@@ -47,7 +51,7 @@ export default function DashboardShell({
         <BackgroundImage />
         <TopBar />
         <div
-          data-hydrated={hydrated || undefined}
+          data-hydrated={(hydrated && layoutHydrated) || undefined}
           className="relative flex min-h-0 grow opacity-0 transition-opacity duration-(--duration-fast) ease-out-quad data-hydrated:opacity-100"
         >
           <Dock />

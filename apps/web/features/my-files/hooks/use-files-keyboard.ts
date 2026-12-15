@@ -1,4 +1,5 @@
 import { DocumentItem } from "@/features/shared/types/documents";
+import { useActivitiesOverlay } from "@/stores/use-activities-overlay";
 import { useBrowserStore } from "@/stores/use-browser-store";
 import {
   EMPTY_SELECTION,
@@ -9,9 +10,7 @@ import { useWindowsStore } from "@/stores/use-windows-store";
 import { useHotkeys, UseHotkeyDefinition } from "@tanstack/react-hotkeys";
 import { RefObject, useEffect, useEffectEvent, useRef } from "react";
 import { FILE_HOTKEYS } from "../lib/file-hotkeys";
-import { useDocumentFilters } from "./use-documents-filters";
 import { useDocumentsSection } from "./use-documents-section";
-import { useGetDocuments } from "./use-get-documents";
 import { useOpenDocument } from "./use-open-document";
 import { useSelectionLocation } from "./use-selection-location";
 
@@ -20,6 +19,7 @@ type MoveKey =
   "ArrowUp" | "ArrowDown" | "ArrowLeft" | "ArrowRight" | "Home" | "End";
 
 const TYPE_AHEAD_RESET_MS = 1000;
+const FILES_WINDOW = '[data-window-id="files"]';
 
 export function useFilesKeyboard({
   files,
@@ -40,14 +40,13 @@ export function useFilesKeyboard({
 }) {
   const location = useSelectionLocation();
   const { isTrashed } = useDocumentsSection();
-  const { filters, setParentId } = useDocumentFilters();
-  const { data, refetch } = useGetDocuments();
   const openDocument = useOpenDocument();
   const outlet = useFilesWindow((state) => state.outlet);
   const isFocused = useWindowsStore((state) => state.focusedId === "files");
   const keyboardCaptured = useBrowserStore((state) => state.keyboardCaptured);
+  const activitiesOpen = useActivitiesOverlay((state) => state.open);
   const typeAhead = useRef({ buffer: "", at: 0 });
-  const isActive = enabled && isFocused && !keyboardCaptured;
+  const isActive = enabled && isFocused && !keyboardCaptured && !activitiesOpen;
   const orderedIds = files.map((document) => document.documentId);
   const lastIndex = orderedIds.length - 1;
 
@@ -63,6 +62,7 @@ export function useFilesKeyboard({
     const target = event.target;
     if (target === document.body) return true;
     if (!(target instanceof Element)) return false;
+    if (target.matches(FILES_WINDOW)) return true;
     const isControl = !!target.closest("a, button");
     if (isControl && (event.key === "Enter" || event.key === " ")) return false;
     if (containerRef.current?.contains(target)) return true;
@@ -140,14 +140,14 @@ export function useFilesKeyboard({
     },
   ]);
 
-  const openSelection = () => {
+  const openSelection = (newWindow = false) => {
     const { ids, cursorId } = getSelection();
     const targetId =
       cursorId && ids.has(cursorId)
         ? cursorId
         : orderedIds.find((id) => ids.has(id));
     const document = files.find((file) => file.documentId === targetId);
-    if (document) openDocument(document);
+    if (document) openDocument(document, { newWindow });
   };
 
   const addCursorToSelection = (toggleOff: boolean) => {
@@ -187,16 +187,18 @@ export function useFilesKeyboard({
     else clear(location);
   };
 
-  const goToParent = () => {
-    if (!filters.parentId) return;
-    const breadcrumbs = data?.data.breadcrumbs ?? [];
-    setParentId(breadcrumbs.at(-2)?.id ?? null, filters.connectorId);
-  };
-
   useHotkeys(
     [
       ...moveHotkeys,
-      { hotkey: "Enter", callback: (event) => run(event, openSelection) },
+      {
+        hotkey: "Enter",
+        callback: (event) => run(event, () => openSelection()),
+      },
+      ...FILE_HOTKEYS.openInNewWindow.map((hotkey) => ({
+        hotkey,
+        callback: (event: KeyboardEvent) =>
+          run(event, () => openSelection(true)),
+      })),
       {
         hotkey: "Space",
         callback: (event) => run(event, () => addCursorToSelection(false)),
@@ -224,11 +226,6 @@ export function useFilesKeyboard({
         callback: (event: KeyboardEvent) =>
           run(event, permanentlyDeleteSelection),
       })),
-      ...FILE_HOTKEYS.parent.map((hotkey) => ({
-        hotkey,
-        callback: (event: KeyboardEvent) => run(event, goToParent),
-      })),
-      { hotkey: "F5", callback: (event) => run(event, () => void refetch()) },
     ],
     { enabled: isActive, preventDefault: false, stopPropagation: false },
   );

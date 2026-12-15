@@ -3,6 +3,7 @@
 import { Button } from "@/components/ui/button";
 import Hint from "@/components/shared/hint";
 import { FILE_HOTKEYS } from "@/features/my-files/lib/file-hotkeys";
+import { useActivitiesOverlay } from "@/stores/use-activities-overlay";
 import { useBrowserStore } from "@/stores/use-browser-store";
 import { useWindowsStore } from "@/stores/use-windows-store";
 import { useHotkeys } from "@tanstack/react-hotkeys";
@@ -17,6 +18,7 @@ const ShortcutsModal = dynamic(() => import("./shortcuts-modal"), {
 export default function ShortcutsButton() {
   const [open, setOpen] = useState(false);
   const keyboardCaptured = useBrowserStore((state) => state.keyboardCaptured);
+  const activitiesOpen = useActivitiesOverlay((state) => state.open);
   const isFilesFocused = useWindowsStore(
     (state) => state.focusedId === "files",
   );
@@ -26,7 +28,10 @@ export default function ShortcutsButton() {
       hotkey,
       callback: () => setOpen((value) => !value),
     })),
-    { enabled: isFilesFocused && !keyboardCaptured, ignoreInputs: false },
+    {
+      enabled: isFilesFocused && !keyboardCaptured && !activitiesOpen,
+      ignoreInputs: false,
+    },
   );
 
   return (

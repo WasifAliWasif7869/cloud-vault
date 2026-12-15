@@ -1,13 +1,34 @@
 import EmptyState from "@/components/shared/empty-state";
-import { ClockIcon, FolderOpenIcon } from "lucide-react";
+import {
+  ClockIcon,
+  FolderOpenIcon,
+  SearchXIcon,
+  Trash2Icon,
+} from "lucide-react";
+import { useDocumentFilters } from "../hooks/use-documents-filters";
 import { useDocumentsSection } from "../hooks/use-documents-section";
 
 export default function FilesEmptyState() {
-  const { isRecent } = useDocumentsSection();
+  const { isRecent, isTrashed } = useDocumentsSection();
+  const { filters } = useDocumentFilters();
 
   return (
     <div className="flex grow flex-col items-center justify-center">
-      {isRecent ? (
+      {filters.search ? (
+        <EmptyState
+          icon={<SearchXIcon />}
+          tone="neutral"
+          title="No matching files"
+          description={`Nothing here matches “${filters.search}”. Try a different name.`}
+        />
+      ) : isTrashed ? (
+        <EmptyState
+          icon={<Trash2Icon />}
+          tone="neutral"
+          title="Trash is empty"
+          description="Files you delete stay here until you restore or remove them permanently."
+        />
+      ) : isRecent ? (
         <EmptyState
           icon={<ClockIcon />}
           tone="brand"

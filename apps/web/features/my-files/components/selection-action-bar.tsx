@@ -50,12 +50,20 @@ export default function SelectionActionBar({
           </Button>
         </Hint>
       )}
-      <Hint label="Move selected items to trash">
+      <Hint
+        label={
+          isTrashed
+            ? "Delete selected items permanently"
+            : "Move selected items to trash"
+        }
+      >
         <Button
           size="icon-sm"
           variant="hover-destructive"
           onClick={() => onDelete(selectedIds)}
-          aria-label="Delete selected"
+          aria-label={
+            isTrashed ? "Delete selected permanently" : "Delete selected"
+          }
         >
           <Trash2Icon />
         </Button>

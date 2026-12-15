@@ -8,12 +8,15 @@ import {
   InputGroupInput,
 } from "@/components/ui/input-group";
 import { FILE_HOTKEYS } from "@/features/my-files/lib/file-hotkeys";
-import { debounce } from "@/lib/helpers";
+import { useActivitiesOverlay } from "@/stores/use-activities-overlay";
+import { useBrowserStore } from "@/stores/use-browser-store";
 import { useWindowsStore } from "@/stores/use-windows-store";
 import { useHotkeys } from "@tanstack/react-hotkeys";
 import { Search, X } from "lucide-react";
 import { parseAsString, useQueryState } from "nuqs";
 import { useRef, useState } from "react";
+
+const SEARCH_DEBOUNCE_MS = 300;
 
 export default function SearchToggle() {
   const [open, setOpen] = useState(false);
@@ -21,19 +24,38 @@ export default function SearchToggle() {
     "search",
     parseAsString.withDefault(""),
   );
+  const [draft, setDraft] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const commitTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const isFilesFocused = useWindowsStore(
     (state) => state.focusedId === "files",
   );
-  const setSearch = debounce((value: string) => {
-    setSearchQuery(value);
-  }, 300);
+  const keyboardCaptured = useBrowserStore((state) => state.keyboardCaptured);
+  const activitiesOpen = useActivitiesOverlay((state) => state.open);
 
-  const isOpen = open || !!search;
+  const value = draft ?? search;
+  const isOpen = open || !!value;
 
   const expand = () => {
     setOpen(true);
     inputRef.current?.focus();
+    inputRef.current?.select();
+  };
+
+  const changeSearch = (next: string) => {
+    setDraft(next);
+    clearTimeout(commitTimer.current);
+    commitTimer.current = setTimeout(() => {
+      void setSearchQuery(next || null);
+      setDraft(null);
+    }, SEARCH_DEBOUNCE_MS);
+  };
+
+  const clearSearch = () => {
+    clearTimeout(commitTimer.current);
+    setDraft(null);
+    void setSearchQuery(null);
+    setOpen(false);
   };
 
   useHotkeys(
@@ -41,7 +63,7 @@ export default function SearchToggle() {
       hotkey,
       callback: expand,
     })),
-    { enabled: isFilesFocused },
+    { enabled: isFilesFocused && !keyboardCaptured && !activitiesOpen },
   );
 
   return (
@@ -67,15 +89,16 @@ export default function SearchToggle() {
         className="text-xs h-auto text-foreground-strong placeholder:text-muted-foreground"
         placeholder="Search Files"
         tabIndex={isOpen ? undefined : -1}
-        defaultValue={search}
-        onChange={(e) => setSearch(e.target.value)}
+        aria-label="Search files"
+        value={value}
+        onChange={(e) => changeSearch(e.target.value)}
         onBlur={() => {
-          if (!search) setOpen(false);
+          if (!value) setOpen(false);
         }}
         onKeyDown={(e) => {
           if (e.key !== "Escape") return;
-          setSearchQuery("");
-          setOpen(false);
+          e.stopPropagation();
+          clearSearch();
           inputRef.current?.blur();
         }}
       />
@@ -87,10 +110,7 @@ export default function SearchToggle() {
               size="icon-sm"
               className="size-6"
               aria-label="Clear search"
-              onClick={() => {
-                setSearchQuery("");
-                setOpen(false);
-              }}
+              onClick={clearSearch}
             >
               <X />
             </Button>

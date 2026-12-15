@@ -1,5 +1,7 @@
 import { useRestoreDocument } from "@/features/shared/hooks/use-restore-document";
 import { useTrashDocument } from "@/features/shared/hooks/use-trash-document";
+import { useActivitiesOverlay } from "@/stores/use-activities-overlay";
+import { useBrowserStore } from "@/stores/use-browser-store";
 import { useWindowsStore } from "@/stores/use-windows-store";
 import { useHotkeys } from "@tanstack/react-hotkeys";
 import { useRef } from "react";
@@ -13,6 +15,8 @@ export function useDeleteWithUndo() {
   const isFilesFocused = useWindowsStore(
     (state) => state.focusedId === "files",
   );
+  const keyboardCaptured = useBrowserStore((state) => state.keyboardCaptured);
+  const activitiesOpen = useActivitiesOverlay((state) => state.open);
 
   const undoLast = () => {
     const ids = lastTrashedIds.current;
@@ -21,9 +25,25 @@ export function useDeleteWithUndo() {
     ids.forEach((id) => restore(id));
   };
 
+  const expireUndo = (ids: string[]) => {
+    if (lastTrashedIds.current === ids) lastTrashedIds.current = null;
+  };
+
   useHotkeys(
-    FILE_HOTKEYS.undoTrash.map((hotkey) => ({ hotkey, callback: undoLast })),
-    { enabled: isFilesFocused, ignoreInputs: true, conflictBehavior: "allow" },
+    FILE_HOTKEYS.undoTrash.map((hotkey) => ({
+      hotkey,
+      callback: (event: KeyboardEvent) => {
+        if (!lastTrashedIds.current) return;
+        event.preventDefault();
+        undoLast();
+      },
+    })),
+    {
+      enabled: isFilesFocused && !keyboardCaptured && !activitiesOpen,
+      ignoreInputs: true,
+      preventDefault: false,
+      conflictBehavior: "allow",
+    },
   );
 
   return async (documentIds: string[]) => {
@@ -33,7 +53,11 @@ export function useDeleteWithUndo() {
       documentIds.length > 1
         ? `${documentIds.length} items moved to trash`
         : "Moved to trash",
-      { action: { label: "Undo", onClick: undoLast } },
+      {
+        action: { label: "Undo", onClick: undoLast },
+        onDismiss: () => expireUndo(documentIds),
+        onAutoClose: () => expireUndo(documentIds),
+      },
     );
   };
 }

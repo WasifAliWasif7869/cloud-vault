@@ -14,6 +14,8 @@ import { useFolderUploadTrail } from "../../hooks/use-folder-upload-trail";
 import { useOpenDocument } from "../../hooks/use-open-document";
 import DownloadDocumentItem from "../download-document-item";
 import MoveDocumentItem from "../move-document-item";
+import OpenDocumentItem from "../open-document-item";
+import OpenInNewWindowItem from "../open-in-new-window-item";
 import RestoreDocumentItem from "../restore-document-item";
 import RetryProcessingItem from "../retry-processing-item";
 
@@ -70,14 +72,8 @@ export default function FileRow({
         {children}
       </ContextMenuTrigger>
       <ContextMenuContent>
-        <ContextMenuItem
-          disabled={isTrashed && document.type === "folder"}
-          onClick={() => {
-            if (document.type === "folder") openDocument(document);
-          }}
-        >
-          Open
-        </ContextMenuItem>
+        <OpenDocumentItem document={document} />
+        <OpenInNewWindowItem document={document} />
         <RestoreDocumentItem documentId={document.documentId} />
         <RetryProcessingItem document={document} />
         <DownloadDocumentItem document={document} />

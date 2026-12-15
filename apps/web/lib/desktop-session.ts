@@ -4,6 +4,7 @@ import type { PersistStorage, StorageValue } from "zustand/middleware";
 export const WINDOWS_STORAGE_KEY = "cloudvault-windows";
 export const BROWSER_STORAGE_KEY = "cloudvault-browser";
 export const FILES_TABLE_STORAGE_KEY = "cloudvault-files-table";
+export const SHELL_LAYOUT_STORAGE_KEY = "cloudvault-shell-layout";
 
 const DB_NAME = "CloudVaultDesktop";
 const DB_VERSION = 1;

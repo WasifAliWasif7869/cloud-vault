@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import Hint from "@/components/shared/hint";
 import { useDocumentTarget } from "@/features/shared/hooks/use-document-target";
 import { FILE_HOTKEYS } from "@/features/my-files/lib/file-hotkeys";
+import { useActivitiesOverlay } from "@/stores/use-activities-overlay";
 import { useBrowserStore } from "@/stores/use-browser-store";
 import { useWindowsStore } from "@/stores/use-windows-store";
 import { useHotkeys } from "@tanstack/react-hotkeys";
@@ -20,6 +21,7 @@ export default function CreateFolderButton() {
   const [open, setOpen] = useState(false);
   const { isReady } = useDocumentTarget();
   const keyboardCaptured = useBrowserStore((state) => state.keyboardCaptured);
+  const activitiesOpen = useActivitiesOverlay((state) => state.open);
   const isFilesFocused = useWindowsStore(
     (state) => state.focusedId === "files",
   );
@@ -31,7 +33,7 @@ export default function CreateFolderButton() {
         if (isReady) setOpen(true);
       },
     })),
-    { enabled: isFilesFocused && !keyboardCaptured },
+    { enabled: isFilesFocused && !keyboardCaptured && !activitiesOpen },
   );
 
   return (

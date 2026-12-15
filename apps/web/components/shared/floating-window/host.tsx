@@ -11,9 +11,13 @@ import { FloatingWindowContent } from "./content";
 import { FloatingWindowHeader } from "./header";
 
 export interface WindowKind {
+  label: string;
   Icon: ComponentType<{ className?: string }>;
   render: (data: unknown) => ReactNode;
 }
+
+const contentKey = (data: unknown, id: string) =>
+  (data as { documentId?: string } | undefined)?.documentId ?? id;
 
 export const FloatingWindowsHost = ({
   registry,
@@ -33,7 +37,7 @@ export const FloatingWindowsHost = ({
     <AnimatePresence initial={false}>
       {mounted.map((id) => {
         const w = byId[id];
-        const kind = registry[id];
+        const kind = registry[w.meta.appId ?? id];
         if (!w || !kind) return null;
         return (
           <FloatingWindow
@@ -56,10 +60,14 @@ export const FloatingWindowsHost = ({
             toggleMaximize={() => maximize(w.id)}
           >
             <FloatingWindowHeader>
-              <kind.Icon className="size-5" />
-              <span>{w.meta.title}</span>
+              <kind.Icon className="size-5 shrink-0" />
+              <span className="truncate" title={w.meta.title}>
+                {w.meta.title}
+              </span>
             </FloatingWindowHeader>
-            <FloatingWindowContent>{kind.render(w.data)}</FloatingWindowContent>
+            <FloatingWindowContent key={contentKey(w.data, w.id)}>
+              {kind.render(w.data)}
+            </FloatingWindowContent>
           </FloatingWindow>
         );
       })}
