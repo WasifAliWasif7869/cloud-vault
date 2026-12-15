@@ -2,6 +2,7 @@ import mongoose, { type PipelineStage } from "mongoose";
 import {
   QDRANT_TEXT_COLLECTION,
   QDRANT_VISUAL_COLLECTION,
+  SEARCH_CAPTION_SOLO_MIN_SCORE,
   SEARCH_MATCHES_PER_FILE,
   SEARCH_MIN_CONFIDENCE,
   SEARCH_NAME_CONFIDENCE,
@@ -12,6 +13,7 @@ import {
   SEARCH_VISUAL_MAX_SCORE,
   SEARCH_VISUAL_MIN_SCORE,
   SEARCH_VISUAL_PROMPT_PREFIX,
+  SEARCH_VISUAL_SOLO_MIN_SCORE,
 } from "../../../../config/constants.js";
 import { findDriveConnectors } from "../../../../db/models/connector.model.js";
 import DocumentsModel from "../../../../db/models/documents.model.js";
@@ -72,6 +74,15 @@ const combineConfidence = (matches: SearchMatch[]) => {
   }
   return 1 - [...bestBySource.values()].reduce((miss, confidence) => miss * (1 - confidence), 1);
 };
+
+const standsAlone = ({ source, kind, score }: SearchMatch) => {
+  if (source === "visual") return score >= SEARCH_VISUAL_SOLO_MIN_SCORE;
+  if (source === "text" && kind === "caption") return score >= SEARCH_CAPTION_SOLO_MIN_SCORE;
+  return true;
+};
+
+const isTrustworthy = (matches: SearchMatch[]) =>
+  matches.some(standsAlone) || new Set(matches.map(({ source }) => source)).size > 1;
 
 const toQueryVector = (vector: number[]): QueryVector => {
   const scale = Math.hypot(...vector);
@@ -232,6 +243,7 @@ export const searchDocuments = async (user: AuthUserType, { q }: SearchDocuments
       matches.sort((a, b) => b.confidence - a.confidence);
       return { doc, relevance: combineConfidence(matches), matches: matches.slice(0, SEARCH_MATCHES_PER_FILE + 1) };
     })
+    .filter(({ matches }) => isTrustworthy(matches))
     .sort((a, b) => b.relevance - a.relevance)
     .slice(0, SEARCH_RESULT_LIMIT);
 

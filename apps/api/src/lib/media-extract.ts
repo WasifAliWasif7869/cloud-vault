@@ -154,7 +154,11 @@ export type KeyframeOptions = {
   fallbackSeconds: number;
   maxFrames: number;
 };
+export type ImageDescription = { caption?: string; text?: string };
 export type KeyframeVector = { timestamp: number; vector: number[] };
+export type ImageEmbedding = { vector: number[] } & ImageDescription;
+export type VideoScene = { start: number; end: number; description: string };
+export type VideoAnalysis = { summary: string; timeline: VideoScene[]; onScreenText: string[]; tags: string[] };
 
 export const extractKeyframes = (
   url: string,

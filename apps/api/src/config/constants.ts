@@ -46,6 +46,8 @@ export const SEARCH_TEXT_MIN_SCORE = 0.5;
 export const SEARCH_TEXT_MAX_SCORE = 0.8;
 export const SEARCH_VISUAL_MIN_SCORE = 0.025;
 export const SEARCH_VISUAL_MAX_SCORE = 0.08;
+export const SEARCH_CAPTION_SOLO_MIN_SCORE = 0.55;
+export const SEARCH_VISUAL_SOLO_MIN_SCORE = 0.06;
 export const SEARCH_VISUAL_PROMPT_PREFIX = "a photo of ";
 export const SEARCH_VISUAL_BASELINE_PROMPTS = [
   "a photo.",

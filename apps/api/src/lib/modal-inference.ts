@@ -1,7 +1,7 @@
 import { type Function_, ModalClient } from "modal";
 import { config } from "../config/index.js";
 import type { TranscriptSegment } from "./ai-models.js";
-import type { KeyframeOptions, KeyframeVector } from "./media-extract.js";
+import type { ImageEmbedding, KeyframeOptions, KeyframeVector, VideoAnalysis } from "./media-extract.js";
 import { generateSignedUrl } from "./storage.js";
 
 const SIGNED_URL_TTL_SECONDS = 6 * 60 * 60;
@@ -10,6 +10,7 @@ type MethodName = (typeof METHODS)[number];
 
 let client: ModalClient | null = null;
 let connection: Promise<Record<MethodName, Function_>> | null = null;
+let videoAnalyst: Promise<Function_> | null = null;
 
 const connect = async () => {
   if (!config.modal) throw new Error("Modal is only available with COMPUTE_BACKEND=modal");
@@ -34,6 +35,21 @@ export const connectModalInference = async () => {
 };
 
 export const closeModalInference = () => client?.close();
+
+const connectVideoAnalyst = async () => {
+  await connectModalInference();
+  if (!client || !config.modal) throw new Error("Modal is not connected");
+  const analyst = await client.cls.fromName(config.modal.appName, "VideoAnalyst");
+  return (await analyst.instance()).method("analyze_video");
+};
+
+const analyzeVideo = async (url: string, duration: number, transcript: TranscriptSegment[]) => {
+  videoAnalyst ??= connectVideoAnalyst().catch((error) => {
+    videoAnalyst = null;
+    throw error;
+  });
+  return (await (await videoAnalyst).remote([url, duration, transcript])) as VideoAnalysis;
+};
 
 const methodFor = async (name: MethodName) => {
   await connectModalInference();
@@ -67,8 +83,9 @@ export const modalInference = {
   embedTexts: (texts: string[]) => call<number[][]>("embed_texts", texts),
   embedQuery: (query: string, visualPrompts: string[], signal: AbortSignal) =>
     callUntilAborted<{ text: number[]; visual: number[][] }>("embed_query", signal, query, visualPrompts),
-  embedImage: async (bucketKey: string) => call<number[] | undefined>("embed_image", await signedUrl(bucketKey)),
+  embedImage: async (bucketKey: string) => call<ImageEmbedding | undefined>("embed_image", await signedUrl(bucketKey)),
   transcribe: (url: string) => call<TranscriptSegment[]>("transcribe", url),
+  analyzeVideo,
   embedKeyframes: (url: string, options: KeyframeOptions) =>
     call<KeyframeVector[]>(
       "embed_keyframes",

@@ -17,11 +17,13 @@ import { generateSignedUrl, getFileText } from "../../../../lib/storage.js";
 import { ensureEmbeddingCollections, qdrantClient } from "../../../../qdrant/index.js";
 import {
   chunkCode,
+  chunkImageDescription,
   chunkMarkdown,
   chunkPdfPages,
   chunkPlainText,
   chunkPointId,
   chunkTranscript,
+  chunkVideoAnalysis,
   type EmbeddingKind,
   embeddingKind,
   type TextChunk,
@@ -88,14 +90,20 @@ const extract = async (kind: EmbeddingKind, file: FilesModelType): Promise<Extra
     case "video": {
       const url = await signedUrl(file.bucketKey);
       const { duration, hasAudio, hasVideo } = await probeMedia(url);
-      const chunks = hasAudio ? chunkTranscript(await inference.transcribe(url)) : [];
-      const frames = kind === "video" && hasVideo ? await keyframes(url, duration) : [];
-      return { chunks, frames };
+      const transcript = hasAudio ? await inference.transcribe(url) : [];
+      if (kind !== "video" || !hasVideo) return { chunks: chunkTranscript(transcript), frames: [] };
+      const frames = await keyframes(url, duration);
+      const analysis = await inference.analyzeVideo(url, duration, transcript);
+      return { chunks: [...chunkTranscript(transcript), ...(analysis ? chunkVideoAnalysis(analysis) : [])], frames };
     }
     case "image": {
       if (size > MAX_EMBEDDABLE_IMAGE_SIZE) return none;
-      const vector = await inference.embedImage(file.bucketKey);
-      return { chunks: [], frames: vector ? [{ vector, payload: { kind: "image" } }] : [] };
+      const image = await inference.embedImage(file.bucketKey);
+      if (!image) return none;
+      return {
+        chunks: chunkImageDescription(image),
+        frames: [{ vector: image.vector, payload: { kind: "image" } }],
+      };
     }
   }
 };

@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { EMBEDDING_CHUNK_SIZE } from "../../../config/constants.js";
 import type { FilesModelType } from "../../../db/models/file.model.js";
 import type { TranscriptSegment } from "../../../lib/ai-models.js";
+import type { ImageDescription, VideoAnalysis } from "../../../lib/media-extract.js";
 import type { FileIdLike } from "./files.shared.js";
 import { deleteFileEmbeddingsQueue } from "./queues/delete-file-embeddings.js";
 import { embedFileQueue } from "./queues/embed-file.js";
@@ -16,11 +17,14 @@ const AUDIO_FILE = /\.(mp3|wav|m4a|aac|flac|ogg|opus)$/i;
 const IMAGE_FILE = /\.(jpe?g|png|webp|gif|bmp|tiff?)$/i;
 const HEADING = /^(#{1,6})\s+(.*?)\s*#*\s*$/;
 const FENCE = /^\s*(```|~~~)/;
+const CAPTION_PREFIX = /^the image (shows|is|depicts)\s+/i;
+const READABLE_TEXT = /[\p{L}\p{N}]{3,}/u;
 
 export type EmbeddingKind = "markdown" | "pdf" | "code" | "text" | "video" | "audio" | "image";
 
 export type TextChunk = {
   text: string;
+  kind?: string;
   heading?: string;
   page?: number;
   startLine?: number;
@@ -165,4 +169,42 @@ export const chunkTranscript = (segments: TranscriptSegment[]): TextChunk[] => {
   }
   if (current) chunks.push(current);
   return chunks;
+};
+
+const describeImage = ({ caption, text }: ImageDescription) => {
+  const scene = caption?.replace(CAPTION_PREFIX, "").trim() ?? "";
+  const onScreen = text && READABLE_TEXT.test(text) ? text.replace(/\s+/g, " ").trim() : "";
+  return [scene && `${scene.charAt(0).toUpperCase()}${scene.slice(1)}`, onScreen && `Text in view: ${onScreen}`]
+    .filter(Boolean)
+    .join("\n")
+    .slice(0, EMBEDDING_CHUNK_SIZE);
+};
+
+export const chunkImageDescription = (image: ImageDescription): TextChunk[] => {
+  const text = describeImage(image);
+  return text ? [{ text, kind: "caption" }] : [];
+};
+
+const clockTime = (seconds: number) => {
+  const whole = Math.max(0, Math.round(seconds));
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
+};
+
+export const chunkVideoAnalysis = ({ summary, timeline, onScreenText, tags }: VideoAnalysis): TextChunk[] => {
+  const overview = [
+    summary.trim(),
+    tags.length ? `Tags: ${tags.join(", ")}` : "",
+    onScreenText.length ? `Text in view: ${onScreenText.join(" · ")}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+  const scenes = timeline
+    .filter(({ description }) => description.trim())
+    .map(({ start, end, description }) => ({
+      text: `${clockTime(start)}–${clockTime(end)}: ${description.trim()}`,
+      kind: "scene",
+      start,
+      end,
+    }));
+  return [...(overview ? [{ text: overview.slice(0, EMBEDDING_CHUNK_SIZE), kind: "summary" }] : []), ...scenes];
 };

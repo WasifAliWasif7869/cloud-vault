@@ -1,6 +1,14 @@
 import { config } from "../config/index.js";
+import type { TranscriptSegment } from "./ai-models.js";
 import { embedImages, embedTexts, embedVisionTexts } from "./ai-models.js";
-import { extractKeyframes, type KeyframeOptions, type KeyframeVector, transcribeMedia } from "./media-extract.js";
+import {
+  extractKeyframes,
+  type ImageEmbedding,
+  type KeyframeOptions,
+  type KeyframeVector,
+  transcribeMedia,
+  type VideoAnalysis,
+} from "./media-extract.js";
 import { modalInference } from "./modal-inference.js";
 import { getFileStream } from "./storage.js";
 
@@ -17,11 +25,16 @@ const localInference = {
     const [[text = []], visual] = await Promise.all([embedTexts([query]), embedVisionTexts(visualPrompts)]);
     return { text, visual };
   },
-  embedImage: async (bucketKey: string) => {
+  embedImage: async (bucketKey: string): Promise<ImageEmbedding | undefined> => {
     const [vector] = await embedImages([await readBuffer(bucketKey)]);
-    return vector;
+    return vector && { vector };
   },
   transcribe: transcribeMedia,
+  analyzeVideo: async (
+    _url: string,
+    _duration: number,
+    _transcript: TranscriptSegment[],
+  ): Promise<VideoAnalysis | null> => null,
   embedKeyframes: async (url: string, options: KeyframeOptions): Promise<KeyframeVector[]> => {
     const frames = await extractKeyframes(url, options);
     const vectors = await embedImages(frames.map((frame) => frame.image));
