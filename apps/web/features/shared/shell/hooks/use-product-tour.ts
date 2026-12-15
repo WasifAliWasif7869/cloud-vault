@@ -2,9 +2,9 @@ import { useGetProfile } from "@/hooks/use-get-profile";
 import { useActivitiesOverlay } from "@/stores/use-activities-overlay";
 import { useWindowsStore } from "@/stores/use-windows-store";
 import { driver, type DriveStep } from "driver.js";
-import "driver.js/dist/driver.css";
 import { SHELL_APPS } from "../lib/apps";
 import { TOUR_STEPS, type TourStepData } from "../lib/tour-steps";
+import { applyTourTheme, hideTourArrow, TOUR_OVERLAY } from "../lib/tour-theme";
 import { useCompleteTour } from "./use-complete-tour";
 
 const launchStepApp = (step: DriveStep | undefined) => {
@@ -29,7 +29,7 @@ export const useProductTour = () => {
 
     const tour = driver({
       steps: TOUR_STEPS,
-      popoverClass: "cloudvault-tour",
+      ...TOUR_OVERLAY,
       showProgress: true,
       progressText: "{{current}} of {{total}}",
       nextBtnText: "Next",
@@ -37,8 +37,8 @@ export const useProductTour = () => {
       doneBtnText: "Finish",
       overlayClickBehavior: "none",
       disableActiveInteraction: true,
-      stagePadding: 6,
-      stageRadius: 12,
+      onPopoverRender: applyTourTheme,
+      onPopoverPositioned: hideTourArrow,
       onNextClick: () => {
         launchStepApp(tour.getNextStep());
         tour.moveNext();

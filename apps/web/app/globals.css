@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "driver.js/dist/driver.css" layer(components);
 @plugin "@tailwindcss/typography";
 
 /* The app ships dark-only: <html> always carries `dark`. Bind the `dark:`
@@ -50,7 +51,9 @@
   --muted-foreground: #bab6c2; /* 8.55:1 on surface-1, 4.69:1 on surface-5 */
   --secondary: rgb(255 255 255 / 0.1); /* interactive surface */
   --secondary-foreground: var(--foreground);
-  --accent: rgb(255 255 255 / 0.14); /* hover / highlight — brighter than secondary */
+  --accent: rgb(
+    255 255 255 / 0.14
+  ); /* hover / highlight — brighter than secondary */
   --accent-foreground: var(--foreground-strong);
 
   /* ---- Status scale (fill / on-fill / text-on-dark / tint) ----
@@ -81,7 +84,9 @@
   --input: rgb(255 255 255 / 0.16);
   --input-solid: #4a4455; /* flattened, same reason */
   --ring: #ff7e52; /* distinct from --primary, so focus reads on an orange fill */
-  --overlay: rgb(0 0 0 / 0.55); /* GNOME dims harder than 0.4 over a wallpaper */
+  --overlay: rgb(
+    0 0 0 / 0.55
+  ); /* GNOME dims harder than 0.4 over a wallpaper */
   --radius: 0.5rem; /* 8px — Adwaita button/entry radius */
   --radius-window: 0.75rem; /* 12px — GNOME 47 window corner */
 
@@ -138,14 +143,20 @@
      with several windows open. */
   --headerbar: var(--surface-3);
   --headerbar-foreground: var(--foreground-strong);
-  --headerbar-border: rgb(0 0 0 / 0.5); /* Adwaita's dark hairline UNDER a headerbar */
+  --headerbar-border: rgb(
+    0 0 0 / 0.5
+  ); /* Adwaita's dark hairline UNDER a headerbar */
   --headerbar-backdrop: var(--surface-2);
   --headerbar-backdrop-foreground: var(--muted-foreground);
   --window: var(--surface-2);
   --window-foreground: var(--foreground);
   --window-border: rgb(255 255 255 / 0.12); /* inner rim */
-  --window-outline: rgb(0 0 0 / 0.6); /* outer definition against the wallpaper */
-  --chrome-control: rgb(255 255 255 / 0.08); /* neutral circular control — headerbar buttons */
+  --window-outline: rgb(
+    0 0 0 / 0.6
+  ); /* outer definition against the wallpaper */
+  --chrome-control: rgb(
+    255 255 255 / 0.08
+  ); /* neutral circular control — headerbar buttons */
   --chrome-control-hover: rgb(255 255 255 / 0.14);
 
   /* ---- Shell: dock + top bar (the only translucent surfaces) ----
@@ -331,10 +342,20 @@
 
   /* Easing — `--ease-*` IS a real Tailwind v4 namespace, so these generate
      `ease-out-quad` etc. automatically. (Durations cannot; see :root.) */
-  --ease-out-quad: cubic-bezier(0.25, 0.46, 0.45, 0.94); /* Clutter EASE_OUT_QUAD */
+  --ease-out-quad: cubic-bezier(
+    0.25,
+    0.46,
+    0.45,
+    0.94
+  ); /* Clutter EASE_OUT_QUAD */
   --ease-out-cubic: cubic-bezier(0.215, 0.61, 0.355, 1);
   --ease-in-out-quad: cubic-bezier(0.455, 0.03, 0.515, 0.955);
-  --ease-emphasized: cubic-bezier(0.05, 0.7, 0.1, 1); /* enter: fast start, long settle */
+  --ease-emphasized: cubic-bezier(
+    0.05,
+    0.7,
+    0.1,
+    1
+  ); /* enter: fast start, long settle */
   --ease-exit: cubic-bezier(0.3, 0, 0.8, 0.15);
 
   /* Typography — mapped explicitly so the next/font variables win deterministically.
@@ -538,97 +559,6 @@ select:-webkit-autofill {
 }
 @utility description {
   @apply text-sm text-muted-foreground;
-}
-
-.driver-popover.cloudvault-tour {
-  --driver-popover-font-family: var(--font-sans);
-  max-width: 22rem;
-  padding: 1rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-window);
-  background-color: var(--popover);
-  color: var(--popover-foreground);
-  box-shadow: var(--shadow-window);
-}
-
-.driver-popover.cloudvault-tour .driver-popover-title {
-  padding-right: 1.5rem;
-  font-size: 1rem;
-  color: var(--foreground-strong);
-}
-
-.driver-popover.cloudvault-tour .driver-popover-description {
-  font-size: 0.875rem;
-  line-height: 1.55;
-  color: var(--popover-foreground);
-}
-
-.driver-popover.cloudvault-tour .driver-popover-description b {
-  font-weight: 600;
-  color: var(--foreground-strong);
-}
-
-.driver-popover.cloudvault-tour .driver-popover-progress-text {
-  font-size: 0.75rem;
-  color: var(--muted-foreground);
-}
-
-.driver-popover.cloudvault-tour .driver-popover-close-btn {
-  color: var(--muted-foreground);
-}
-
-.driver-popover.cloudvault-tour .driver-popover-close-btn:hover,
-.driver-popover.cloudvault-tour .driver-popover-close-btn:focus-visible {
-  color: var(--foreground-strong);
-}
-
-.driver-popover.cloudvault-tour .driver-popover-footer button {
-  padding: 0.375rem 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background-color: var(--secondary);
-  color: var(--foreground-strong);
-  font-family: var(--font-sans);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  text-shadow: none;
-  transition: background-color var(--duration-fast) ease-out;
-}
-
-.driver-popover.cloudvault-tour .driver-popover-footer button:hover {
-  background-color: var(--accent);
-}
-
-.driver-popover.cloudvault-tour .driver-popover-footer .driver-popover-next-btn:hover {
-  background-color: var(--primary);
-  filter: brightness(1.1);
-}
-
-.driver-popover.cloudvault-tour .driver-popover-footer button:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
-}
-
-.driver-popover.cloudvault-tour .driver-popover-footer .driver-popover-next-btn {
-  border-color: transparent;
-  background-color: var(--primary);
-  color: var(--primary-foreground);
-}
-
-.driver-popover.cloudvault-tour .driver-popover-arrow-side-left {
-  border-left-color: var(--popover);
-}
-
-.driver-popover.cloudvault-tour .driver-popover-arrow-side-right {
-  border-right-color: var(--popover);
-}
-
-.driver-popover.cloudvault-tour .driver-popover-arrow-side-top {
-  border-top-color: var(--popover);
-}
-
-.driver-popover.cloudvault-tour .driver-popover-arrow-side-bottom {
-  border-bottom-color: var(--popover);
 }
 
 /* Zeroing the duration tokens kills every CSS transition that consumes them,
