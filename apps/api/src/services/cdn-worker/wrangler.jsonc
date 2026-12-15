@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "cloud-vault",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-09-01",
+  "observability": { "enabled": true },
+  "routes": [
+    { "pattern": "cloud-vault-media.wasifali.net", "custom_domain": true },
+  ],
+  // `remote: true` makes `wrangler dev` read the real bucket instead of a local copy.
+  "r2_buckets": [
+    { "binding": "BUCKET", "bucket_name": "cloud-vault", "remote": true },
+  ],
+  "vars": {
+    // Comma-separated frontend origins allowed to make credentialed requests.
+    "ALLOWED_ORIGINS": "http://localhost:3000,http://127.0.0.1:3000,https://cloud-vault-frontend.wasifali.net",
+    // Public URL of the backend; the Worker calls /api/v1/edge/documents/:id on it.
+    // A deployed Worker cannot reach localhost — use `npm run dev` for local work.
+    "API_URL": "https://cloud-vault-backend.wasifali.net",
+  },
+}

@@ -1,0 +1,15 @@
+import "./bucket-file-cleaner-worker.js";
+import "./send-email-worker.js";
+import "../api/v1/integrations/workers/drive-delta-sync-worker.js";
+import "../api/v1/integrations/workers/drive-full-sync-worker.js";
+import "../api/v1/integrations/workers/drive-thumbnail-worker.js";
+import "../api/v1/integrations/workers/drive-mirror-worker.js";
+import "../api/v1/integrations/workers/drive-webhook-renewal-worker.js";
+import "../api/v1/documents/workers/generate-thumbnail-worker.js";
+import "../api/v1/documents/workers/compute-checksum-worker.js";
+import "../api/v1/documents/workers/media-processed-worker.js";
+import "../api/v1/documents/workers/media-progress-worker.js";
+import "../api/v1/documents/workers/delete-trashed-document-worker.js";
+import "../api/v1/documents/workers/file-dedup-worker.js";
+import "../api/v1/documents/workers/delete-file-embeddings-worker.js";
+import "../api/v1/payments/workers/sync-subscription-worker.js";

@@ -1,0 +1,21 @@
+{
+  "URLBlocklist": [
+    "file://*",
+    "chrome://flags",
+    "chrome://net-internals",
+    "chrome://inspect"
+  ],
+  "DownloadRestrictions": 0,
+  "PromptForDownloadLocation": false,
+  "BrowserSignin": 0,
+  "SyncDisabled": true,
+  "IncognitoModeAvailability": 1,
+  "BrowserGuestModeEnabled": false,
+  "BrowserAddPersonEnabled": false,
+  "ExtensionSettings": {
+    "gighmmpiobklfepjocnamgkkbiglidom": {
+      "installation_mode": "normal_installed",
+      "update_url": "https://clients2.google.com/service/update2/crx"
+    }
+  }
+}

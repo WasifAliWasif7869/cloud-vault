@@ -1,0 +1,179 @@
+services:
+  mongo:
+    image: mongo:8
+    restart: unless-stopped
+    # Single-node replica set: multi-document transactions require one.
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    # Not published to the host: the backend reaches it over the compose network.
+    # Uncomment to inspect with a local client (pick a free port, 27017 is usually taken).
+    # From the host add ?directConnection=true — the set advertises itself as
+    # "mongo:27017", a name only resolvable inside the compose network.
+    ports:
+      - "127.0.0.1:27018:27017"
+    volumes:
+      - mongo-data:/data/db
+    # Doubles as the replica set initiator: rs.status() throws until the set
+    # exists, so the first check initiates it, then every check requires PRIMARY.
+    healthcheck:
+      test:
+        - CMD
+        - mongosh
+        - --quiet
+        - --eval
+        - "try { rs.status() } catch { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] }) } quit(db.hello().isWritablePrimary ? 0 : 1)"
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:6380:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6333:6333"
+      - "127.0.0.1:6334:6334"
+    volumes:
+      - qdrant-data:/qdrant/storage
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - "exec 3<>/dev/tcp/127.0.0.1/6333 && printf 'GET /readyz HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '200 OK' <&3"
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  # Build-only: this service is never started (it sits behind a profile). It
+  # exists so `docker compose build rbi-worker` produces the image that the
+  # backend launches, one container per user, on demand via the Docker API.
+  rbi-worker:
+    profiles: ["worker-image"]
+    image: cloudvault/rbi-worker:latest
+    build:
+      context: .
+      dockerfile: src/services/rbi-engine/mediasoup-worker/Dockerfile
+
+  media-worker-gpu-false:
+    profiles: ["variant"]
+    image: cloudvault/media-worker:latest
+    build:
+      context: .
+      dockerfile: src/services/media-worker/Dockerfile
+    restart: unless-stopped
+    init: true
+    env_file:
+      - .env
+    environment:
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  media-worker-gpu-true:
+    extends: media-worker-gpu-false
+    environment:
+      NVIDIA_DRIVER_CAPABILITIES: compute,video,utility
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu, video]
+
+  media-worker:
+    extends: media-worker-gpu-${IS_GPU_MACHINE:-false}
+    profiles: !reset []
+
+  backend:
+    build:
+      context: .
+      target: runner
+    restart: unless-stopped
+    init: true
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      PORT: "4000"
+      MONGODB_URI: mongodb://mongo:27017/CloudVault?replicaSet=rs0
+      REDIS_URL: redis://redis:6379
+      QDRANT_URL: http://qdrant:6334
+      # The backend launches per-user worker containers via the Docker socket.
+      # It reaches their published signalling port over the host gateway, so the
+      # containers must publish on all interfaces (0.0.0.0), not just loopback.
+      RBI_WORKER_REACH_HOST: host.docker.internal
+      RBI_PUBLISH_HOST: 0.0.0.0
+      # Address handed to the browser for media/input; the client resolves it.
+      MEDIASOUP_ANNOUNCED_IP: ${MEDIASOUP_ANNOUNCED_IP:-127.0.0.1}
+    volumes:
+      # Root-equivalent: lets the backend create and destroy sibling containers.
+      - /var/run/docker.sock:/var/run/docker.sock
+      # Downloaded embedding/speech/vision models, kept across container rebuilds.
+      - model-cache:/app/.models
+    # The backend runs as non-root (node, uid 1000) but the mounted socket is
+    # owned by root:root with mode 660. Joining gid 0 grants group access to it
+    # without running the whole process as root.
+    group_add:
+      - "0"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "4000:4000"
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      qdrant:
+        condition: service_healthy
+
+  embed-worker:
+    build:
+      context: .
+      target: runner
+    command: ["node", "dist/embed-worker.js"]
+    restart: unless-stopped
+    init: true
+    cpus: "4"
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      MONGODB_URI: mongodb://mongo:27017/CloudVault?replicaSet=rs0
+      REDIS_URL: redis://redis:6379
+      QDRANT_URL: http://qdrant:6334
+    volumes:
+      - model-cache:/app/.models
+    healthcheck:
+      disable: true
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      qdrant:
+        condition: service_healthy
+
+volumes:
+  mongo-data:
+  redis-data:
+  qdrant-data:
+  model-cache:

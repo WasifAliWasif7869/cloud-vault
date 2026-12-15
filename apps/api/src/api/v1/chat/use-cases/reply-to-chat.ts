@@ -1,0 +1,82 @@
+import { CHAT_HISTORY_LIMIT } from "../../../../config/constants.js";
+import ChatModel from "../../../../db/models/chat.model.js";
+import ChatMessageModel, { type ChatAttachment, type ChatBlock } from "../../../../db/models/chat-message.model.js";
+import { runChatCompletion } from "../../../../lib/chat/chat.providers.js";
+import type { ChatRunEvent, ChatTurn } from "../../../../lib/chat/chat.types.js";
+import { countUserDocuments } from "../../analytics/analytics.shared.js";
+import { getStorageUsage } from "../../profile/use-cases/get-storage-usage.js";
+import { serializeChatMessageForClient } from "../chat.serializer.js";
+import { resolveChatBlocks } from "../chat-blocks.shared.js";
+import { buildChatPrompt, type ChatUserContext, replayBlocks, uniqueAttachments } from "../chat-prompt.shared.js";
+import { type ChatToolEvent, createChatToolkit } from "../chat-tools.shared.js";
+import { CHAT_TOOLS } from "../tools/index.js";
+import type { PreparedChatTurn } from "./prepare-chat-turn.js";
+
+const loadContext = async (chatId: PreparedChatTurn["chat"]["_id"]) => {
+  const [recent, withFiles] = await Promise.all([
+    ChatMessageModel.find({ chatId }).select("-attachments").sort({ createdAt: -1 }).limit(CHAT_HISTORY_LIMIT).lean(),
+    ChatMessageModel.find({ chatId, "attachments.0": { $exists: true } })
+      .select("attachments")
+      .sort({ createdAt: 1 })
+      .lean(),
+  ]);
+
+  const history = recent
+    .reverse()
+    .filter((message) => message.role === "user" || message.status !== "error")
+    .map(
+      (message): ChatTurn => ({
+        role: message.role,
+        content: message.content ?? "",
+        steps: replayBlocks(message._id.toString(), (message.blocks ?? []) as ChatBlock[]),
+      }),
+    )
+    .filter((turn) => turn.content || turn.steps?.length);
+  const attachments = uniqueAttachments(withFiles.flatMap((message) => message.attachments as ChatAttachment[]));
+  return { history, attachments };
+};
+
+const loadUserContext = async (user: AuthUserType, timezone: string): Promise<ChatUserContext> => {
+  const [storage, counts] = await Promise.all([getStorageUsage(user), countUserDocuments(user._id)]);
+  return { name: user.name, timezone, subscription: user.subscription, storage, counts };
+};
+
+export const replyToChat = async (
+  { chat, userMessage }: PreparedChatTurn,
+  { user, timezone }: { user: AuthUserType; timezone: string },
+  signal: AbortSignal,
+  emit: (event: ChatRunEvent | ChatToolEvent) => void,
+) => {
+  const [{ history, attachments }, userContext] = await Promise.all([
+    loadContext(chat._id),
+    loadUserContext(user, timezone),
+  ]);
+  const { toolkit, blocks } = createChatToolkit(CHAT_TOOLS, { user, chatId: chat._id.toString(), timezone }, emit);
+  const result = await runChatCompletion(
+    (provider) => buildChatPrompt(history, attachments, userContext, provider.contextChars),
+    toolkit,
+    signal,
+    emit,
+  );
+
+  const reply = await ChatMessageModel.create({
+    chatId: chat._id,
+    userId: userMessage.userId,
+    role: "assistant",
+    content: result.text,
+    blocks,
+    status: result.status,
+    error: result.error,
+    provider: result.provider?.id ?? null,
+    model: result.provider?.model ?? null,
+    failedProviders: result.failedProviders,
+    durationMs: result.durationMs,
+    firstTokenMs: result.firstTokenMs,
+    inputTokens: result.usage?.inputTokens ?? null,
+    outputTokens: result.usage?.outputTokens ?? null,
+  });
+  await ChatModel.updateOne({ _id: chat._id }, { lastMessageAt: new Date() });
+
+  const resolveBlock = await resolveChatBlocks(user._id, blocks);
+  return serializeChatMessageForClient(reply.toObject(), resolveBlock);
+};

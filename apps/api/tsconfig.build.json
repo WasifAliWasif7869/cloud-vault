@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "./src",
+    "outDir": "./dist",
+    "sourceMap": false
+  },
+  "include": ["src/**/*", "global.d.ts"],
+  "exclude": ["**/node_modules", "src/services/rbi-engine/mediasoup-worker", "src/services/media-worker", "src/services/cdn-worker"]
+}

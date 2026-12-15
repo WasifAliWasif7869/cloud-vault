@@ -1,0 +1,9 @@
+allowBuilds:
+  bcrypt: true
+  cpu-features: true
+  esbuild: true
+  mediasoup: true
+  msgpackr-extract: true
+  onnxruntime-node: true
+  protobufjs: true
+  ssh2: true
