@@ -2,6 +2,7 @@ import { Router } from "express";
 import { validateSchema } from "../../../middleware/validator.middleware.js";
 import {
   completeMyTour,
+  deleteMyAccount,
   getMyNotificationPreferences,
   getMySessions,
   getUserInfo,
@@ -17,6 +18,7 @@ import {
 import {
   changeEmailSchema,
   changePasswordSchema,
+  deleteAccountSchema,
   notificationPreferenceSchema,
   profileSchema,
 } from "./profile.schema.js";
@@ -35,3 +37,4 @@ profileRouter.get("/sessions", getMySessions);
 profileRouter.delete("/sessions/all", revokeAllMySessions);
 profileRouter.delete("/sessions/:sessionId", revokeMySession);
 profileRouter.post("/logout", logoutUser);
+profileRouter.post("/delete-account", validateSchema(deleteAccountSchema), deleteMyAccount);

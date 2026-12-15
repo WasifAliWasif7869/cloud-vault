@@ -80,8 +80,8 @@ export const NOTIFICATION_EVENTS = {
   },
   videoReady: {
     category: "files",
-    title: "Video ready",
-    description: "An uploaded video finishes processing and is ready to stream.",
+    title: "Video processing",
+    description: "Progress while an uploaded video is prepared, and when it's ready to stream.",
     defaults: { email: false, inApp: true },
   },
   videoFailed: {
@@ -105,7 +105,7 @@ export const NOTIFICATION_EVENTS = {
   driveSyncFailed: {
     category: "integrations",
     title: "Google Drive sync failed",
-    description: "Syncing a connected Google Drive account runs into an error.",
+    description: "Syncing a connected Google Drive account or one of its files runs into an error.",
     defaults: { email: false, inApp: true },
   },
 } as const satisfies Record<string, NotificationEventDefinition>;

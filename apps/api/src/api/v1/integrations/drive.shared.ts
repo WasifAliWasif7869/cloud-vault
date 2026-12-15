@@ -227,6 +227,8 @@ export const markConnectorSyncFailed = async (connectorId: string) => {
   });
 };
 
+export const driveFileNotificationKey = (documentId: string) => `drive-file:${documentId}`;
+
 export const enqueueThumbnailCleanup = async (userId: string, documentIds: string[]) => {
   if (!documentIds.length) return;
   const docs = await DocumentsModel.find({

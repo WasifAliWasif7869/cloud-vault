@@ -51,9 +51,9 @@ const videoOutputPrefix = (sourceKey: string) => {
   return withoutExtension === sourceKey ? `${sourceKey}.hls` : withoutExtension;
 };
 
-const removeFailedJob = async (jobId: string) => {
+const removeFinishedJob = async (jobId: string) => {
   const previous = await mediaProcessingQueue.getJob(jobId);
-  if (previous && (await previous.isFailed())) await previous.remove();
+  if (previous && ((await previous.isFailed()) || (await previous.isCompleted()))) await previous.remove();
 };
 
 export const removeMediaJobs = async (fileId: string) => {
@@ -66,7 +66,7 @@ export const removeMediaJobs = async (fileId: string) => {
 
 export const enqueueVideoProcessing = async (fileId: string, sourceKey: string) => {
   const jobId = `video-${fileId}`;
-  await removeFailedJob(jobId);
+  await removeFinishedJob(jobId);
 
   const outputPrefix = videoOutputPrefix(sourceKey);
   await mediaProcessingQueue.add(

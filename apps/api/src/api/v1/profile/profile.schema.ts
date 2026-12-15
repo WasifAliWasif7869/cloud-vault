@@ -52,3 +52,10 @@ export const notificationPreferenceSchema = z.object({
 });
 
 export type NotificationPreferenceValues = z.infer<typeof notificationPreferenceSchema>;
+
+export const deleteAccountSchema = z.object({
+  confirmation: z.string().trim().min(1, "Type your email address to confirm"),
+  password: z.string().optional(),
+});
+
+export type DeleteAccountValues = z.infer<typeof deleteAccountSchema>;

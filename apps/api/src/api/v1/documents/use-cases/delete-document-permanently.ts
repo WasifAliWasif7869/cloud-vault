@@ -8,7 +8,7 @@ import { releaseFileReferences } from "../files.shared.js";
 
 const THUMBNAIL_KEY_PREFIX = "thumbnails/";
 
-const collectBucketKeys = (document: DocumentsModelType) => {
+export const collectBucketKeys = (document: DocumentsModelType) => {
   const keys: string[] = [];
   if (document.thumbnail?.startsWith(THUMBNAIL_KEY_PREFIX)) keys.push(document.thumbnail);
   const meta = (document.meta ?? {}) as unknown as Record<string, unknown>;

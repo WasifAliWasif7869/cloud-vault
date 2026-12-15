@@ -4,6 +4,7 @@ import FileModel from "../../../../db/models/file.model.js";
 import { detectMimeTypeFromKey } from "../../../../lib/storage.js";
 import { enqueueFileEmbedding } from "../embeddings.shared.js";
 import { enqueueVideoProcessing, mediaProcessingQueue } from "../queues/media-processing.js";
+import { notifyMediaOwners } from "../use-cases/apply-processed-media.js";
 
 const generateThumbnailWorker = new Worker<{ fileId: string }>(
   "generateThumbnail",
@@ -27,6 +28,7 @@ const generateThumbnailWorker = new Worker<{ fileId: string }>(
       await mediaProcessingQueue.add("image", { type: "image", sourceKey: file.bucketKey, thumbnailKey, target });
     } else if (mimeType.startsWith("video/")) {
       await enqueueVideoProcessing(fileId, file.bucketKey);
+      await notifyMediaOwners(fileId, "processing");
     } else {
       console.info(`File ${file._id} is of type ${mimeType}. Thumbnail generation not supported for this type.`);
       await enqueueFileEmbedding({ ...file, mimeType });

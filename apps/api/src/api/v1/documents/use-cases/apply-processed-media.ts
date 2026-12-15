@@ -20,34 +20,63 @@ export const broadcastFileUpdate = async (fileId: string) => {
   }
 };
 
-const notifyVideoOwners = async (fileId: string, ready: boolean) => {
+type MediaStage = "processing" | "ready" | "failed";
+
+const mediaInbox = (stage: MediaStage, fileName: string) => {
+  if (stage === "processing") {
+    return {
+      title: "Processing video",
+      message: `${fileName} is being prepared for streaming.`,
+      tone: "info" as const,
+    };
+  }
+  if (stage === "ready") {
+    return { title: "Video ready", message: `${fileName} is ready to stream.`, tone: "success" as const };
+  }
+  return {
+    title: "Video processing failed",
+    message: `${fileName} couldn't be processed. Retry to try again.`,
+    tone: "error" as const,
+  };
+};
+
+export const notifyMediaOwners = async (fileId: string, stage: MediaStage) => {
   const documents = await DocumentsModel.find({ fileId, trashed: { $ne: true } })
-    .select("userId name")
+    .select("userId documentId name mimeType")
     .lean();
-  const fileNameByUser = new Map<string, string>();
+  const documentByUser = new Map<string, (typeof documents)[number]>();
   for (const document of documents) {
     const userId = document.userId.toString();
-    if (!fileNameByUser.has(userId)) fileNameByUser.set(userId, document.name || "Your video");
+    if (!documentByUser.has(userId)) documentByUser.set(userId, document);
   }
 
-  for (const [userId, fileName] of fileNameByUser) {
+  for (const [userId, document] of documentByUser) {
+    const fileName = document.name || "Your video";
+    const inApp = {
+      ...mediaInbox(stage, fileName),
+      key: `media:${fileId}`,
+      documentId: document.documentId ?? null,
+      fileName,
+      mimeType: document.mimeType ?? null,
+      status: stage,
+      action: stage === "failed" ? ("retryProcessing" as const) : null,
+    };
     await notifyUser(
-      ready
+      stage === "failed"
         ? {
-            userId,
-            event: "videoReady",
-            email: ({ name, email }) => ({ name: "videoReady", to: email, props: { name, fileName } }),
-            inApp: { title: "Video ready", message: `${fileName} is ready to stream.`, tone: "success" },
-          }
-        : {
             userId,
             event: "videoFailed",
             email: ({ name, email }) => ({ name: "videoFailed", to: email, props: { name, fileName } }),
-            inApp: {
-              title: "Video processing failed",
-              message: `${fileName} couldn't be processed. You can retry from the file's menu.`,
-              tone: "error",
-            },
+            inApp,
+          }
+        : {
+            userId,
+            event: "videoReady",
+            email:
+              stage === "ready"
+                ? ({ name, email }) => ({ name: "videoReady", to: email, props: { name, fileName } })
+                : undefined,
+            inApp,
           },
     );
   }
@@ -72,7 +101,7 @@ export const applyProcessedMedia = async (job: MediaProcessedJob) => {
     if (job.type !== "image") {
       await FileModel.updateOne({ _id: target.fileId }, { $set: { status: "failed" } });
       await broadcastFileUpdate(target.fileId);
-      await notifyVideoOwners(target.fileId, false);
+      await notifyMediaOwners(target.fileId, "failed");
     }
   } else {
     const update = result.meta
@@ -80,7 +109,7 @@ export const applyProcessedMedia = async (job: MediaProcessedJob) => {
       : { thumbnail: thumbnailKey, status: "ready" };
     await FileModel.updateOne({ _id: target.fileId }, { $set: update });
     await broadcastFileUpdate(target.fileId);
-    if (job.type === "video") await notifyVideoOwners(target.fileId, true);
+    if (job.type === "video") await notifyMediaOwners(target.fileId, "ready");
   }
 
   const file = await FileModel.findById(target.fileId).lean();

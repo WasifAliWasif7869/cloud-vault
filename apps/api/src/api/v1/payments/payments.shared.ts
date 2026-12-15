@@ -10,7 +10,7 @@ import { emitSubscriptionUpdated } from "../../../types/socket.js";
 import { notifySubscriptionChange } from "./subscription-emails.js";
 
 const ACTIVE_STATUSES = ["active", "trialing"];
-const CANCELED_STATUSES = ["canceled", "incomplete_expired", "unpaid"];
+export const CANCELED_STATUSES = ["canceled", "incomplete_expired", "unpaid"];
 
 export const syncUserSubscription = async (
   event: StripeSubscriptionEvent,

@@ -6,6 +6,7 @@ import ConnectorModel from "../../../../db/models/connector.model.js";
 import DocumentsModel from "../../../../db/models/documents.model.js";
 import FileModel from "../../../../db/models/file.model.js";
 import { generateUUID, tryFn } from "../../../../lib/global-functions.js";
+import { notifyUser } from "../../../../lib/notifications/notify-user.js";
 import * as storage from "../../../../lib/storage.js";
 import { emitDocumentsUpdated, emitDriveSyncUpdated } from "../../../../types/socket.js";
 import { serializeDocumentForClient } from "../../documents/documents.serializer.js";
@@ -17,11 +18,13 @@ import {
 } from "../../documents/files.shared.js";
 import { computeChecksumQueue } from "../../documents/queues/compute-checksum.js";
 import { generateThumbnailQueue } from "../../documents/queues/generate-thumbnail.js";
+import { settleInboxNotification } from "../../notifications/notifications.shared.js";
 import {
   CONNECTOR_ERROR_MESSAGES,
   createDriveClientForConnector,
   type DriveClient,
   driveExportFormat,
+  driveFileNotificationKey,
   invalidateDriveAuth,
 } from "../drive.shared.js";
 import type { DriveMirrorJob } from "../queues/drive-mirror.js";
@@ -143,6 +146,15 @@ export const mirrorDriveFile = async ({ connectorId, userId, documentId, revisio
     await computeChecksumQueue.add("computeChecksum", { fileId: file._id.toString() });
   }
   await broadcastDocument(userId, connectorId, documentId);
+  await settleInboxNotification(userId, driveFileNotificationKey(documentId), "driveSyncFailed", {
+    title: "Synced from Google Drive",
+    message: `${doc.name || "Your file"} is now available in CloudVault.`,
+    tone: "success",
+    documentId,
+    fileName: doc.name ?? null,
+    mimeType: doc.mimeType ?? null,
+    status: "ready",
+  });
 };
 
 export const markDriveMirrorFailed = async ({ connectorId, userId, documentId, revision }: DriveMirrorJob) => {
@@ -151,4 +163,22 @@ export const markDriveMirrorFailed = async ({ connectorId, userId, documentId, r
     { $set: { "meta.failedRevision": revision } },
   );
   await broadcastDocument(userId, connectorId, documentId);
+  const doc = await DocumentsModel.findOne({ userId, documentId }).select("name mimeType").lean();
+  if (!doc) return;
+  const fileName = doc.name || "A Google Drive file";
+  await notifyUser({
+    userId,
+    event: "driveSyncFailed",
+    inApp: {
+      title: "Couldn't sync from Google Drive",
+      message: `${fileName} couldn't be copied into CloudVault. Retry to try again.`,
+      tone: "error",
+      key: driveFileNotificationKey(documentId),
+      documentId,
+      fileName,
+      mimeType: doc.mimeType ?? null,
+      status: "failed",
+      action: "retryProcessing",
+    },
+  });
 };

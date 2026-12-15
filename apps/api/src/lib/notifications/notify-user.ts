@@ -1,9 +1,8 @@
-import crypto from "node:crypto";
 import type { JobsOptions } from "bullmq";
+import { type InboxNotification, saveInboxNotification } from "../../api/v1/notifications/notifications.shared.js";
 import { type NotificationEvent, resolveNotificationChannels } from "../../config/notifications.js";
 import UserModel from "../../db/models/user.model.js";
 import { queueEmail } from "../../queues/send-email.js";
-import { emitNotification, type NotificationPayload } from "../../types/socket.js";
 import type { SendEmailPayload } from "../emails/email-templates.js";
 import { tryFn } from "../global-functions.js";
 
@@ -14,7 +13,7 @@ type NotifyUserInput = {
   event: NotificationEvent;
   email?: (recipient: NotificationRecipient) => SendEmailPayload;
   emailOptions?: JobsOptions;
-  inApp?: Pick<NotificationPayload, "title" | "message" | "tone">;
+  inApp?: InboxNotification;
 };
 
 /**
@@ -28,7 +27,7 @@ export const notifyUser = async ({ userId, event, email, emailOptions, inApp }: 
 
     const channels = resolveNotificationChannels(user.notificationPreferences, event);
     if (channels.inApp && inApp) {
-      emitNotification(userId, { id: crypto.randomUUID(), event, ...inApp, createdAt: Date.now() });
+      await saveInboxNotification(userId, event, inApp);
     }
     if (channels.email && email) {
       await queueEmail(email({ name: user.name, email: user.email }), emailOptions);

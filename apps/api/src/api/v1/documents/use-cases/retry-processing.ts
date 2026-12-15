@@ -2,10 +2,12 @@ import DocumentsModel from "../../../../db/models/documents.model.js";
 import FileModel from "../../../../db/models/file.model.js";
 import { AppError } from "../../../../lib/app-error.js";
 import { emitDocumentsUpdated, emitDriveSyncUpdated } from "../../../../types/socket.js";
+import { driveFileNotificationKey } from "../../integrations/drive.shared.js";
 import { enqueueDriveMirror } from "../../integrations/queues/drive-mirror.js";
+import { settleInboxNotification } from "../../notifications/notifications.shared.js";
 import { serializeDocumentForClient } from "../documents.serializer.js";
 import { enqueueVideoProcessing } from "../queues/media-processing.js";
-import { broadcastFileUpdate } from "./apply-processed-media.js";
+import { broadcastFileUpdate, notifyMediaOwners } from "./apply-processed-media.js";
 
 const driveRetryRevision = (document: { documentId?: string | null; connectorId?: unknown; meta?: unknown }) => {
   const meta = (document.meta ?? {}) as Record<string, unknown>;
@@ -33,6 +35,15 @@ export const retryDocumentProcessing = async ({ userId, documentId }: { userId: 
     const updated = await DocumentsModel.findOne({ userId, documentId }).lean();
     if (updated) emitDocumentsUpdated(userId, [await serializeDocumentForClient(updated)]);
     emitDriveSyncUpdated(userId, connectorId);
+    await settleInboxNotification(userId, driveFileNotificationKey(documentId), "driveSyncFailed", {
+      title: "Syncing from Google Drive",
+      message: `Trying ${document.name || "this file"} again.`,
+      tone: "info",
+      documentId,
+      fileName: document.name ?? null,
+      mimeType: document.mimeType ?? null,
+      status: "processing",
+    });
     return document;
   }
 
@@ -47,5 +58,6 @@ export const retryDocumentProcessing = async ({ userId, documentId }: { userId: 
   const fileId = file._id.toString();
   await enqueueVideoProcessing(fileId, file.bucketKey);
   await broadcastFileUpdate(fileId);
+  await notifyMediaOwners(fileId, "processing");
   return document;
 };

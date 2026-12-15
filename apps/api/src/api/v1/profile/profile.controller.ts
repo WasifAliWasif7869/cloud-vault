@@ -5,12 +5,14 @@ import { recordActivity } from "../activity/activity.shared.js";
 import type {
   ChangeEmailValues,
   ChangePasswordValues,
+  DeleteAccountValues,
   NotificationPreferenceValues,
   ProfileFormValues,
 } from "./profile.schema.js";
 import { changeEmail } from "./use-cases/change-email.js";
 import { changePassword } from "./use-cases/change-password.js";
 import { completeTour } from "./use-cases/complete-tour.js";
+import { deleteAccount } from "./use-cases/delete-account.js";
 import { getNotificationPreferences } from "./use-cases/get-notification-preferences.js";
 import { getProfile } from "./use-cases/get-profile.js";
 import { getStorageUsage } from "./use-cases/get-storage-usage.js";
@@ -105,4 +107,10 @@ export const logoutUser = async (req: Request, res: Response) => {
   return res.ok({
     message: "Logout Successfully!!",
   });
+};
+
+export const deleteMyAccount = async (req: Request, res: Response) => {
+  await deleteAccount(req.user, req.sessionId, req.body as DeleteAccountValues);
+  res.clearCookie(SESSION_ID_COOKIE_KEY, sessionCookieOptions);
+  return res.ok({ message: "Account Deleted Successfully" });
 };
