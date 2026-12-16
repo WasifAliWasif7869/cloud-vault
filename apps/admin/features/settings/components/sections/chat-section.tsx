@@ -37,13 +37,6 @@ export default function ChatSection() {
             autoComplete="off"
           />
           <InputField
-            name="historyLimit"
-            label="Messages of history"
-            description="2 to 200 earlier messages sent with each turn."
-            rules={NUMBER_RULES}
-            autoComplete="off"
-          />
-          <InputField
             name="messageMaxLength"
             label="Max message length"
             description="100 to 100,000 characters."

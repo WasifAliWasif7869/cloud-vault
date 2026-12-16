@@ -2,6 +2,7 @@ import { TZDate } from "@date-fns/tz";
 import { format } from "date-fns";
 import { CHAT_FILES_CONTEXT_SHARE, CHAT_TITLE_MAX_LENGTH } from "../../../config/constants.js";
 import type { ChatAttachment, ChatBlock } from "../../../db/models/chat-message.model.js";
+import { estimateTokens, estimateTurnTokens, tokensToChars } from "../../../lib/chat/chat.tokens.js";
 import type { ChatPrompt, ChatStep, ChatTurn } from "../../../lib/chat/chat.types.js";
 import { formatBillingDate } from "../../../lib/emails/email.utils.js";
 import { formatBytes } from "../../../lib/global-functions.js";
@@ -142,10 +143,10 @@ const fitHistory = (history: ChatTurn[], budget: number) => {
   const kept: ChatTurn[] = [];
   let used = 0;
   for (const turn of [...history].reverse()) {
-    const length = turn.content.length + (turn.steps ?? []).reduce((sum, step) => sum + JSON.stringify(step).length, 0);
-    if (kept.length && used + length > budget) break;
+    const tokens = estimateTurnTokens(turn);
+    if (kept.length && used + tokens > budget) break;
     kept.unshift(turn);
-    used += length;
+    used += tokens;
   }
   while (kept[0]?.role === "assistant") kept.shift();
   return kept;
@@ -155,18 +156,18 @@ export const buildChatPrompt = (
   history: ChatTurn[],
   attachments: ChatAttachment[],
   user: ChatUserContext,
-  contextChars: number,
+  budgetTokens: number,
 ): ChatPrompt => {
   const shares = allocate(
     attachments.map((file) => file.text.length),
-    Math.floor(contextChars * CHAT_FILES_CONTEXT_SHARE),
+    tokensToChars(Math.floor(budgetTokens * CHAT_FILES_CONTEXT_SHARE)),
   );
   const files = renderFiles(attachments, shares);
   const system = [SYSTEM_PROMPT, renderUser(user), ...(files.length ? [FILES_PROMPT, files.join("\n\n")] : [])].join(
     "\n\n",
   );
   const merged = mergeTurns(history);
-  const turns = fitHistory(merged, Math.max(0, contextChars - system.length));
+  const turns = fitHistory(merged, Math.max(0, budgetTokens - estimateTokens(system)));
   const truncated =
     shares.some((share, index) => share < (attachments[index]?.text.length ?? 0)) || turns.length < merged.length;
   return { system, turns, truncated };

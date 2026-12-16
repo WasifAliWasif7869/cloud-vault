@@ -38,7 +38,7 @@ const addUsage = (total: ChatUsage | null, next: ChatUsage): ChatUsage => ({
 });
 
 export const runChatCompletion = async (
-  buildPrompt: (provider: ChatProvider) => ChatPrompt,
+  buildPrompt: (provider: ChatProvider) => Promise<ChatPrompt>,
   toolkit: ChatToolkit,
   signal: AbortSignal,
   emit: (event: ChatRunEvent) => void,
@@ -52,7 +52,7 @@ export const runChatCompletion = async (
   const { maxToolRounds } = getSettings().chat;
   for (const [index, provider] of providers.entries()) {
     const isLast = index === providers.length - 1;
-    const prompt = buildPrompt(provider);
+    const prompt = await buildPrompt(provider);
     if (prompt.truncated && !isLast) continue;
     const attempt = new AbortController();
     const forwardAbort = () => attempt.abort(signal.reason);

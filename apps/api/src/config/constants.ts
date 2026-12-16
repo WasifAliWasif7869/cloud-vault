@@ -63,7 +63,6 @@ export const SEARCH_NAME_CONFIDENCE = 0.8;
 export const CHAT_TITLE_MAX_LENGTH = 80;
 export const CHAT_MESSAGE_MAX_LENGTH = 20_000;
 export const CHAT_MAX_ATTACHMENTS = 5;
-export const CHAT_HISTORY_LIMIT = 40;
 export const CHAT_LIST_LIMIT = 100;
 export const CHAT_ATTACHMENT_MAX_CHARS = 400_000;
 export const CHAT_MAX_ATTACHMENT_SIZE = 25 * 1024 * 1024;
@@ -81,10 +80,18 @@ export const CHAT_IMAGE_SIZES = {
   landscape: { width: 1344, height: 768 },
   portrait: { width: 768, height: 1344 },
 } as const;
-export const CHAT_CONTEXT_CHARS = {
-  groq: 20_000,
-  openrouter: 400_000,
-} as const;
+export const CHAT_CHARS_PER_TOKEN = 3;
+export const CHAT_MESSAGE_OVERHEAD_TOKENS = 4;
+export const CHAT_CONTEXT_SAFETY_SHARE = 0.1;
+export const CHAT_DEFAULT_CONTEXT_TOKENS = 32_768;
+export const CHAT_CONTEXT_WINDOW_TTL = 6 * 60 * 60 * 1000;
+export const CHAT_CONTEXT_WINDOW_RETRY_TTL = 5 * 60 * 1000;
+export const CHAT_MODEL_INFO_TIMEOUT = 5000;
+export const CHAT_HISTORY_BATCH_SIZE = 50;
+export const CHAT_PROMPT_TOKEN_CAP = {
+  groq: 6_000,
+  openrouter: null,
+} as const satisfies Record<"groq" | "openrouter", number | null>;
 
 export const PROVIDERS = {
   GOOGLE: "google",

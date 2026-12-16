@@ -97,7 +97,6 @@ export const DEFAULT_SETTINGS: AppSettings = {
     provider: "groq",
     model: "qwen/qwen3.8-27b",
     maxOutputTokens: 4096,
-    historyLimit: 40,
     messageMaxLength: 20_000,
     maxToolRounds: 3,
   },

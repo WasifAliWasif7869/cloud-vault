@@ -30,7 +30,7 @@ export type ChatProvider = {
   id: ChatProviderId;
   label: string;
   model: string;
-  contextChars: number;
+  fetchContextWindow: () => Promise<number | null>;
   stream: (request: ChatRequest, signal: AbortSignal) => AsyncGenerator<ProviderEvent>;
 };
 

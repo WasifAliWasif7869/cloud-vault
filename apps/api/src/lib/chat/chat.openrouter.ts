@@ -1,15 +1,30 @@
-import { CHAT_CONTEXT_CHARS } from "../../config/constants.js";
+import { CHAT_MODEL_INFO_TIMEOUT } from "../../config/constants.js";
 import { getSettings } from "../settings/index.js";
 import { streamOpenAiChat } from "./chat.openai.js";
 import type { ChatProvider } from "./chat.types.js";
 
 const OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions";
+const OPENROUTER_MODEL_URL = "https://openrouter.ai/api/v1/model";
+
+type OpenRouterModelResponse = {
+  data?: { context_length?: number | null; top_provider?: { context_length?: number | null } };
+};
+
+const fetchOpenRouterContextWindow = async (apiKey: string, model: string) => {
+  const response = await fetch(`${OPENROUTER_MODEL_URL}/${model}`, {
+    headers: { Authorization: `Bearer ${apiKey}` },
+    signal: AbortSignal.timeout(CHAT_MODEL_INFO_TIMEOUT),
+  });
+  if (!response.ok) throw new Error(`OpenRouter model request failed with ${response.status}`);
+  const { data } = (await response.json()) as OpenRouterModelResponse;
+  return data?.top_provider?.context_length ?? data?.context_length ?? null;
+};
 
 export const createOpenRouterProvider = ({ apiKey, model }: { apiKey: string; model: string }): ChatProvider => ({
   id: "openrouter",
   label: "OpenRouter",
   model,
-  contextChars: CHAT_CONTEXT_CHARS.openrouter,
+  fetchContextWindow: () => fetchOpenRouterContextWindow(apiKey, model),
   stream: (prompt, signal) =>
     streamOpenAiChat(
       {

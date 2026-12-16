@@ -66,7 +66,6 @@ export const chatSettingsSchema = z.object({
   provider: z.enum(CHAT_PROVIDERS),
   model: z.string().trim().min(1).max(120),
   maxOutputTokens: z.number().int().min(256).max(32_768),
-  historyLimit: z.number().int().min(2).max(200),
   messageMaxLength: z.number().int().min(100).max(100_000),
   maxToolRounds: z.number().int().min(0).max(10),
 });
