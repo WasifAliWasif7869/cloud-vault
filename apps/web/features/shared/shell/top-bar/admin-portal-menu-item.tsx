@@ -2,6 +2,7 @@
 
 import { Button } from "@cloudvault/ui/components/button";
 import { useGetProfile } from "@/hooks/use-get-profile";
+import { ADMIN_APP_URL } from "@/lib/constants";
 import { ShieldCheck } from "lucide-react";
 
 export default function AdminPortalMenuItem() {
@@ -14,7 +15,7 @@ export default function AdminPortalMenuItem() {
       size="lg"
       variant="ghost"
       nativeButton={false}
-      render={<a href="/admin" />}
+      render={<a href={ADMIN_APP_URL} />}
       className="w-full justify-start px-2.5"
     >
       <ShieldCheck />

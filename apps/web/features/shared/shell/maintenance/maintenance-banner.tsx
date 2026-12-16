@@ -1,6 +1,7 @@
 "use client";
 
 import { Wrench } from "lucide-react";
+import { ADMIN_APP_URL } from "@/lib/constants";
 import { useMaintenance } from "../hooks/use-maintenance";
 
 export default function MaintenanceBanner() {
@@ -18,7 +19,7 @@ export default function MaintenanceBanner() {
         Maintenance mode is on. Only admins can use CloudVault right now.
       </p>
       <a
-        href="/admin"
+        href={ADMIN_APP_URL}
         className="shrink-0 font-medium underline-offset-4 hover:underline"
       >
         Admin portal

@@ -1,4 +1,5 @@
 export const BACKEND_URL = process.env.NEXT_PUBLIC_BASE_BACKEND_URL!;
+export const ADMIN_APP_URL = process.env.NEXT_PUBLIC_ADMIN_APP_URL!;
 export const API_BASE_URL = `${BACKEND_URL}/api/v1`;
 
 export const SESSION_ID_COOKIE_KEY = "sid";

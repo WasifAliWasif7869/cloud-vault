@@ -1,8 +1,8 @@
 export const BACKEND_URL = process.env.NEXT_PUBLIC_BASE_BACKEND_URL!;
 export const API_BASE_URL = `${BACKEND_URL}/api/v1`;
 
-export const WEB_APP_HOME_URL = "/";
-export const WEB_APP_SIGN_IN_URL = "/auth/sign-in";
+export const WEB_APP_HOME_URL = process.env.NEXT_PUBLIC_WEB_APP_URL!;
+export const WEB_APP_SIGN_IN_URL = `${WEB_APP_HOME_URL}/auth/sign-in`;
 
 export const ADMIN_OTP_LENGTH = 6;
 export const ADMIN_OTP_RESEND_SECONDS = 60;
