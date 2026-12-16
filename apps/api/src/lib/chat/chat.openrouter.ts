@@ -34,7 +34,7 @@ export const createOpenRouterProvider = ({ apiKey, model }: { apiKey: string; mo
         model,
         maxOutputTokens: getSettings().chat.maxOutputTokens,
         extraBody: {
-          reasoning: { effort: "none" },
+          reasoning: { effort: "low", exclude: true },
           provider: {
             sort: "price",
             preferred_min_throughput: 100,
