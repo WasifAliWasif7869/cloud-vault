@@ -39,7 +39,7 @@ export const EmailLayout = ({ preview, previewAsTitle = true, eyebrow, heading, 
                 <Column className="w-[40px] align-middle">
                   <Link href={config.frontendBaseUrl}>
                     <Img
-                      src={`${config.frontendBaseUrl}/logo.svg`}
+                      src={`${config.frontendBaseUrl}/logo.png`}
                       width="40"
                       height="40"
                       alt={`${APP_NAME} home`}
