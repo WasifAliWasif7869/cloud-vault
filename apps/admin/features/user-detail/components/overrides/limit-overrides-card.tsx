@@ -26,6 +26,7 @@ import {
 import ClearOverridesButton from "./clear-overrides-button";
 import LimitOverrideField from "./limit-override-field";
 import OverridesSummary from "./overrides-summary";
+import PlanPrefillField from "./plan-prefill-field";
 
 export default function LimitOverridesCard() {
   const { data } = useUserDetail();
@@ -73,6 +74,7 @@ export default function LimitOverridesCard() {
         className="flex flex-col gap-5"
       >
         <OverridesSummary />
+        <PlanPrefillField />
         <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2 xl:grid-cols-3">
           {LIMIT_FIELDS.map((field) => (
             <LimitOverrideField key={field.key} field={field} />

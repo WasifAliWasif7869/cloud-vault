@@ -1,4 +1,5 @@
 import type {
+  PlanLimitKey,
   PlanLimits,
   UserLimitOverrides,
 } from "@cloudvault/settings";
@@ -77,6 +78,16 @@ export const toLimitOverrides = (
 
   return overrides;
 };
+
+export const planPrefillOverrides = (
+  limits: PlanLimits,
+  planLimits: PlanLimits,
+): UserLimitOverrides =>
+  Object.fromEntries(
+    Object.entries(limits).filter(
+      ([key, value]) => value !== planLimits[key as PlanLimitKey],
+    ),
+  );
 
 export const browserOverrideOptions = (
   planDefault: boolean,
