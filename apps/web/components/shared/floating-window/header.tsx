@@ -16,20 +16,18 @@ export const FloatingWindowHeader = ({
     <div
       data-focused={focused || undefined}
       className={cn(
-        "headerbar relative flex h-11.5 shrink-0 items-center px-2",
+        "headerbar relative flex h-11.5 shrink-0 items-center px-2 hover:cursor-move",
         className,
       )}
+      ref={draggingRef}
       onDoubleClick={toggleMaximize}
       {...props}
     >
-      <div
-        className="flex grow items-center gap-2 overflow-hidden pr-24 hover:cursor-move *:text-sm"
-        ref={draggingRef}
-      >
+      <div className="flex grow items-center gap-2 overflow-hidden pr-24 *:text-sm">
         {children}
       </div>
       <div
-        className="absolute top-1/2 right-2 flex -translate-y-1/2 items-center gap-1.5"
+        className="absolute top-1/2 right-2 flex -translate-y-1/2 items-center gap-1.5 cursor-default"
         onPointerDown={(e) => e.stopPropagation()}
         onDoubleClick={(e) => e.stopPropagation()}
       >

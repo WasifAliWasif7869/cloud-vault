@@ -1,5 +1,6 @@
 import { useWindowsStore, type WindowRect } from "@/stores/use-windows-store";
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -19,6 +20,7 @@ interface UseWindowGeometryOptions {
 const VISIBLE_HEADER_WIDTH = 160;
 const HEADER_HEIGHT = 46;
 const FOCUS_TARGET = "[data-media-player]";
+const DRAG_IGNORE_SELECTOR = "button, a, input, select, textarea, [role=button]";
 
 // Drag/resize write straight to the DOM every frame (no React state), then
 // commit the final rect back to the store on release. React only re-renders
@@ -31,14 +33,12 @@ export const useWindowGeometry = ({
   minHeight,
   focused,
 }: UseWindowGeometryOptions) => {
-  const draggingRef = useRef<HTMLElement | null>(null);
   const windowRef = useRef<HTMLElement | null>(null);
   const focusWindow = useWindowsStore((state) => state.focusWindow);
   const setRect = useWindowsStore((state) => state.setRect);
 
   useLayoutEffect(() => {
     const windowEl = windowRef.current;
-    const el = draggingRef.current;
     if (!windowEl) return;
 
     const onWindowMouseDown = () => focusWindow(id);
@@ -47,54 +47,9 @@ export const useWindowGeometry = ({
     };
     windowEl.addEventListener("mousedown", onWindowMouseDown);
     windowEl.addEventListener("focusin", onWindowFocusIn);
-
-    const onDragStart = (event: MouseEvent) => {
-      if (windowEl.dataset.maximized) return;
-
-      document.body.style.userSelect = "none";
-      const windowOffsets = { x: windowEl.offsetLeft, y: windowEl.offsetTop };
-      const mouseDownOffsets = { x: event.pageX, y: event.pageY };
-
-      const workarea = windowEl.offsetParent;
-      const workareaWidth = workarea?.clientWidth ?? window.innerWidth;
-      const workareaHeight = workarea?.clientHeight ?? window.innerHeight;
-
-      const onDrag = (e: MouseEvent) => {
-        const left = e.pageX - mouseDownOffsets.x + windowOffsets.x;
-        const top = e.pageY - mouseDownOffsets.y + windowOffsets.y;
-        const newLeft = Math.min(
-          Math.max(left, VISIBLE_HEADER_WIDTH - windowEl.offsetWidth),
-          workareaWidth - VISIBLE_HEADER_WIDTH,
-        );
-        const newTop = Math.min(
-          Math.max(top, 0),
-          workareaHeight - HEADER_HEIGHT,
-        );
-        windowEl.style.left = newLeft + "px";
-        windowEl.style.top = newTop + "px";
-      };
-
-      const onMouseUp = () => {
-        document.body.style.userSelect = "auto";
-        document.removeEventListener("mousemove", onDrag);
-        document.removeEventListener("mouseup", onMouseUp);
-        setRect(id, {
-          x: windowEl.offsetLeft,
-          y: windowEl.offsetTop,
-          width: windowEl.offsetWidth,
-          height: windowEl.offsetHeight,
-        });
-      };
-
-      document.addEventListener("mousemove", onDrag);
-      document.addEventListener("mouseup", onMouseUp);
-    };
-
-    el?.addEventListener("mousedown", onDragStart);
     return () => {
       windowEl.removeEventListener("mousedown", onWindowMouseDown);
       windowEl.removeEventListener("focusin", onWindowFocusIn);
-      el?.removeEventListener("mousedown", onDragStart);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
@@ -112,9 +67,74 @@ export const useWindowGeometry = ({
     return () => cancelAnimationFrame(frame);
   }, [focused]);
 
-  const setDraggingRef = (node: HTMLElement | null) => {
-    draggingRef.current = node;
-  };
+  const setDraggingRef = useCallback(
+    (node: HTMLElement | null) => {
+      if (!node) return;
+
+      const onDragStart = (event: MouseEvent) => {
+        const windowEl = windowRef.current;
+        if (!windowEl || windowEl.dataset.maximized) return;
+        if (
+          event.target instanceof Element &&
+          event.target.closest(DRAG_IGNORE_SELECTOR)
+        ) {
+          return;
+        }
+
+        document.body.style.userSelect = "none";
+        const windowOffsets = { x: windowEl.offsetLeft, y: windowEl.offsetTop };
+        const mouseDownOffsets = { x: event.pageX, y: event.pageY };
+
+        const workarea = windowEl.offsetParent;
+        const workareaWidth = workarea?.clientWidth ?? window.innerWidth;
+        const workareaHeight = workarea?.clientHeight ?? window.innerHeight;
+        const windowWidth = windowEl.offsetWidth;
+        const windowHeight = windowEl.offsetHeight;
+        const offset = { x: 0, y: 0 };
+        let frame = 0;
+
+        const onDrag = (e: MouseEvent) => {
+          const left = e.pageX - mouseDownOffsets.x + windowOffsets.x;
+          const top = e.pageY - mouseDownOffsets.y + windowOffsets.y;
+          const newLeft = Math.min(
+            Math.max(left, VISIBLE_HEADER_WIDTH - windowWidth),
+            workareaWidth - VISIBLE_HEADER_WIDTH,
+          );
+          const newTop = Math.min(
+            Math.max(top, 0),
+            workareaHeight - HEADER_HEIGHT,
+          );
+          offset.x = newLeft - windowOffsets.x;
+          offset.y = newTop - windowOffsets.y;
+          if (frame) return;
+          frame = requestAnimationFrame(() => {
+            frame = 0;
+            windowEl.style.translate = `${offset.x}px ${offset.y}px`;
+          });
+        };
+
+        const onMouseUp = () => {
+          cancelAnimationFrame(frame);
+          document.body.style.userSelect = "auto";
+          document.removeEventListener("mousemove", onDrag);
+          document.removeEventListener("mouseup", onMouseUp);
+          const x = windowOffsets.x + offset.x;
+          const y = windowOffsets.y + offset.y;
+          windowEl.style.translate = "";
+          windowEl.style.left = x + "px";
+          windowEl.style.top = y + "px";
+          setRect(id, { x, y, width: windowWidth, height: windowHeight });
+        };
+
+        document.addEventListener("mousemove", onDrag);
+        document.addEventListener("mouseup", onMouseUp);
+      };
+
+      node.addEventListener("mousedown", onDragStart);
+      return () => node.removeEventListener("mousedown", onDragStart);
+    },
+    [id, setRect],
+  );
   const setWindowRef = (node: HTMLElement | null) => {
     windowRef.current = node;
   };
