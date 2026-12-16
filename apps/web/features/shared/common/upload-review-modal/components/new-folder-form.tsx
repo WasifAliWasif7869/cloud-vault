@@ -3,7 +3,7 @@
 import { FormProvider } from "@/components/shared/form";
 import FormButton from "@/components/shared/form-button";
 import InputWithIcon from "@/components/shared/input-with-icon";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import { useCreateFolder } from "@/features/shared/hooks/use-create-folder";
 import type { FolderDestination } from "@/features/shared/hooks/use-folder-destination";
 import {

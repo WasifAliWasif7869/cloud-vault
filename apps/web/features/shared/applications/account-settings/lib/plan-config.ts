@@ -7,12 +7,6 @@ export const FEATURED_PLAN_ID: PlanId = "premium";
 export const PAYMENT_LOAD_ERROR_MESSAGE =
   "The payment form could not be loaded. Check your connection or any ad blocker, then try again.";
 
-export const PLAN_TAGLINE = {
-  free: "Enough room for the things you'd hate to lose.",
-  pro: "Full-speed transfers and the complete media suite.",
-  premium: "Everything, uncapped — with priority on every lane.",
-} as const satisfies Record<PlanId, string>;
-
 export const EXPIRE_ON = ["now", "endOfPeriod"] as const;
 export type ExpireOn = (typeof EXPIRE_ON)[number];
 

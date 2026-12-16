@@ -1,9 +1,7 @@
-import { formatPrice } from "@/lib/format";
+import { formatPrice } from "@cloudvault/settings";
+import type { Plan } from "@/lib/plans";
 
-interface PricingPriceProps {
-  price: number;
-  billingPeriod: string;
-}
+type PricingPriceProps = Pick<Plan, "price" | "billingPeriod">;
 
 export default function PricingPrice({
   price,
@@ -12,11 +10,11 @@ export default function PricingPrice({
   return (
     <p className="flex flex-wrap items-baseline gap-x-1.5">
       <span className="text-4xl tracking-tight text-foreground-strong tabular-nums">
-        {formatPrice(price)}
+        {formatPrice(price, billingPeriod)}
       </span>
-      <span className="text-sm text-muted-foreground">
-        {billingPeriod === "forever" ? "forever" : `/ ${billingPeriod}`}
-      </span>
+      {price === 0 && (
+        <span className="text-sm text-muted-foreground">forever</span>
+      )}
     </p>
   );
 }

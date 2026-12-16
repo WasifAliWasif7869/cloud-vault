@@ -1,4 +1,4 @@
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@cloudvault/ui/components/badge";
 import { TriangleAlertIcon } from "lucide-react";
 import type { ChatMessage } from "../../lib/chat";
 import AssistantBubble from "./assistant-bubble";

@@ -97,14 +97,12 @@ const deleteChats = async (userId: string) => {
   await ChatModel.deleteMany({ userId });
 };
 
-export const deleteAccount = async (currentUser: AuthUserType, currentSessionId: string, data: DeleteAccountValues) => {
-  const user = await UserModel.findById(currentUser._id).lean();
+export const purgeUserAccount = async (userId: string) => {
+  const user = await UserModel.findById(userId).lean();
   if (!user) {
     throw AppError.notFound("User not found");
   }
-  const userId = user._id.toString();
 
-  await verifyIdentity(user, data);
   await stopBilling(user.subscription);
 
   const [browserError] = await tryFn(() => releaseContainer(userId));
@@ -128,7 +126,18 @@ export const deleteAccount = async (currentUser: AuthUserType, currentSessionId:
   await UserModel.deleteOne({ _id: user._id });
   await invalidateCachedUser(userId);
 
-  const revokedSessionIds = (await revokeAllRedisSessions(userId, currentSessionId)) ?? [];
-  await revokeRedisSession({ hashedSessionId: currentSessionId, userId });
+  const revokedSessionIds = (await revokeAllRedisSessions(userId, "")) ?? [];
   emitSessionsRevoked(userId, revokedSessionIds);
+};
+
+export const deleteAccount = async (currentUser: AuthUserType, currentSessionId: string, data: DeleteAccountValues) => {
+  const user = await UserModel.findById(currentUser._id).lean();
+  if (!user) {
+    throw AppError.notFound("User not found");
+  }
+  const userId = user._id.toString();
+
+  await verifyIdentity(user, data);
+  await purgeUserAccount(userId);
+  await revokeRedisSession({ hashedSessionId: currentSessionId, userId });
 };

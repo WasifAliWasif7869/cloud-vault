@@ -1,4 +1,4 @@
-import { ContextMenuItem } from "@/components/ui/context-menu";
+import { ContextMenuItem } from "@cloudvault/ui/components/context-menu";
 import { isDownloadableFile } from "@/features/shared/applications/download-manager/lib/download-format";
 import {
   startDownload,

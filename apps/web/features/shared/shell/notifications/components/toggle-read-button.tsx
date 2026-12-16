@@ -1,7 +1,7 @@
 "use client";
 
 import Hint from "@/components/shared/hint";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import { CircleDotIcon, CircleIcon } from "lucide-react";
 import { useMarkNotification } from "../hooks/use-mark-notification";
 import type { AppNotification } from "../lib/notifications";

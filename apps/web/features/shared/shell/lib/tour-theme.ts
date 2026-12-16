@@ -1,4 +1,4 @@
-import { buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@cloudvault/ui/components/button";
 import type { Config, PopoverDOM } from "driver.js";
 
 export const TOUR_OVERLAY: Pick<

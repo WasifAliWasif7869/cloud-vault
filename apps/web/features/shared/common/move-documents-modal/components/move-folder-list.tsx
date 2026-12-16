@@ -1,4 +1,4 @@
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@cloudvault/ui/components/skeleton";
 import type { DocumentItem } from "@/features/shared/types/documents";
 import { FolderOpenIcon } from "lucide-react";
 import type { PropsWithChildren } from "react";

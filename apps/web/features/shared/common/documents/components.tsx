@@ -1,6 +1,6 @@
 import FolderIcon from "@/components/icons/folder-icon";
-import { Image } from "@/components/shared/image";
-import { Badge } from "@/components/ui/badge";
+import { Image } from "@cloudvault/ui/components/image";
+import { Badge } from "@cloudvault/ui/components/badge";
 import { useRenameDocument } from "@/features/shared/hooks/use-rename-document";
 import { cn } from "@/lib/utils";
 import { Loader2, TriangleAlert, CloudOff } from "lucide-react";

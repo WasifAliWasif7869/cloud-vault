@@ -1,13 +1,18 @@
 "use client";
 
 import { FormProvider } from "@/components/shared/form";
-import { InputGroup, InputGroupAddon } from "@/components/ui/input-group";
+import {
+  InputGroup,
+  InputGroupAddon,
+} from "@cloudvault/ui/components/input-group";
 import { useAiChatStore } from "@/stores/use-ai-chat-store";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
+import { useMemo } from "react";
 import { useForm } from "react-hook-form";
+import { useChatLimits } from "../../hooks/use-chat-limits";
 import { useSendMessage } from "../../hooks/use-send-message";
 import {
-  messageSchema,
+  createMessageSchema,
   type MessageFormValues,
 } from "../../schemas/message.schema";
 import AttachMenu from "./attach-menu";
@@ -20,8 +25,13 @@ import StopButton from "./stop-button";
 export default function ChatComposer() {
   const initialContent = useAiChatStore((state) => state.draft.content);
   const sendMessage = useSendMessage();
+  const { maxMessageLength } = useChatLimits();
+  const schema = useMemo(
+    () => createMessageSchema(maxMessageLength),
+    [maxMessageLength],
+  );
   const form = useForm<MessageFormValues>({
-    resolver: standardSchemaResolver(messageSchema),
+    resolver: standardSchemaResolver(schema),
     defaultValues: { content: initialContent },
   });
 

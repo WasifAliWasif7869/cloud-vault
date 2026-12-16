@@ -1,7 +1,7 @@
 "use client";
 
 import IconChip from "@/components/shared/icon-chip";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@cloudvault/ui/components/button";
 import {
   Dialog,
   DialogClose,
@@ -10,8 +10,8 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+} from "@cloudvault/ui/components/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@cloudvault/ui/components/tabs";
 import { useBrowserStore } from "@/stores/use-browser-store";
 import { Cloud, FolderOpen, HardDrive } from "lucide-react";
 import { useState } from "react";

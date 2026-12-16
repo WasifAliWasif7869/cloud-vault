@@ -10,8 +10,8 @@ import {
   InputGroupButton,
   InputGroupInput,
   InputGroupText,
-} from "@/components/ui/input-group";
-import { Label } from "@/components/ui/label";
+} from "@cloudvault/ui/components/input-group";
+import { Label } from "@cloudvault/ui/components/label";
 import { cn } from "@/lib/utils";
 import { useFormContext } from "./form";
 

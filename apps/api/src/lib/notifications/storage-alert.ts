@@ -10,10 +10,14 @@ import { notifyUser } from "./notify-user.js";
  */
 export const checkStorageAlert = async (userId: string) => {
   const [error] = await tryFn(async () => {
-    const user = await UserModel.findById(userId).select("subscription storageAlertSentAt").lean();
+    const user = await UserModel.findById(userId).select("subscription limitOverrides storageAlertSentAt").lean();
     if (!user) return;
 
-    const { used, total } = await getStorageUsage({ _id: userId, subscription: user.subscription });
+    const { used, total } = await getStorageUsage({
+      _id: userId,
+      subscription: user.subscription,
+      limitOverrides: user.limitOverrides,
+    });
     const isAlmostFull = total > 0 && used >= total * STORAGE_ALERT_THRESHOLD;
 
     if (!isAlmostFull) {

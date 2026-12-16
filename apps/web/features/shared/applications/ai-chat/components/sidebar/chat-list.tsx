@@ -1,6 +1,6 @@
 "use client";
 
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@cloudvault/ui/components/skeleton";
 import { useChats } from "../../hooks/use-chats";
 import ChatItemMenu from "./chat-item-menu";
 import ChatListItem from "./chat-list-item";

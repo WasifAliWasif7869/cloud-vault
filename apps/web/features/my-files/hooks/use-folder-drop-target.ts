@@ -5,6 +5,7 @@ import {
 import { useDocumentTarget } from "@/features/shared/hooks/use-document-target";
 import type { FolderTrail } from "@/features/shared/hooks/use-folder-destination";
 import { useMoveDocuments } from "@/features/shared/hooks/use-move-documents";
+import { useGetProfile } from "@/hooks/use-get-profile";
 import { useDocumentDrag } from "@/stores/use-document-drag";
 import { type DragEvent, useRef, useState } from "react";
 import {
@@ -22,6 +23,7 @@ export function useFolderDropTarget(
   const springTimer = useRef<number | null>(null);
   const { move } = useMoveDocuments();
   const { isReady } = useDocumentTarget();
+  const { data: profile } = useGetProfile();
 
   const cancelSpring = () => {
     if (springTimer.current !== null) window.clearTimeout(springTimer.current);
@@ -70,7 +72,11 @@ export function useFolderDropTarget(
     if (isAcceptedUpload(e) && target.uploadTrail) {
       e.preventDefault();
       e.stopPropagation();
-      void openUploadReviewFromDrop(e.dataTransfer, target.uploadTrail);
+      void openUploadReviewFromDrop(
+        e.dataTransfer,
+        target.uploadTrail,
+        profile?.user.limits.maxFileBytes,
+      );
       return;
     }
     if (!isAcceptedDrag(e)) return;

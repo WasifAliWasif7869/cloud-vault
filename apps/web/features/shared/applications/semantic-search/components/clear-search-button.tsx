@@ -1,7 +1,7 @@
 "use client";
 
 import { useFormContext } from "@/components/shared/form";
-import { InputGroupButton } from "@/components/ui/input-group";
+import { InputGroupButton } from "@cloudvault/ui/components/input-group";
 import { XIcon } from "lucide-react";
 import { useWatch } from "react-hook-form";
 import { useSmartSearchFilters } from "../hooks/use-smart-search-filters";

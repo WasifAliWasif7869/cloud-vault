@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@cloudvault/ui/components/badge";
 import { useSubscription } from "@/hooks/use-subscription";
 import { PLAN_BADGE_VARIANT } from "@/lib/plans";
 import { hasLiveSubscription } from "../../lib/subscription";

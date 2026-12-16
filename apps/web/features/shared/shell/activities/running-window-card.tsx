@@ -2,16 +2,17 @@
 
 import { useWindowsStore } from "@/stores/use-windows-store";
 import { useActivitiesOverlay } from "@/stores/use-activities-overlay";
-import { windowKindOf } from "../lib/window-registry";
+import { useWindowRegistry } from "../hooks/use-window-registry";
 
 export default function RunningWindowCard({ id }: { id: string }) {
   const window = useWindowsStore((state) => state.byId[id]);
   const focusWindow = useWindowsStore((state) => state.focusWindow);
   const toggleMinimize = useWindowsStore((state) => state.toggleMinimize);
   const close = useActivitiesOverlay((state) => state.close);
+  const registry = useWindowRegistry();
 
   if (!window) return null;
-  const kind = windowKindOf(window);
+  const kind = registry[window.meta.appId ?? window.id];
   if (!kind) return null;
 
   return (

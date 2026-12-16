@@ -8,7 +8,7 @@ import { FormProvider } from "@/components/shared/form";
 import FormButton from "@/components/shared/form-button";
 import IconChip from "@/components/shared/icon-chip";
 import InputWithIcon from "@/components/shared/input-with-icon";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import {
   Dialog,
   DialogClose,
@@ -16,7 +16,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@cloudvault/ui/components/dialog";
 import { useDisconnectConnector } from "../hooks/use-disconnect-connector";
 import { useGetConnectors } from "../hooks/use-get-connectors";
 import {

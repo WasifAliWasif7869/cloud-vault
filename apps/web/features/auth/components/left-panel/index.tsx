@@ -1,8 +1,11 @@
-import { PANEL_STATS } from "../../lib/panel-stats";
+import { getPublicSettings } from "@/lib/public-settings";
+import { getPanelStats } from "../../lib/panel-stats";
 import AuthBrandMark from "../auth-brand-mark";
 import PanelStat from "./panel-stat";
 
-export default function AuthLeftPanel() {
+export default async function AuthLeftPanel() {
+  const stats = getPanelStats(await getPublicSettings());
+
   return (
     <aside className="relative hidden w-5/12 max-w-2xl shrink-0 flex-col justify-between overflow-hidden bg-auth-gradient p-10 lg:flex xl:w-1/2 xl:p-14">
       <div
@@ -21,7 +24,7 @@ export default function AuthLeftPanel() {
           no clutter.
         </p>
         <dl className="mt-2 grid grid-cols-3 gap-6 border-t border-border pt-6">
-          {PANEL_STATS.map((stat) => (
+          {stats.map((stat) => (
             <PanelStat key={stat.label} label={stat.label}>
               {stat.value}
             </PanelStat>

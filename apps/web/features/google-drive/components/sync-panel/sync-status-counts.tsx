@@ -1,4 +1,4 @@
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@cloudvault/ui/components/badge";
 import type { ConnectorStats } from "../../lib/connectors";
 import { SYNC_COUNT_BADGES } from "./lib/sync-panel";
 

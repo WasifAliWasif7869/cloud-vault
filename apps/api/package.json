@@ -1,5 +1,5 @@
 {
-  "name": "storage-app-backend",
+  "name": "api",
   "version": "1.0.0",
   "description": "",
   "type": "module",
@@ -11,7 +11,7 @@
     "dev:media": "node --watch --env-file=.env src/services/media-worker/server.ts",
     "modal:deploy": "uvx --python 3.12 --from \"modal>=1.7\" modal deploy src/services/modal/app.py",
     "build": "tsc -p tsconfig.build.json",
-    "typecheck": "tsc --noEmit -p tsconfig.build.json && pnpm run typecheck:worker && pnpm run typecheck:media-worker && pnpm run typecheck:cdn-worker",
+    "typecheck": "tsc --noEmit -p tsconfig.build.json",
     "typecheck:worker": "npm --prefix src/services/rbi-engine/mediasoup-worker run typecheck",
     "typecheck:media-worker": "npm --prefix src/services/media-worker run typecheck",
     "typecheck:cdn-worker": "npm --prefix src/services/cdn-worker run typecheck",
@@ -20,16 +20,18 @@
     "format": "biome format --write .",
     "lint": "biome lint .",
     "lint:fix": "biome lint --write .",
-    "check": "biome check --write ."
+    "check": "biome check --write .",
+    "typecheck:services": "pnpm run typecheck:worker && pnpm run typecheck:media-worker && pnpm run typecheck:cdn-worker",
+    "admin:grant": "tsx --env-file=.env src/scripts/set-admin-role.ts"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "packageManager": "pnpm@10.33.2",
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1056.0",
     "@aws-sdk/lib-storage": "^3.1079.0",
     "@aws-sdk/s3-request-presigner": "^3.1057.0",
+    "@cloudvault/settings": "workspace:*",
     "@date-fns/tz": "^1.5.0",
     "@googleapis/drive": "^20.1.0",
     "@huggingface/transformers": "^4.3.0",

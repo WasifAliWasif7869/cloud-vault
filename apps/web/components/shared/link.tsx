@@ -2,7 +2,7 @@ import { cn } from "@/lib/utils";
 import { cva, VariantProps } from "class-variance-authority";
 import { LinkProps as BaseProps, default as NextLink } from "next/link";
 import type { Route } from "next";
-import { buttonVariants } from "../ui/button";
+import { buttonVariants } from "@cloudvault/ui/components/button";
 
 interface LinkProps<T extends Route = Route> extends BaseProps<T> {
   children: React.ReactNode;

@@ -1,7 +1,7 @@
 "use client";
 
 import UploadIcon from "@/components/icons/upload-icon";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import Hint from "@/components/shared/hint";
 import dynamic from "next/dynamic";
 import { useEffect } from "react";
@@ -13,6 +13,7 @@ import {
   isFileDrag,
   openUploadReviewFromPicker,
 } from "@/features/shared/common/upload-review-modal/lib/open-upload-review";
+import { useGetProfile } from "@/hooks/use-get-profile";
 import { useUploadReview } from "@/stores/use-upload-review";
 
 const UploadReviewModal = dynamic(
@@ -25,6 +26,7 @@ export default function UploadFilesButton() {
   const { isReady } = useDocumentTarget();
   const currentTrail = useCurrentFolderTrail();
   const request = useUploadReview((state) => state.request);
+  const { data: profile } = useGetProfile();
 
   useEffect(() => {
     const invalidateDocumentsList = () => {
@@ -68,7 +70,12 @@ export default function UploadFilesButton() {
             size="sm"
             variant="ghost"
             disabled={!isReady}
-            onClick={() => void openUploadReviewFromPicker(currentTrail)}
+            onClick={() =>
+              void openUploadReviewFromPicker(
+                currentTrail,
+                profile?.user.limits.maxFileBytes,
+              )
+            }
           >
             <UploadIcon data-icon="inline-start" />
             <span>Upload</span>

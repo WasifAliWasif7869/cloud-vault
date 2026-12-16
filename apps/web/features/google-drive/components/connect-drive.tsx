@@ -1,10 +1,15 @@
 import GoogleDriveIcon from "@/components/icons/google-drive-icon";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import { RefreshCw } from "lucide-react";
 import { useGoogleDriveLogin } from "@/features/google-drive/hooks/use-google-drive-login";
+import { useFeatureFlags } from "@/hooks/use-public-settings";
+import DriveUnavailable from "./drive-unavailable";
 
 export default function ConnectDrive() {
   const { mutate: startAuth, isPending, isError } = useGoogleDriveLogin();
+  const { googleDrive } = useFeatureFlags();
+
+  if (!googleDrive) return <DriveUnavailable />;
 
   return (
     <div className="section-container items-center justify-center gap-2">

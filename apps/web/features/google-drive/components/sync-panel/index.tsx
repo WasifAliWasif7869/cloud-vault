@@ -1,6 +1,6 @@
 "use client";
 
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@cloudvault/ui/components/skeleton";
 import { formatRelativeTime } from "@/lib/date";
 import { useActiveConnector } from "../../hooks/use-active-connector";
 import { useConnectorStats } from "../../hooks/use-connector-stats";

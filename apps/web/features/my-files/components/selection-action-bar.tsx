@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import { formatBytes } from "@/lib/format";
 import { useDocumentSelection } from "@/stores/use-document-selection";
 import { FolderInputIcon, Trash2Icon, XIcon } from "lucide-react";

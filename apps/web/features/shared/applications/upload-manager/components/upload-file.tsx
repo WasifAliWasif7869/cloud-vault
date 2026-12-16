@@ -1,5 +1,5 @@
 import GoogleDriveIcon from "@/components/icons/google-drive-icon";
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@cloudvault/ui/components/badge";
 import { formatBytes } from "@/lib/format";
 import type { ReactNode } from "react";
 import type { StatusEnum, StoreFile, TagEnum } from "../types";

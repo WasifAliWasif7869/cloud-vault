@@ -2,7 +2,7 @@
 
 import IconChip from "@/components/shared/icon-chip";
 import Loader from "@/components/shared/loader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import {
   Dialog,
   DialogClose,
@@ -10,7 +10,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@cloudvault/ui/components/dialog";
 import { CircleSlash } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";

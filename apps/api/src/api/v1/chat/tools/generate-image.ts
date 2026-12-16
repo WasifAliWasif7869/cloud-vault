@@ -3,8 +3,10 @@ import { Readable } from "node:stream";
 import z from "zod";
 import { CHAT_IMAGE_PROMPT_MAX_LENGTH, CHAT_IMAGE_SIZES } from "../../../../config/constants.js";
 import { config } from "../../../../config/index.js";
+import { AppError } from "../../../../lib/app-error.js";
 import { generateUUID } from "../../../../lib/global-functions.js";
 import { generateImage } from "../../../../lib/image-generation.js";
+import { consumeDailyQuota, isFeatureEnabled, releaseDailyQuota } from "../../../../lib/limits/index.js";
 import { uploadFileWithStream } from "../../../../lib/storage.js";
 import { defineChatTool } from "../chat-tools.shared.js";
 
@@ -27,8 +29,21 @@ export const generateImageTool = defineChatTool({
     orientation: z.enum(["square", "landscape", "portrait"]).default("square"),
   }),
   run: async ({ prompt, orientation }, { user, chatId, signal }) => {
+    if (!isFeatureEnabled("imageGeneration")) {
+      return { content: "Image generation is turned off right now. Tell the user it isn't available at the moment." };
+    }
+    try {
+      await consumeDailyQuota(user, "imageGenerationsPerDay");
+    } catch (error) {
+      if (error instanceof AppError)
+        return { content: `The image wasn't created: ${error.message} Tell the user this.` };
+      throw error;
+    }
     const { width, height } = CHAT_IMAGE_SIZES[orientation];
-    const image = await generateImage({ prompt, width, height }, signal);
+    const image = await generateImage({ prompt, width, height }, signal).catch(async (error: unknown) => {
+      await releaseDailyQuota(user._id, "imageGenerationsPerDay");
+      throw error;
+    });
     const imageId = generateUUID();
     const key = chatImageKey(user._id, chatId, imageId, image.extension);
     await uploadFileWithStream(key, Readable.from(image.data), image.mimeType);

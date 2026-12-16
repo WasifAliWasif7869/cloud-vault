@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import Hint from "@/components/shared/hint";
 import { useFilesView } from "@/features/my-files/hooks/use-files-view";
 import { LayoutGridIcon, ListIcon } from "lucide-react";

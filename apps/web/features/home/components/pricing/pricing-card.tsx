@@ -1,16 +1,12 @@
 import type { ReactNode } from "react";
-import { Badge } from "@/components/ui/badge";
-import { formatBytes } from "@/lib/format";
-import {
-  FEATURED_PLAN_ID,
-  PLAN_TAGLINE,
-  type PricingPlan,
-} from "../../lib/pricing";
+import { Badge } from "@cloudvault/ui/components/badge";
+import type { Plan } from "@/lib/plans";
+import { FEATURED_PLAN_ID } from "../../lib/pricing";
 import PricingFeatureList from "./pricing-feature-list";
 import PricingPrice from "./pricing-price";
 
 interface PricingCardProps {
-  plan: PricingPlan;
+  plan: Plan;
   children: ReactNode;
 }
 
@@ -30,20 +26,18 @@ export default function PricingCard({ plan, children }: PricingCardProps) {
 
       <div className="flex flex-col gap-1.5">
         <h3 className="text-lg">{plan.name}</h3>
-        <p className="text-sm text-pretty text-muted-foreground">
-          {PLAN_TAGLINE[plan.id]}
-        </p>
+        {plan.tagline && (
+          <p className="text-sm text-pretty text-muted-foreground">
+            {plan.tagline}
+          </p>
+        )}
       </div>
 
       <PricingPrice price={plan.price} billingPeriod={plan.billingPeriod} />
 
-      <p className="text-sm text-foreground-strong">
-        {formatBytes(plan.totalStorageBytes, 0)} of storage
-      </p>
-
       {children}
 
-      <PricingFeatureList planId={plan.id} />
+      <PricingFeatureList highlights={plan.highlights} />
     </div>
   );
 }

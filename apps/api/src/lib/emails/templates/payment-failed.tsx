@@ -63,7 +63,7 @@ export const PaymentFailedEmail = ({ name, planName, amountInCents, card, invoic
 PaymentFailedEmail.PreviewProps = {
   name: "Wasif",
   planName: "Pro",
-  amountInCents: 500,
+  amountInCents: 50000,
   card: { brand: "visa", last4: "4242", expMonth: 4, expYear: 2030 },
   invoiceUrl: "https://invoice.stripe.com/i/acct_123/test_abc123",
 } satisfies PaymentFailedEmailProps;

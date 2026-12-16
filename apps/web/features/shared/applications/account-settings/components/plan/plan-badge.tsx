@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@cloudvault/ui/components/badge";
 import { useSubscription } from "@/hooks/use-subscription";
 import type { PlanId } from "@/lib/plans";
 import { Sparkles } from "lucide-react";

@@ -1,4 +1,4 @@
-import { Card } from "@/components/ui/card";
+import { Card } from "@cloudvault/ui/components/card";
 import { cn } from "@/lib/utils";
 import type { LucideIcon } from "lucide-react";
 

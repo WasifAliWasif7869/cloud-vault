@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useFormContext } from "@/components/shared/form";
 import Timer from "@/components/shared/timer";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import { EMAIL_OTP_RESEND_SECONDS } from "@/lib/constants";
 import { useSendVerificationEmail } from "../../hooks/use-send-verification-email";
 import type { SignUpFormValues } from "../../schemas/sign-up.schema";

@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import { PlugZap } from "lucide-react";
 import { useGoogleDriveLogin } from "../hooks/use-google-drive-login";
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@cloudvault/ui/components/avatar";
 import { useGetProfile } from "@/hooks/use-get-profile";
 import { getInitials } from "@/lib/string";
 

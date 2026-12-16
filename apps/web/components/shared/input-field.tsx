@@ -3,8 +3,8 @@
 import React, { useId } from "react";
 import { type RegisterOptions } from "react-hook-form";
 import { cva, type VariantProps } from "class-variance-authority";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Input } from "@cloudvault/ui/components/input";
+import { Label } from "@cloudvault/ui/components/label";
 import { cn } from "@/lib/utils";
 import { useFormContext } from "./form";
 

@@ -49,7 +49,7 @@ export const SubscriptionResumedEmail = ({
 SubscriptionResumedEmail.PreviewProps = {
   name: "Wasif",
   planName: "Pro",
-  priceInCents: 500,
+  priceInCents: 50000,
   billingPeriod: "month",
   renewsOn: 1758000000,
 } satisfies SubscriptionResumedEmailProps;

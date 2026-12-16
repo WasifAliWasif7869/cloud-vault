@@ -1,4 +1,4 @@
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@cloudvault/ui/components/skeleton";
 
 const SKELETON_COUNT = 24;
 

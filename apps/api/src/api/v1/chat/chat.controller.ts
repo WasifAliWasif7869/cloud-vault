@@ -33,7 +33,7 @@ export const sendMessage = async (req: Request, res: Response) => {
   const controller = new AbortController();
   res.on("close", () => controller.abort());
 
-  const turn = await prepareChatTurn(req.user._id, req.body as SendMessageParams);
+  const turn = await prepareChatTurn(req.user, req.body as SendMessageParams);
   const stream = openEventStream(res);
   stream.send("chat", {
     chat: serializeChatForClient(turn.chat),

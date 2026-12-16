@@ -1,7 +1,7 @@
 "use client";
 
 import Loader from "@/components/shared/loader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import { useSubscription } from "@/hooks/use-subscription";
 import { getPaidPlanKey, type Plan } from "@/lib/plans";
 import dynamic from "next/dynamic";

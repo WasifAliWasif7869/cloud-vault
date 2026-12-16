@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import { X } from "lucide-react";
 import { cancelDownload } from "../lib/download-manager";
 

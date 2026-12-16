@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import { useUploadStore } from "@/stores/use-upload-store";
 import { X } from "lucide-react";
 import { cancelUpload } from "../lib/upload-manager";

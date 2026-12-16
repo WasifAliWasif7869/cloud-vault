@@ -1,7 +1,9 @@
 "use client";
 
-import { InputGroupButton } from "@/components/ui/input-group";
+import { InputGroupButton } from "@cloudvault/ui/components/input-group";
 import { useDictation } from "@/hooks/use-dictation";
+import { useGetProfile } from "@/hooks/use-get-profile";
+import { useFeatureFlags } from "@/hooks/use-public-settings";
 import { MicIcon, SquareIcon } from "lucide-react";
 import Loader from "./loader";
 import VoiceLevels from "./voice-levels";
@@ -17,11 +19,15 @@ export default function DictationButton({
 }: DictationButtonProps) {
   const { recording, analyser, transcribing, start, stop } =
     useDictation(onTranscript);
+  const { dictation } = useFeatureFlags();
+  const { data: profile } = useGetProfile();
   const label = recording
     ? "Stop dictation"
     : transcribing
       ? "Transcribing"
       : "Dictate";
+
+  if (!dictation || profile?.user.limits.dictationsPerDay === 0) return null;
 
   return (
     <>

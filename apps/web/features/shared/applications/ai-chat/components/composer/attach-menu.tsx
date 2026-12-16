@@ -6,14 +6,14 @@ import {
   ActionMenuItem,
   ActionMenuTrigger,
 } from "@/components/shared/action-menu";
-import { InputGroupButton } from "@/components/ui/input-group";
+import { InputGroupButton } from "@cloudvault/ui/components/input-group";
 import { formatBytes } from "@/lib/format";
 import { useAiChatStore } from "@/stores/use-ai-chat-store";
 import { CloudIcon, LaptopIcon, PaperclipIcon } from "lucide-react";
 import { useRef, type ChangeEvent } from "react";
 import { toast } from "sonner";
+import { useChatLimits } from "../../hooks/use-chat-limits";
 import {
-  MAX_ATTACHMENTS,
   MAX_UPLOAD_SIZE,
   UPLOAD_ACCEPT,
   type PendingAttachment,
@@ -24,7 +24,8 @@ export default function AttachMenu() {
   const count = useAiChatStore((state) => state.attachments.length);
   const addAttachments = useAiChatStore((state) => state.addAttachments);
   const setPickerOpen = useAiChatStore((state) => state.setPickerOpen);
-  const full = count >= MAX_ATTACHMENTS;
+  const { maxAttachments } = useChatLimits();
+  const full = count >= maxAttachments;
 
   const handleFiles = (event: ChangeEvent<HTMLInputElement>) => {
     const files = [...(event.target.files ?? [])];
@@ -37,9 +38,11 @@ export default function AttachMenu() {
     }
     const accepted = files
       .filter((file) => file.size <= MAX_UPLOAD_SIZE)
-      .slice(0, MAX_ATTACHMENTS - count);
+      .slice(0, Math.max(maxAttachments - count, 0));
     if (accepted.length < files.length - tooLarge.length) {
-      toast.error(`You can attach up to ${MAX_ATTACHMENTS} files per message.`);
+      toast.error(
+        `Your plan lets you attach up to ${maxAttachments} ${maxAttachments === 1 ? "file" : "files"} per message.`,
+      );
     }
     addAttachments(
       accepted.map((file): PendingAttachment => ({
@@ -73,9 +76,11 @@ export default function AttachMenu() {
               size="xs"
               aria-label="Attach files"
               title={
-                full
-                  ? `Up to ${MAX_ATTACHMENTS} files per message`
-                  : "Attach files"
+                maxAttachments === 0
+                  ? "Attachments aren't included in your plan"
+                  : full
+                    ? `Up to ${maxAttachments} ${maxAttachments === 1 ? "file" : "files"} per message`
+                    : "Attach files"
               }
             />
           }

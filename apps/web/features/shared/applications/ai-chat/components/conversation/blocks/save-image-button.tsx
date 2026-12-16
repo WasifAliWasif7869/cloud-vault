@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import { CheckIcon, CloudUploadIcon, LoaderCircleIcon } from "lucide-react";
 import { useSaveChatImage } from "../../../hooks/use-save-chat-image";
 

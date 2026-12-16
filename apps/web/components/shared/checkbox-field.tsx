@@ -2,8 +2,8 @@
 
 import React, { useId } from "react";
 import { Controller } from "react-hook-form";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
+import { Checkbox } from "@cloudvault/ui/components/checkbox";
+import { Label } from "@cloudvault/ui/components/label";
 import { cn } from "@/lib/utils";
 import { useFormContext } from "./form";
 

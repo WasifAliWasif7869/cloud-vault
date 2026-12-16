@@ -1,9 +1,12 @@
-import { HOME_NAV_LINKS } from "../../lib/nav";
+import { getPublicSettings } from "@/lib/public-settings";
+import { getHomeNavLinks } from "../../lib/nav";
 
-export default function HomeNavLinks() {
+export default async function HomeNavLinks() {
+  const { features } = await getPublicSettings();
+
   return (
     <ul className="hidden items-center gap-1 md:flex">
-      {HOME_NAV_LINKS.map((link) => (
+      {getHomeNavLinks(features).map((link) => (
         <li key={link.href}>
           <a
             href={link.href}

@@ -2,7 +2,7 @@
 
 import ErrorBoundary from "@/components/shared/error-boundary";
 import IconChip from "@/components/shared/icon-chip";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import {
   Dialog,
   DialogClose,
@@ -10,7 +10,7 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@cloudvault/ui/components/dialog";
 import { useSubscription } from "@/hooks/use-subscription";
 import {
   buildStripeAppearance,

@@ -1,7 +1,7 @@
 "use client";
 
 import EmptyState from "@/components/shared/empty-state";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import { useBrowserStore } from "@/stores/use-browser-store";
 import { Loader2, PlugZap, RotateCw } from "lucide-react";
 import { displayUrl, NATIVE_CHROME_UI } from "../lib/browser";

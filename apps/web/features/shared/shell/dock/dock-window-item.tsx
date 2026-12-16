@@ -1,6 +1,6 @@
 "use client";
 
-import { ContextMenuRadioItem } from "@/components/ui/context-menu";
+import { ContextMenuRadioItem } from "@cloudvault/ui/components/context-menu";
 import { useWindowsStore } from "@/stores/use-windows-store";
 
 export default function DockWindowItem({ id }: { id: string }) {

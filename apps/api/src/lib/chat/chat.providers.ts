@@ -1,5 +1,6 @@
-import { CHAT_FIRST_TOKEN_TIMEOUT, CHAT_MAX_TOOL_ROUNDS } from "../../config/constants.js";
+import { CHAT_FIRST_TOKEN_TIMEOUT } from "../../config/constants.js";
 import { config } from "../../config/index.js";
+import { getSettings } from "../settings/index.js";
 import { createGroqProvider } from "./chat.groq.js";
 import { createOpenRouterProvider } from "./chat.openrouter.js";
 import {
@@ -17,10 +18,16 @@ import {
 
 const { groq, openrouter } = config.ai;
 
-export const CHAT_PROVIDERS: ChatProvider[] = [
-  ...(groq ? [createGroqProvider(groq)] : []),
-  ...(openrouter ? [createOpenRouterProvider(openrouter)] : []),
-];
+export const getChatProviders = (): ChatProvider[] => {
+  const { provider: preferred, model } = getSettings().chat;
+  const providers = [
+    ...(groq ? [createGroqProvider({ ...groq, model: preferred === "groq" ? model : groq.model })] : []),
+    ...(openrouter
+      ? [createOpenRouterProvider({ ...openrouter, model: preferred === "openrouter" ? model : openrouter.model })]
+      : []),
+  ];
+  return providers.sort((a, b) => Number(b.id === preferred) - Number(a.id === preferred));
+};
 
 const addTokens = (total: number | null | undefined, next: number | null) =>
   next === null ? (total ?? null) : (total ?? 0) + next;
@@ -41,8 +48,10 @@ export const runChatCompletion = async (
   const steps: ChatStep[] = [];
   const elapsed = () => Math.round(performance.now() - started);
 
-  for (const [index, provider] of CHAT_PROVIDERS.entries()) {
-    const isLast = index === CHAT_PROVIDERS.length - 1;
+  const providers = getChatProviders();
+  const { maxToolRounds } = getSettings().chat;
+  for (const [index, provider] of providers.entries()) {
+    const isLast = index === providers.length - 1;
     const prompt = buildPrompt(provider);
     if (prompt.truncated && !isLast) continue;
     const attempt = new AbortController();
@@ -76,7 +85,7 @@ export const runChatCompletion = async (
     emit({ type: "provider", provider: provider.id, label: provider.label, model: provider.model });
     try {
       for (let round = 0; ; round += 1) {
-        const allowTools = round < CHAT_MAX_TOOL_ROUNDS;
+        const allowTools = round < maxToolRounds;
         let calls: ChatToolCall[] = [];
         let roundText = "";
         const request = { ...prompt, steps, tools: toolkit.definitions, allowTools };

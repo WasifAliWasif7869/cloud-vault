@@ -1,7 +1,7 @@
 "use client";
 
 import NewFolderIcon from "@/components/icons/new-folder-icon";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import Hint from "@/components/shared/hint";
 import { useDocumentTarget } from "@/features/shared/hooks/use-document-target";
 import { FILE_HOTKEYS } from "@/features/my-files/lib/file-hotkeys";

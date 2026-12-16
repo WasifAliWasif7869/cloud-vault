@@ -4,7 +4,7 @@ import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
-} from "@/components/ui/input-group";
+} from "@cloudvault/ui/components/input-group";
 import { Search } from "lucide-react";
 import { useSpreadsheetView } from "../lib/spreadsheet-view-context";
 

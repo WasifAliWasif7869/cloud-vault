@@ -1,3 +1,5 @@
+import { getSettings } from "../lib/settings/index.js";
+
 export const STORAGE_ALERT_THRESHOLD = 0.9;
 
 export const NOTIFICATION_CHANNELS = ["email", "inApp"] as const;
@@ -8,6 +10,7 @@ export const NOTIFICATION_CATEGORIES = [
   { id: "billing", title: "Billing", description: "Your plan, renewals and payments." },
   { id: "files", title: "Files & storage", description: "Video processing and storage space." },
   { id: "integrations", title: "Connected apps", description: "Google Drive connections and syncing." },
+  { id: "updates", title: "Announcements", description: "News and service updates from the CloudVault team." },
 ] as const;
 export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number]["id"];
 
@@ -102,6 +105,12 @@ export const NOTIFICATION_EVENTS = {
     description: "Access to a connected Google Drive account is lost and needs reconnecting.",
     defaults: { email: true, inApp: true },
   },
+  announcement: {
+    category: "updates",
+    title: "Announcements",
+    description: "Service updates, maintenance windows and news from the CloudVault team.",
+    defaults: { email: false, inApp: true },
+  },
   driveSyncFailed: {
     category: "integrations",
     title: "Google Drive sync failed",
@@ -115,6 +124,11 @@ export const NOTIFICATION_EVENT_IDS = Object.keys(NOTIFICATION_EVENTS) as [Notif
 
 export type NotificationPreferences = Partial<Record<NotificationEvent, Partial<Record<NotificationChannel, boolean>>>>;
 
+export const getNotificationDefaults = (event: NotificationEvent): Record<NotificationChannel, boolean> => ({
+  ...NOTIFICATION_EVENTS[event].defaults,
+  ...getSettings().notificationDefaults[event],
+});
+
 export const isChannelRequired = (event: NotificationEvent, channel: NotificationChannel) =>
   (NOTIFICATION_EVENTS[event] as NotificationEventDefinition).required?.includes(channel) ?? false;
 
@@ -123,7 +137,7 @@ export const resolveNotificationChannels = (
   event: NotificationEvent,
 ): Record<NotificationChannel, boolean> => {
   const saved = preferences?.[event];
-  const { defaults } = NOTIFICATION_EVENTS[event];
+  const defaults = getNotificationDefaults(event);
   return {
     email: isChannelRequired(event, "email") || (saved?.email ?? defaults.email),
     inApp: isChannelRequired(event, "inApp") || (saved?.inApp ?? defaults.inApp),

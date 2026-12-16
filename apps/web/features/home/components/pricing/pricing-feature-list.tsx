@@ -1,12 +1,14 @@
-import type { PlanId } from "@/lib/plans";
-import { PLAN_FEATURES } from "../../lib/pricing";
 import CheckItem from "../check-item";
 
-export default function PricingFeatureList({ planId }: { planId: PlanId }) {
+export default function PricingFeatureList({
+  highlights,
+}: {
+  highlights: string[];
+}) {
   return (
     <ul className="flex flex-col gap-3">
-      {PLAN_FEATURES[planId].map((feature) => (
-        <CheckItem key={feature}>{feature}</CheckItem>
+      {highlights.map((highlight) => (
+        <CheckItem key={highlight}>{highlight}</CheckItem>
       ))}
     </ul>
   );

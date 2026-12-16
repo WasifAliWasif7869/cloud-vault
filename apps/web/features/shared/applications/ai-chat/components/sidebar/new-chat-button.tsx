@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import { SquarePenIcon } from "lucide-react";
 import { useActiveChat } from "../../hooks/use-active-chat";
 

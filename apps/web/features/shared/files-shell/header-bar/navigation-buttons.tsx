@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import Hint from "@/components/shared/hint";
 import { FILE_HOTKEYS } from "@/features/my-files/lib/file-hotkeys";
 import { useNavigationStack } from "@/stores/use-navigation-stack";

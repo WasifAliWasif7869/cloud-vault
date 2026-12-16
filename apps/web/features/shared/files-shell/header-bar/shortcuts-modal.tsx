@@ -6,8 +6,8 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
-import { Kbd, KbdGroup } from "@/components/ui/kbd";
+} from "@cloudvault/ui/components/dialog";
+import { Kbd, KbdGroup } from "@cloudvault/ui/components/kbd";
 import { formatForDisplay } from "@tanstack/react-hotkeys";
 import { KeyboardIcon } from "lucide-react";
 import { Fragment } from "react";

@@ -1,4 +1,4 @@
-import { SHELL_APPS } from "@/features/shared/shell/lib/apps";
+import { useShellApps } from "@/features/shared/shell/hooks/use-shell-apps";
 import type { ChatBlock } from "../../../lib/chat";
 import ActionButton from "./action-button";
 import FileResultRow from "./file-result-row";
@@ -13,9 +13,10 @@ export default function MessageBlocks({
   blocks: ChatBlock[];
   messageId: string | null;
 }) {
+  const apps = useShellApps();
   const actions = blocks.flatMap((block) => {
     if (block.type !== "action") return [];
-    const app = SHELL_APPS.find(({ id }) => id === block.app);
+    const app = apps.find(({ id }) => id === block.app);
     return app ? [{ ...block, shellApp: app }] : [];
   });
 

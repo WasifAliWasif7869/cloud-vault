@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import { CloudUpload, Loader2 } from "lucide-react";
 import { useSaveHomeFile } from "../../hooks/use-save-home-file";
 

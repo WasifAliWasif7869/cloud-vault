@@ -1,6 +1,7 @@
-import { OTP_EXPIRY_TIME, SESSION_EXPIRY_TIME } from "../config/constants.js";
+import { OTP_EXPIRY_TIME } from "../config/constants.js";
 import { getGeoLocation } from "../lib/geo-location.js";
 import { tryFn } from "../lib/global-functions.js";
+import { getSessionLifetime } from "../lib/session.js";
 import { redisClient } from "./index.js";
 
 const generateSessionKey = (hashedSessionId: string) => `session:${hashedSessionId}`;
@@ -43,7 +44,7 @@ export const createRedisSession = async ({
     return await redisClient
       .multi()
       .set(key, JSON.stringify(session), {
-        expiration: { type: "PX", value: SESSION_EXPIRY_TIME },
+        expiration: { type: "PX", value: getSessionLifetime() },
       })
       .sAdd(userSessionsKey, hashedSessionId)
       .exec();
@@ -97,7 +98,9 @@ export const updateSessionActivity = async (hashedSessionId: string, session: Se
 };
 
 export const updateSessionExpiry = async (hashedSessionId: string) => {
-  const [err] = await tryFn(() => redisClient.expire(generateSessionKey(hashedSessionId), SESSION_EXPIRY_TIME / 1000));
+  const [err] = await tryFn(() =>
+    redisClient.expire(generateSessionKey(hashedSessionId), Math.round(getSessionLifetime() / 1000)),
+  );
   if (err) console.error(err);
 };
 export const getUserSessions = async (userId: string) => {

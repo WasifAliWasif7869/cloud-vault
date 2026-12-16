@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import NextLink from "next/link";
 import { usePathname } from "next/navigation";
 import type { SidebarItem as SidebarItemType } from "./sidebar-list";

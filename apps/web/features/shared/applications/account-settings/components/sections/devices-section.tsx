@@ -1,4 +1,4 @@
-import { TabsContent } from "@/components/ui/tabs";
+import { TabsContent } from "@cloudvault/ui/components/tabs";
 import DevicesSectionBody from "../devices/devices-section-body";
 
 export default function DevicesSection() {

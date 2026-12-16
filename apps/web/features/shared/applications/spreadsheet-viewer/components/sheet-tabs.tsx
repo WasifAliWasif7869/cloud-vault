@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import { DocumentItem } from "../../../types/documents";
 import { useSpreadsheet } from "../hooks/use-spreadsheet";
 import { useSpreadsheetView } from "../lib/spreadsheet-view-context";

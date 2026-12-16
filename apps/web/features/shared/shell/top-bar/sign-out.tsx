@@ -4,7 +4,7 @@ import { useState } from "react";
 import { LogOut } from "lucide-react";
 
 import GenericAlertDialog from "@/components/shared/generic-alert-dialog";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import { useLogout } from "@/hooks/use-logout";
 
 export default function SignOut() {

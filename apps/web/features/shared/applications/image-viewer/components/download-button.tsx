@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import { DownloadIcon, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";

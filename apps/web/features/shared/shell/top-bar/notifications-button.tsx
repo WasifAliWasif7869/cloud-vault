@@ -4,7 +4,7 @@ import {
   Popover,
   PopoverContent,
   PopoverTrigger,
-} from "@/components/ui/popover";
+} from "@cloudvault/ui/components/popover";
 import NotificationsPanel from "@/features/shared/shell/notifications";
 import { useUnreadNotificationsCount } from "@/features/shared/shell/notifications/hooks/use-unread-notifications-count";
 import { useNotificationsPanel } from "@/stores/use-notifications-panel";

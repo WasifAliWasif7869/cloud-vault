@@ -2,7 +2,7 @@
 
 import UploadIcon from "@/components/icons/upload-icon";
 import IconChip from "@/components/shared/icon-chip";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import {
   Dialog,
   DialogClose,
@@ -11,7 +11,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@cloudvault/ui/components/dialog";
 import { useDocumentFilters } from "@/features/my-files/hooks/use-documents-filters";
 import {
   getQueuedBytes,

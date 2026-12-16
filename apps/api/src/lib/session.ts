@@ -1,12 +1,7 @@
 import crypto from "node:crypto";
 import type { CookieOptions, Request, Response } from "express";
 import { serializeSessionForClient } from "../api/v1/profile/profile.serializer.js";
-import {
-  OTP_LENGTH,
-  SESSION_ACTIVITY_THROTTLE,
-  SESSION_EXPIRY_TIME,
-  SESSION_ID_COOKIE_KEY,
-} from "../config/constants.js";
+import { OTP_LENGTH, SESSION_ACTIVITY_THROTTLE, SESSION_ID_COOKIE_KEY } from "../config/constants.js";
 import { config } from "../config/index.js";
 import UserModel from "../db/models/user.model.js";
 import {
@@ -20,6 +15,7 @@ import { emitSessionAdded } from "../types/socket.js";
 import { AppError } from "./app-error.js";
 import { formatDevice, formatLocation } from "./emails/email.utils.js";
 import { notifyUser } from "./notifications/notify-user.js";
+import { getSettings } from "./settings/index.js";
 
 export const generateOTP = (length: number = OTP_LENGTH) => {
   let otp = "";
@@ -34,12 +30,14 @@ export const hashSessionToken = (sessionToken: string) =>
 
 const isLocalhost = ["localhost", "127.0.0.1"].includes(new URL(config.baseUrl).hostname);
 
-export const sessionCookieOptions: CookieOptions = {
+export const getSessionLifetime = () => getSettings().security.sessionLifetimeDays * 24 * 60 * 60 * 1000;
+
+export const sessionCookieOptions = (): CookieOptions => ({
   httpOnly: true,
-  maxAge: SESSION_EXPIRY_TIME,
+  maxAge: getSessionLifetime(),
   domain: config.sessionCookieDomain,
   ...(isLocalhost ? { sameSite: "none", secure: true } : { sameSite: "lax" }),
-};
+});
 
 export const establishUserSession = async (userId: string, req: Request, res: Response, notifyNewLogin = false) => {
   const sessionToken = crypto.randomBytes(32).toString("hex");
@@ -54,7 +52,7 @@ export const establishUserSession = async (userId: string, req: Request, res: Re
     throw AppError.internal("Could not start your session. Please try again.");
   }
 
-  res.cookie(SESSION_ID_COOKIE_KEY, sessionToken, sessionCookieOptions);
+  res.cookie(SESSION_ID_COOKIE_KEY, sessionToken, sessionCookieOptions());
 
   emitSessionAdded(userId, serializeSessionForClient({ hashedSessionId, ...session }));
 
@@ -96,6 +94,7 @@ export const resolveSession = async (hashedSessionId: string, ua: string) => {
     };
     await cacheUser(user);
   }
+  if (user.suspendedAt) return null;
 
   const now = Date.now();
   const renewed = now - session.lastActivityAt > SESSION_ACTIVITY_THROTTLE;

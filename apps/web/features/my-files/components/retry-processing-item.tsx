@@ -1,4 +1,4 @@
-import { ContextMenuItem } from "@/components/ui/context-menu";
+import { ContextMenuItem } from "@cloudvault/ui/components/context-menu";
 import { useRetryProcessing } from "@/features/shared/hooks/use-retry-processing";
 import { DocumentItem } from "@/features/shared/types/documents";
 

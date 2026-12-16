@@ -1,4 +1,4 @@
-import { TabsContent } from "@/components/ui/tabs";
+import { TabsContent } from "@cloudvault/ui/components/tabs";
 import DeleteAccountCard from "../danger-zone/delete-account-card";
 
 export default function DangerZoneSection() {

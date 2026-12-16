@@ -7,7 +7,7 @@ import {
   ActionMenuTrigger,
 } from "@/components/shared/action-menu";
 import GenericAlertDialog from "@/components/shared/generic-alert-dialog";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import { useAiChatStore } from "@/stores/use-ai-chat-store";
 import { EllipsisIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";

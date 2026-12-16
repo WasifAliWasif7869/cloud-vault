@@ -1,13 +1,13 @@
 "use client";
 
-import { Button, ButtonProps } from "@/components/ui/button";
+import { Button, ButtonProps } from "@cloudvault/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@cloudvault/ui/components/dropdown-menu";
 import { cn } from "@/lib/utils";
 import { LinkProps as NextLinkProps } from "next/link";
 import { ComponentProps, MouseEventHandler, ReactNode } from "react";

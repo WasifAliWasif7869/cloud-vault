@@ -1,21 +1,21 @@
-import { PLANS } from "@/lib/plans";
-import { formatBytes } from "@/lib/format";
+import { formatBytes, type PublicSettings } from "@cloudvault/settings";
+import { getPlan } from "@/lib/plans";
 
-export const HERO_STATS = [
-  {
-    value: formatBytes(PLANS.FREE.totalStorageBytes, 0),
-    label: "Free on sign-up, forever",
-  },
-  {
-    value: "2 sources",
-    label: "Your vault and your Drive, one list",
-  },
-  {
-    value: "Resumable",
-    label: "Uploads pick up where they stopped",
-  },
-  {
-    value: "Instant",
-    label: "Previews for image, video and audio",
-  },
-] as const;
+export const getHeroStats = (settings: PublicSettings) => {
+  const free = getPlan(settings, "free") ?? settings.plans[0];
+
+  return [
+    {
+      value: formatBytes(free.limits.storageBytes),
+      label: "Free on sign-up, forever",
+    },
+    settings.features.googleDrive
+      ? { value: "2 sources", label: "Your vault and your Drive, one list" }
+      : {
+          value: formatBytes(free.limits.maxFileBytes),
+          label: "Per file on the Free plan",
+        },
+    { value: "Resumable", label: "Uploads pick up where they stopped" },
+    { value: "Instant", label: "Previews for image, video and audio" },
+  ];
+};

@@ -1,10 +1,14 @@
-import { FOOTER_ACCOUNT_LINKS, FOOTER_PRODUCT_LINKS } from "../../lib/footer";
+import { getPublicSettings } from "@/lib/public-settings";
+import { getFooterAccountLinks } from "../../lib/footer";
+import { getHomeNavLinks } from "../../lib/nav";
 import FooterAnchor from "./footer-anchor";
 import FooterBrand from "./footer-brand";
 import FooterLink from "./footer-link";
 import FooterNavGroup from "./footer-nav-group";
 
-export default function HomeFooter() {
+export default async function HomeFooter() {
+  const { features } = await getPublicSettings();
+
   return (
     <footer className="border-t border-border px-4 py-14 sm:px-6 lg:px-8">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-12">
@@ -14,7 +18,7 @@ export default function HomeFooter() {
           </div>
 
           <FooterNavGroup title="Product">
-            {FOOTER_PRODUCT_LINKS.map((link) => (
+            {getHomeNavLinks(features).map((link) => (
               <FooterAnchor key={link.href} href={link.href}>
                 {link.label}
               </FooterAnchor>
@@ -22,7 +26,7 @@ export default function HomeFooter() {
           </FooterNavGroup>
 
           <FooterNavGroup title="Account">
-            {FOOTER_ACCOUNT_LINKS.map((link) => (
+            {getFooterAccountLinks(features).map((link) => (
               <FooterLink key={link.href} href={link.href}>
                 {link.label}
               </FooterLink>

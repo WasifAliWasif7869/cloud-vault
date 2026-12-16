@@ -1,4 +1,4 @@
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@cloudvault/ui/components/badge";
 import { formatDate, formatRelativeTime } from "@/lib/date";
 import type { ReactNode } from "react";
 import type { UserSession } from "../../hooks/use-get-sessions";

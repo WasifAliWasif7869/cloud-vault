@@ -1,7 +1,7 @@
 "use client";
 
 import { useFormContext } from "@/components/shared/form";
-import { InputGroupTextarea } from "@/components/ui/input-group";
+import { InputGroupTextarea } from "@cloudvault/ui/components/input-group";
 import { useId } from "react";
 import type { MessageFormValues } from "../../schemas/message.schema";
 

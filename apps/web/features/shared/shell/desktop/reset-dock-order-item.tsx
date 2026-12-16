@@ -1,6 +1,6 @@
 "use client";
 
-import { ContextMenuItem } from "@/components/ui/context-menu";
+import { ContextMenuItem } from "@cloudvault/ui/components/context-menu";
 import { useShellLayout } from "@/stores/use-shell-layout";
 import { PanelLeftIcon } from "lucide-react";
 

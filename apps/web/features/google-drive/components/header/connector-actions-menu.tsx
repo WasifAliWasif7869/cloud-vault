@@ -7,7 +7,7 @@ import {
   ActionMenuSeparator,
   ActionMenuTrigger,
 } from "@/components/shared/action-menu";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import { MoreVertical, PencilIcon, RefreshCw, Unplug } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useState } from "react";

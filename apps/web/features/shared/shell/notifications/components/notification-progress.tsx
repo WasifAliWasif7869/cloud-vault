@@ -1,6 +1,6 @@
 "use client";
 
-import { ProgressBar } from "@/components/ui/progress-bar";
+import { ProgressBar } from "@cloudvault/ui/components/progress-bar";
 import type { ProcessingProgressPayload } from "@/features/my-files/hooks/use-processing-progress-events";
 import { useSocketEvent } from "@/hooks/use-socket-event";
 import { useState } from "react";

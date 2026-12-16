@@ -6,13 +6,14 @@ import {
   ActionMenuSeparator,
   ActionMenuTrigger,
 } from "@/components/shared/action-menu";
-import { Image } from "@/components/shared/image";
-import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Image } from "@cloudvault/ui/components/image";
+import { Badge } from "@cloudvault/ui/components/badge";
+import { Skeleton } from "@cloudvault/ui/components/skeleton";
 import { useGetProfile } from "@/hooks/use-get-profile";
 import { PLAN_BADGE_VARIANT } from "@/lib/plans";
 import { cn } from "@/lib/utils";
 import AccountSettingsMenuItem from "./account-settings-menu-item";
+import AdminPortalMenuItem from "./admin-portal-menu-item";
 import SignOut from "./sign-out";
 import TakeTourMenuItem from "./take-tour-menu-item";
 
@@ -99,6 +100,7 @@ export default function SystemMenu() {
         </div>
         <ActionMenuSeparator />
         <AccountSettingsMenuItem />
+        <AdminPortalMenuItem />
         <TakeTourMenuItem />
         <SignOut />
       </ActionMenuContent>

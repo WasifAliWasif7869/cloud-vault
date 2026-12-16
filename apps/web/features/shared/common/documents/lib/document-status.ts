@@ -1,4 +1,4 @@
-import { badgeVariants } from "@/components/ui/badge";
+import { badgeVariants } from "@cloudvault/ui/components/badge";
 import type { VariantProps } from "class-variance-authority";
 import { DocumentItem, DocumentStatus } from "../../../types/documents";
 

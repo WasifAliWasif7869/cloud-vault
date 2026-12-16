@@ -1,6 +1,6 @@
 "use client";
 
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@cloudvault/ui/components/skeleton";
 import { useBookmarks } from "../../hooks/use-bookmarks";
 import AddShortcutTile from "./add-shortcut-tile";
 import ShortcutTile from "./shortcut-tile";

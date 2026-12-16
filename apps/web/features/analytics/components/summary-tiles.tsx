@@ -1,6 +1,6 @@
 "use client";
 
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@cloudvault/ui/components/skeleton";
 import { formatBytes } from "@/lib/format";
 import { Files, Folder, HardDrive, TrendingUp } from "lucide-react";
 import { useAnalyticsSummary } from "../hooks/use-analytics-summary";

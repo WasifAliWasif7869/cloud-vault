@@ -1,4 +1,4 @@
-import type { badgeVariants } from "@/components/ui/badge";
+import type { badgeVariants } from "@cloudvault/ui/components/badge";
 import type { FileCategory } from "@/features/analytics/lib/analytics";
 import type { IconChipProps } from "@/components/shared/icon-chip";
 import { isAxiosError } from "axios";

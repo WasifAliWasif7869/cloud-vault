@@ -1,4 +1,4 @@
-import { ContextMenuItem } from "@/components/ui/context-menu";
+import { ContextMenuItem } from "@cloudvault/ui/components/context-menu";
 import { useDocumentsSection } from "../hooks/use-documents-section";
 
 export default function MoveDocumentItem({ onMove }: { onMove: () => void }) {

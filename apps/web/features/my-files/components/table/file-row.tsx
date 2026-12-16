@@ -3,7 +3,7 @@ import {
   ContextMenuContent,
   ContextMenuItem,
   ContextMenuTrigger,
-} from "@/components/ui/context-menu";
+} from "@cloudvault/ui/components/context-menu";
 import { DocumentItem } from "@/features/shared/types/documents";
 import { PropsWithChildren } from "react";
 import { useDocumentDragSource } from "../../hooks/use-document-drag-source";

@@ -8,10 +8,10 @@ import {
   ContextMenuRadioGroup,
   ContextMenuSeparator,
   ContextMenuTrigger,
-} from "@/components/ui/context-menu";
+} from "@cloudvault/ui/components/context-menu";
 import { useWindowsStore } from "@/stores/use-windows-store";
+import { useWindowRegistry } from "../hooks/use-window-registry";
 import { SHELL_APP_IDS } from "../lib/apps";
-import { WINDOW_REGISTRY } from "../lib/window-registry";
 import CloseAppWindowsItem from "./close-app-windows-item";
 import DockItem from "./dock-item";
 import DockWindowItem from "./dock-window-item";
@@ -24,7 +24,9 @@ export default function RunningDockItem({ appId }: { appId: string }) {
   const focusWindow = useWindowsStore((state) => state.focusWindow);
   const toggleMinimize = useWindowsStore((state) => state.toggleMinimize);
 
-  const kind = WINDOW_REGISTRY[appId];
+  const registry = useWindowRegistry();
+
+  const kind = registry[appId];
   const windowIds = mounted.filter(
     (id) => (byId[id]?.meta.appId ?? id) === appId,
   );

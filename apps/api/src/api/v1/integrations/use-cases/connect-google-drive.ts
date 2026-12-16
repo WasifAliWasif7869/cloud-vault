@@ -1,7 +1,27 @@
 import ConnectorModel, { DRIVE_CONNECTOR_TYPE } from "../../../../db/models/connector.model.js";
+import UserModel from "../../../../db/models/user.model.js";
 import { AppError } from "../../../../lib/app-error.js";
 import { getGoogleDriveTokens, getUserDriveClient, verifyAndGetDetails } from "../../../../lib/google-auth.js";
+import { assertFeatureEnabled, getUserLimits } from "../../../../lib/limits/index.js";
 import { driveFullSycQueue } from "../queues/drive-full-sync.js";
+
+const assertCanConnectDrive = async (userId: string, accountEmail: string) => {
+  assertFeatureEnabled("googleDrive");
+  const [user, existing, connected] = await Promise.all([
+    UserModel.findById(userId).select("subscription limitOverrides").lean(),
+    ConnectorModel.exists({ userId, type: DRIVE_CONNECTOR_TYPE, accountEmail }),
+    ConnectorModel.countDocuments({ userId, type: DRIVE_CONNECTOR_TYPE }),
+  ]);
+  if (!user || existing) return;
+  const { driveConnections } = getUserLimits(user);
+  if (connected >= driveConnections) {
+    throw AppError.forbidden(
+      driveConnections === 0
+        ? "Google Drive isn't included in your plan. Upgrade to connect an account."
+        : `Your plan allows ${driveConnections} Google Drive ${driveConnections === 1 ? "account" : "accounts"}. Disconnect one or upgrade to add more.`,
+    );
+  }
+};
 
 export const connectGoogleDrive = async (userId: string, code?: string) => {
   if (!code) {
@@ -26,6 +46,8 @@ export const connectGoogleDrive = async (userId: string, code?: string) => {
   if (!rootFolderId) {
     throw AppError.badRequest("Drive Root folder id not found");
   }
+
+  await assertCanConnectDrive(userId, accountEmail);
 
   const connector = await ConnectorModel.findOneAndUpdate(
     { userId, type: DRIVE_CONNECTOR_TYPE, accountEmail },

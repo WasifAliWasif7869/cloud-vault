@@ -1,4 +1,4 @@
-import { ProgressBar, progressBarVariants } from "@/components/ui/progress-bar";
+import { ProgressBar, progressBarVariants } from "@cloudvault/ui/components/progress-bar";
 import type { VariantProps } from "class-variance-authority";
 import type { StatusEnum } from "../types";
 

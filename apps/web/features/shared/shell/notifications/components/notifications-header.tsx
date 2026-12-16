@@ -1,4 +1,4 @@
-import { PopoverTitle } from "@/components/ui/popover";
+import { PopoverTitle } from "@cloudvault/ui/components/popover";
 import MarkAllReadButton from "./mark-all-read-button";
 
 export default function NotificationsHeader() {

@@ -1,9 +1,9 @@
-import { Kbd } from "@/components/ui/kbd";
+import { Kbd } from "@cloudvault/ui/components/kbd";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
-} from "@/components/ui/tooltip";
+} from "@cloudvault/ui/components/tooltip";
 import { formatForDisplay, type Hotkey } from "@tanstack/react-hotkeys";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
 

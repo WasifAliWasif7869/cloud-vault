@@ -1,6 +1,6 @@
 "use client";
 
-import { InputGroupButton } from "@/components/ui/input-group";
+import { InputGroupButton } from "@cloudvault/ui/components/input-group";
 import { useAiChatStore } from "@/stores/use-ai-chat-store";
 import { XIcon } from "lucide-react";
 

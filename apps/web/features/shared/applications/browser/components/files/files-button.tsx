@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import Hint from "@/components/shared/hint";
 import { useBrowserStore } from "@/stores/use-browser-store";
 import { FolderOpen } from "lucide-react";

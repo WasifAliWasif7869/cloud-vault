@@ -57,7 +57,7 @@ SubscriptionActivatedEmail.PreviewProps = {
   planName: "Pro",
   previousPlanName: null,
   storageBytes: 100 * 1024 * 1024 * 1024,
-  priceInCents: 500,
+  priceInCents: 50000,
   billingPeriod: "month",
   renewsOn: 1758000000,
 } satisfies SubscriptionActivatedEmailProps;

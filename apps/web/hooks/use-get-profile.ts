@@ -1,5 +1,5 @@
 import { get } from "@/lib/axios";
-import type { PlanId } from "@/lib/plans";
+import type { PlanId, PlanLimits } from "@cloudvault/settings";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type Stripe from "stripe";
 
@@ -33,6 +33,8 @@ export interface User {
   providerUserId: string | null;
   profileImage: string | null;
   rootFolderId: string;
+  role: "user" | "admin";
+  limits: PlanLimits;
   subscription: Subscription;
   tourCompletedAt: string | null;
   createdAt: string;

@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import { ZoomOutIcon } from "lucide-react";
 import { MIN_ZOOM, useImageView, ZOOM_STEP } from "../lib/image-view-context";
 import Hint from "@/components/shared/hint";

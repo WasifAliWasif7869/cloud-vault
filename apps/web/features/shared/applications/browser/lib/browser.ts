@@ -1,3 +1,4 @@
+import type { PublicSettings } from "@cloudvault/settings";
 import type { BrowserMode } from "@/stores/use-browser-store";
 import { Globe, VenetianMask, type LucideIcon } from "lucide-react";
 
@@ -164,3 +165,12 @@ export const isToggleBookmarksCombo = (event: KeyboardEvent) =>
   event.shiftKey &&
   !event.altKey &&
   event.key.toLowerCase() === "b";
+
+export const getBrowserPlanNames = (settings?: PublicSettings) => {
+  const names = (settings?.plans ?? [])
+    .filter((plan) => plan.enabled && plan.limits.browser)
+    .map((plan) => plan.name);
+  return names.length > 1
+    ? `${names.slice(0, -1).join(", ")} or ${names.at(-1)}`
+    : names[0];
+};

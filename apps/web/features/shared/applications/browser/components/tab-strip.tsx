@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import { useBrowserStore } from "@/stores/use-browser-store";
 import { Plus } from "lucide-react";
 import { sendBrowserInput } from "../lib/rbi-session";

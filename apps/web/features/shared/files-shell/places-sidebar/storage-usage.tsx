@@ -1,8 +1,8 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
-import { ProgressBar } from "@/components/ui/progress-bar";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Badge } from "@cloudvault/ui/components/badge";
+import { ProgressBar } from "@cloudvault/ui/components/progress-bar";
+import { Skeleton } from "@cloudvault/ui/components/skeleton";
 import { useGetStorageUsage } from "@/hooks/use-get-storage-usage";
 import { useStorageUsageEvents } from "@/hooks/use-storage-usage-events";
 import { useSubscription } from "@/hooks/use-subscription";

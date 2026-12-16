@@ -2,6 +2,7 @@
 
 import { useShellLayout } from "@/stores/use-shell-layout";
 import { useWindowsStore } from "@/stores/use-windows-store";
+import { useWindowRegistry } from "../hooks/use-window-registry";
 import { orderByPreference } from "../lib/shell-layout";
 import DockSlot from "./dock-slot";
 import RunningDockItem from "./running-dock-item";
@@ -11,9 +12,12 @@ export default function Dock() {
   const mounted = useWindowsStore((state) => state.mounted);
   const byId = useWindowsStore((state) => state.byId);
   const dockOrder = useShellLayout((state) => state.dockOrder);
+  const registry = useWindowRegistry();
 
   const runningAppIds = orderByPreference(
-    [...new Set(mounted.map((id) => byId[id]?.meta.appId ?? id))],
+    [...new Set(mounted.map((id) => byId[id]?.meta.appId ?? id))].filter(
+      (appId) => registry[appId],
+    ),
     dockOrder,
   );
 

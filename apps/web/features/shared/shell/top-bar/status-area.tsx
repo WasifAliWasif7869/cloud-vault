@@ -1,4 +1,4 @@
-import { Separator } from "@/components/ui/separator";
+import { Separator } from "@cloudvault/ui/components/separator";
 import DriveBadge from "./drive-badge";
 import NetworkIndicator from "./network-indicator";
 import NotificationsButton from "./notifications-button";

@@ -1,5 +1,6 @@
+import { formatAmount } from "@cloudvault/settings";
 import z from "zod";
-import { PLANS } from "../../../../config/plans.js";
+import { getPlans, type Plan } from "../../../../config/plans.js";
 import { formatBytes } from "../../../../lib/global-functions.js";
 import { defineChatTool } from "../chat-tools.shared.js";
 
@@ -11,12 +12,10 @@ const GUIDE = `CloudVault is a desktop-style workspace in the browser. Apps open
 - Smart Search: finds files by meaning across file names, text inside documents, speech in videos and audio, and what appears in images.
 - Chat with AI: this assistant. It can answer questions about attached files, find files, create images, and explain the account.
 - Analytics: storage breakdown by type, largest files, growth over time and space saved by duplicate detection.
-- Account Settings (from the dock or the system menu at the top right): Profile, Plan (subscribe, switch, cancel or resume a plan and update the payment card), Security (change password), Devices (signed-in sessions; sign out one device or all of them) and Notifications (email and in-app alerts). Deleting the account isn't available yet.`;
-
-type Plan = (typeof PLANS)[keyof typeof PLANS];
+- Account Settings (from the dock or the system menu at the top right): Profile, Plan (subscribe, switch, cancel or resume a plan and update the payment card), Security (change password), Devices (signed-in sessions; sign out one device or all of them) and Notifications (email and in-app alerts). Danger Zone deletes the account and everything in it.`;
 
 const planSummary = ({ name, price, billingPeriod, totalStorageBytes, features }: Plan) => {
-  const cost = price ? `$${(price / 100).toFixed(2)} per ${billingPeriod}` : "free";
+  const cost = price ? `${formatAmount(price)} per ${billingPeriod}` : "free";
   return `- ${name}: ${cost}, ${formatBytes(totalStorageBytes, 0)} storage. ${features.join("; ")}.`;
 };
 
@@ -27,6 +26,9 @@ export const platformGuideTool = defineChatTool({
   status: "Looking up CloudVault help…",
   schema: z.object({}),
   run: async () => ({
-    content: `${GUIDE}\n\nPlans:\n${Object.values(PLANS).map(planSummary).join("\n")}`,
+    content: `${GUIDE}\n\nPlans:\n${getPlans()
+      .filter((plan) => plan.enabled)
+      .map(planSummary)
+      .join("\n")}`,
   }),
 });

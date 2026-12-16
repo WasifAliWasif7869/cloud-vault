@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@cloudvault/ui/components/badge";
 import { ChevronRightIcon } from "lucide-react";
 import { Fragment } from "react";
 import { useChatModels } from "../../hooks/use-chat-models";

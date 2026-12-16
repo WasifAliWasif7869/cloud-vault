@@ -1,11 +1,10 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Separator } from "@/components/ui/separator";
+import { Separator } from "@cloudvault/ui/components/separator";
 import { useSubscription } from "@/hooks/use-subscription";
-import { PLAN_FEATURE_MATRIX, type Plan } from "@/lib/plans";
-import { formatBytes } from "@/lib/format";
-import { FEATURED_PLAN_ID, PLAN_TAGLINE } from "../../lib/plan-config";
+import type { Plan } from "@/lib/plans";
+import { FEATURED_PLAN_ID } from "../../lib/plan-config";
 import PlanBadge from "./plan-badge";
 import PlanFeatureItem from "./plan-feature-item";
 import PlanPrice from "./plan-price";
@@ -28,28 +27,22 @@ export default function PlanCard({ plan, children }: PlanCardProps) {
 
       <div className="flex flex-col gap-1.5">
         <h3 className="text-lg">{plan.name}</h3>
-        <p className="text-sm text-pretty text-muted-foreground">
-          {PLAN_TAGLINE[plan.id]}
-        </p>
+        {plan.tagline && (
+          <p className="text-sm text-pretty text-muted-foreground">
+            {plan.tagline}
+          </p>
+        )}
       </div>
 
       <PlanPrice price={plan.price} billingPeriod={plan.billingPeriod} />
-
-      <p className="text-sm text-foreground-strong">
-        {formatBytes(plan.totalStorageBytes, 0)} of storage
-      </p>
 
       {children}
 
       <Separator />
 
       <ul className="flex flex-col gap-3">
-        {PLAN_FEATURE_MATRIX.map((feature) => (
-          <PlanFeatureItem
-            key={feature.label}
-            feature={feature}
-            planId={plan.id}
-          />
+        {plan.highlights.map((highlight) => (
+          <PlanFeatureItem key={highlight}>{highlight}</PlanFeatureItem>
         ))}
       </ul>
     </div>

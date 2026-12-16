@@ -4,9 +4,7 @@ import {
   QDRANT_VISUAL_COLLECTION,
   SEARCH_CAPTION_SOLO_MIN_SCORE,
   SEARCH_MATCHES_PER_FILE,
-  SEARCH_MIN_CONFIDENCE,
   SEARCH_NAME_CONFIDENCE,
-  SEARCH_RESULT_LIMIT,
   SEARCH_TEXT_MAX_SCORE,
   SEARCH_TEXT_MIN_SCORE,
   SEARCH_VISUAL_BASELINE_PROMPTS,
@@ -18,6 +16,7 @@ import {
 import { findDriveConnectors } from "../../../../db/models/connector.model.js";
 import DocumentsModel from "../../../../db/models/documents.model.js";
 import { inference } from "../../../../lib/inference.js";
+import { getSettings } from "../../../../lib/settings/index.js";
 import { ensureEmbeddingCollections, qdrantClient } from "../../../../qdrant/index.js";
 import { type DocumentWithFile, serializeDocumentForClient } from "../../documents/documents.serializer.js";
 import type { SearchDocumentsParams } from "../search.schema.js";
@@ -64,7 +63,7 @@ const fromPayloadValue = ({ kind }: PayloadValue) => {
 
 const toConfidence = (score: number, minScore: number, maxScore: number) => {
   const position = Math.min(1, Math.max(0, (score - minScore) / (maxScore - minScore)));
-  return SEARCH_MIN_CONFIDENCE + (1 - SEARCH_MIN_CONFIDENCE) * position;
+  return getSettings().search.minConfidence + (1 - getSettings().search.minConfidence) * position;
 };
 
 const combineConfidence = (matches: SearchMatch[]) => {
@@ -134,7 +133,7 @@ const searchCollection = async (
       },
       groupBy: "fileId",
       groupSize: BigInt(SEARCH_MATCHES_PER_FILE),
-      limit: BigInt(SEARCH_RESULT_LIMIT),
+      limit: BigInt(getSettings().search.resultLimit),
       scoreThreshold: minScore / scale,
       withPayload: { selectorOptions: { case: "enable", value: true } },
     },
@@ -191,7 +190,7 @@ export const searchDocuments = async (user: AuthUserType, { q }: SearchDocuments
       { $match: { ...visibleFileFilter, name: { $regex: escapeRegex(q), $options: "i" } } },
       { $sort: { updatedAt: -1 } },
       ...visibleDocumentStages(userId),
-      { $limit: SEARCH_RESULT_LIMIT },
+      { $limit: getSettings().search.resultLimit },
       { $project: { documentId: 1 } },
     ]),
     DocumentsModel.distinct("fileId", { ...visibleFileFilter, fileId: { $ne: null } }),
@@ -245,7 +244,7 @@ export const searchDocuments = async (user: AuthUserType, { q }: SearchDocuments
     })
     .filter(({ matches }) => isTrustworthy(matches))
     .sort((a, b) => b.relevance - a.relevance)
-    .slice(0, SEARCH_RESULT_LIMIT);
+    .slice(0, getSettings().search.resultLimit);
 
   signal.throwIfAborted();
   const folders = await resolveFolders(

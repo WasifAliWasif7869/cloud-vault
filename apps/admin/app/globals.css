@@ -1,0 +1,8 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@cloudvault/ui/theme.css";
+
+@utility description {
+  @apply text-sm text-muted-foreground;
+}

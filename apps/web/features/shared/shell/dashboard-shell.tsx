@@ -2,15 +2,18 @@
 
 import BackgroundImage from "@/components/shared/background-image";
 import { FloatingWindowsHost } from "@/components/shared/floating-window";
+import AnnouncementBanner from "@/features/shared/announcement/announcement-banner";
 import ActivitiesOverlay from "@/features/shared/shell/activities";
 import BootSplash from "@/features/shared/shell/boot-splash";
 import Desktop from "@/features/shared/shell/desktop";
 import Dock from "@/features/shared/shell/dock";
 import ProductTour from "@/features/shared/shell/product-tour";
 import FilesOutlet from "@/features/shared/shell/files-window/files-outlet";
-import { WINDOW_REGISTRY } from "@/features/shared/shell/lib/window-registry";
+import { useWindowRegistry } from "@/features/shared/shell/hooks/use-window-registry";
+import MaintenanceBanner from "@/features/shared/shell/maintenance/maintenance-banner";
+import MaintenanceScreen from "@/features/shared/shell/maintenance/maintenance-screen";
 import TopBar from "@/features/shared/shell/top-bar";
-import { TooltipProvider } from "@/components/ui/tooltip";
+import { TooltipProvider } from "@cloudvault/ui/components/tooltip";
 import { useShellLayoutHydrated } from "@/hooks/use-shell-layout-hydrated";
 import { useWindowsHydrated } from "@/hooks/use-windows-hydrated";
 import { useBrowserStore } from "@/stores/use-browser-store";
@@ -37,6 +40,7 @@ export default function DashboardShell({
 }) {
   const hydrated = useWindowsHydrated();
   const layoutHydrated = useShellLayoutHydrated();
+  const registry = useWindowRegistry();
 
   useEffect(() => {
     useWindowsStore.persist.rehydrate();
@@ -50,6 +54,8 @@ export default function DashboardShell({
       <div className="isolate relative flex h-screen flex-col overflow-hidden">
         <BackgroundImage />
         <TopBar />
+        <MaintenanceBanner />
+        <AnnouncementBanner />
         <div
           data-hydrated={(hydrated && layoutHydrated) || undefined}
           className="relative flex min-h-0 grow opacity-0 transition-opacity duration-(--duration-fast) ease-out-quad data-hydrated:opacity-100"
@@ -60,13 +66,14 @@ export default function DashboardShell({
             className="relative min-w-0 grow overflow-hidden"
           >
             <Desktop />
-            {hydrated && <FloatingWindowsHost registry={WINDOW_REGISTRY} />}
+            {hydrated && <FloatingWindowsHost registry={registry} />}
             <UploadManager />
             <DownloadManager />
           </main>
         </div>
         <FilesOutlet>{children}</FilesOutlet>
         <ActivitiesOverlay />
+        <MaintenanceScreen />
         <BootSplash />
         <ProductTour />
       </div>

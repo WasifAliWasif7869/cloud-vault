@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import { RotateCcwIcon, RotateCwIcon } from "lucide-react";
 import { useImageView } from "../lib/image-view-context";
 import Hint from "@/components/shared/hint";

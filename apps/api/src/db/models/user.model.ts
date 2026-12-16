@@ -1,7 +1,11 @@
+import type { UserLimitOverrides } from "@cloudvault/settings";
 import bcrypt from "bcrypt";
 import mongoose, { type InferRawDocType } from "mongoose";
 import { config } from "../../config/index.js";
 import type { NotificationPreferences } from "../../config/notifications.js";
+
+export const USER_ROLES = ["user", "admin"] as const;
+export type UserRole = (typeof USER_ROLES)[number];
 
 const schemaConfigObject = {
   name: { type: String, required: true },
@@ -27,6 +31,10 @@ const schemaConfigObject = {
   notificationPreferences: { type: mongoose.Schema.Types.Mixed, required: false, default: {} },
   storageAlertSentAt: { type: Date, required: false, default: null },
   tourCompletedAt: { type: Date, required: false, default: null },
+  role: { type: String, enum: USER_ROLES, required: false, default: "user" },
+  suspendedAt: { type: Date, required: false, default: null },
+  suspendedReason: { type: String, required: false, default: null },
+  limitOverrides: { type: mongoose.Schema.Types.Mixed, required: false, default: {} },
   subscription: {
     id: { type: String, required: true },
     name: { type: String, required: true },
@@ -73,8 +81,14 @@ export type UserSubscriptionType = {
 };
 
 type RawUserModelType = InferRawDocType<typeof schemaConfigObject>;
-export type UserModelType = Omit<RawUserModelType, "profileImage" | "subscription" | "notificationPreferences"> & {
+export type UserModelType = Omit<
+  RawUserModelType,
+  "profileImage" | "subscription" | "notificationPreferences" | "role" | "limitOverrides" | "suspendedReason"
+> & {
   profileImage: string | null;
+  role?: UserRole | null;
+  suspendedReason?: string | null;
+  limitOverrides?: UserLimitOverrides | null;
   subscription: UserSubscriptionType;
   notificationPreferences?: NotificationPreferences | null;
 };

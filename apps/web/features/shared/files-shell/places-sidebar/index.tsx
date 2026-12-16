@@ -1,4 +1,4 @@
-import { Separator } from "@/components/ui/separator";
+import { Separator } from "@cloudvault/ui/components/separator";
 import SidebarItem from "./sidebar-item";
 import StorageUsage from "./storage-usage";
 import { SIDEBAR_GROUP } from "./sidebar-list";

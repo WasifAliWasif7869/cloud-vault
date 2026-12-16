@@ -1,4 +1,4 @@
-import type { badgeVariants } from "@/components/ui/badge";
+import type { badgeVariants } from "@cloudvault/ui/components/badge";
 import type { VariantProps } from "class-variance-authority";
 import type { ConnectorStats } from "../../../lib/connectors";
 

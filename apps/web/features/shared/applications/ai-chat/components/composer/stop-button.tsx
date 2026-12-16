@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import { useAiChatStore } from "@/stores/use-ai-chat-store";
 import { SquareIcon } from "lucide-react";
 

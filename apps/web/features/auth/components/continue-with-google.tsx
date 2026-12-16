@@ -2,7 +2,7 @@
 
 import GoogleIcon from "@/components/icons/google-icon";
 import Loader from "@/components/shared/loader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import useContinueWithGoogle, {
   useIsContinueWithGooglePending,
 } from "../hooks/use-continue-with-google";

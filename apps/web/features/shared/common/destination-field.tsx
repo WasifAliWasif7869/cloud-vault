@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import MoveDestinationPath from "@/features/shared/common/move-documents-modal/components/move-destination-path";
 import MoveFolderList from "@/features/shared/common/move-documents-modal/components/move-folder-list";
 import MoveFolderRow from "@/features/shared/common/move-documents-modal/components/move-folder-row";

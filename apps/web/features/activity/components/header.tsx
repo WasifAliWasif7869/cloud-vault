@@ -1,6 +1,6 @@
 import { QueryTabs } from "@/components/shared/query-tabs";
-import { buttonVariants } from "@/components/ui/button";
-import { TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { buttonVariants } from "@cloudvault/ui/components/button";
+import { TabsList, TabsTrigger } from "@cloudvault/ui/components/tabs";
 import { ACTIVITY_CATEGORIES } from "../lib/activity";
 
 export default function Header() {

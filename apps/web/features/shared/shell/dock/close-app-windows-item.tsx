@@ -1,6 +1,6 @@
 "use client";
 
-import { ContextMenuItem } from "@/components/ui/context-menu";
+import { ContextMenuItem } from "@cloudvault/ui/components/context-menu";
 import { useWindowsStore } from "@/stores/use-windows-store";
 
 export default function CloseAppWindowsItem({

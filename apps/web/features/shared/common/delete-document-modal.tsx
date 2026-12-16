@@ -2,7 +2,7 @@
 
 import Loader from "@/components/shared/loader";
 import IconChip from "@/components/shared/icon-chip";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import {
   Dialog,
   DialogClose,
@@ -10,7 +10,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@cloudvault/ui/components/dialog";
 import { Trash2Icon } from "lucide-react";
 import { useDocumentsSection } from "@/features/my-files/hooks/use-documents-section";
 import { useHardDeleteDocument } from "../hooks/use-hard-delete-document";

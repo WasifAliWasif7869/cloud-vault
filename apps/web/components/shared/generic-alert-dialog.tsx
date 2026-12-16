@@ -12,8 +12,8 @@ import {
   AlertDialogHeader,
   AlertDialogMedia,
   AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { type ButtonProps } from "@/components/ui/button";
+} from "@cloudvault/ui/components/alert-dialog";
+import { type ButtonProps } from "@cloudvault/ui/components/button";
 
 interface GenericAlertDialogProps {
   open: boolean;

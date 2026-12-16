@@ -1,7 +1,7 @@
 "use client";
 
 import Loader from "@/components/shared/loader";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import { useSubscription } from "@/hooks/use-subscription";
 import { RotateCcw } from "lucide-react";
 import { toast } from "sonner";

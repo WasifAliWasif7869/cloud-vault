@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import { useAppLauncher } from "@/features/shared/shell/hooks/use-app-launcher";
 import type { ShellApp } from "@/features/shared/shell/lib/apps";
 import { ArrowUpRightIcon } from "lucide-react";

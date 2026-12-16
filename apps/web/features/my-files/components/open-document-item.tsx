@@ -1,4 +1,4 @@
-import { ContextMenuItem } from "@/components/ui/context-menu";
+import { ContextMenuItem } from "@cloudvault/ui/components/context-menu";
 import { pendingStatus } from "@/features/shared/common/documents/lib/document-status";
 import type { DocumentItem } from "@/features/shared/types/documents";
 import { useDocumentsSection } from "../hooks/use-documents-section";

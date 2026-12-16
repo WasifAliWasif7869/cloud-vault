@@ -1,10 +1,10 @@
 "use client";
 
 import { useFloatingWindowContext } from "@/components/shared/floating-window";
-import { Image } from "@/components/shared/image";
+import { Image } from "@cloudvault/ui/components/image";
 import Loader from "@/components/shared/loader";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
+import { Avatar, AvatarFallback, AvatarImage } from "@cloudvault/ui/components/avatar";
+import { Button } from "@cloudvault/ui/components/button";
 import { useUpdateProfile } from "../hooks/use-update-profile";
 import { useGetProfile } from "@/hooks/use-get-profile";
 import { MAX_SIMPLE_FILES_SIZE } from "@/lib/constants";

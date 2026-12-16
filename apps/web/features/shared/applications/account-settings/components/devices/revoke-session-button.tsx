@@ -1,7 +1,7 @@
 "use client";
 
 import GenericAlertDialog from "@/components/shared/generic-alert-dialog";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import { LogOut } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";

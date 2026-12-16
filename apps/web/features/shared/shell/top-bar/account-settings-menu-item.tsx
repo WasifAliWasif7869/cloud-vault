@@ -1,7 +1,7 @@
 "use client";
 
 import SettingsAppIcon from "@/components/icons/settings-app-icon";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import { useWindowsStore } from "@/stores/use-windows-store";
 
 export default function AccountSettingsMenuItem() {

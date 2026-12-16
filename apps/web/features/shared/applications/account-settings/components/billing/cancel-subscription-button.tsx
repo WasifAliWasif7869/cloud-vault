@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import { CircleSlash } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useState } from "react";

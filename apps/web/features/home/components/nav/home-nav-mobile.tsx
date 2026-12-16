@@ -3,7 +3,7 @@
 import { useState } from "react";
 import NextLink from "next/link";
 import { Menu } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import {
   Sheet,
   SheetContent,
@@ -11,12 +11,14 @@ import {
   SheetHeader,
   SheetTitle,
   SheetTrigger,
-} from "@/components/ui/sheet";
+} from "@cloudvault/ui/components/sheet";
+import { useFeatureFlags } from "@/hooks/use-public-settings";
 import { ROUTES } from "@/lib/routes";
-import { HOME_NAV_LINKS } from "../../lib/nav";
+import { getHomeNavLinks } from "../../lib/nav";
 
 export default function HomeNavMobile() {
   const [open, setOpen] = useState(false);
+  const features = useFeatureFlags();
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -31,7 +33,7 @@ export default function HomeNavMobile() {
           <SheetTitle>CloudVault</SheetTitle>
         </SheetHeader>
         <nav className="flex flex-col gap-1 px-4">
-          {HOME_NAV_LINKS.map((link) => (
+          {getHomeNavLinks(features).map((link) => (
             <a
               key={link.href}
               href={link.href}
@@ -43,13 +45,15 @@ export default function HomeNavMobile() {
           ))}
         </nav>
         <SheetFooter>
-          <Button
-            size="xl"
-            nativeButton={false}
-            render={<NextLink href={ROUTES.AUTH_SIGN_UP} />}
-          >
-            Create your vault
-          </Button>
+          {features.signups && (
+            <Button
+              size="xl"
+              nativeButton={false}
+              render={<NextLink href={ROUTES.AUTH_SIGN_UP} />}
+            >
+              Create your vault
+            </Button>
+          )}
           <Button
             variant="outline"
             size="xl"

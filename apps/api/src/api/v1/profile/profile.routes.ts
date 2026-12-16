@@ -5,6 +5,7 @@ import {
   deleteMyAccount,
   getMyNotificationPreferences,
   getMySessions,
+  getMyUsage,
   getUserInfo,
   getUserStorageUsage,
   logoutUser,
@@ -30,6 +31,7 @@ profileRouter.patch("/info", validateSchema(profileSchema), updateUserProfile);
 profileRouter.patch("/email", validateSchema(changeEmailSchema), updateUserEmail);
 profileRouter.patch("/password", validateSchema(changePasswordSchema), updateUserPassword);
 profileRouter.get("/storage", getUserStorageUsage);
+profileRouter.get("/usage", getMyUsage);
 profileRouter.get("/notifications", getMyNotificationPreferences);
 profileRouter.patch("/notifications", validateSchema(notificationPreferenceSchema), updateMyNotificationPreference);
 profileRouter.patch("/tour", completeMyTour);

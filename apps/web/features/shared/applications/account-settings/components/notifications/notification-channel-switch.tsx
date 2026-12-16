@@ -1,7 +1,7 @@
 "use client";
 
 import Hint from "@/components/shared/hint";
-import { Switch } from "@/components/ui/switch";
+import { Switch } from "@cloudvault/ui/components/switch";
 import type {
   NotificationChannel,
   NotificationEventSetting,

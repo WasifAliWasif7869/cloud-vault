@@ -5,7 +5,7 @@ import { MailCheckIcon } from "lucide-react";
 
 import { useFormContext } from "@/components/shared/form";
 import IconChip from "@/components/shared/icon-chip";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import {
   Dialog,
   DialogContent,
@@ -13,7 +13,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@cloudvault/ui/components/dialog";
 import { EMAIL_OTP_EXPIRY_MINUTES, EMAIL_OTP_LENGTH } from "@/lib/constants";
 import { useSignUp } from "../../hooks/use-sign-up";
 import type { SignUpFormValues } from "../../schemas/sign-up.schema";

@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import { useRetryProcessing } from "@/features/shared/hooks/use-retry-processing";
 import { RotateCwIcon } from "lucide-react";
 import { useMarkNotification } from "../hooks/use-mark-notification";

@@ -1,13 +1,12 @@
+import { toMinorUnits } from "@cloudvault/settings";
 import type Stripe from "stripe";
-import { getPlanDefaults, getPlanKeyByPriceId, PLANS } from "../../../config/plans.js";
+import { getPlan, getPlanDefaults, getPlanKeyByPriceId } from "../../../config/plans.js";
 import type { UserSubscriptionType } from "../../../db/models/user.model.js";
-import type { SendEmailPayload } from "../../../lib/emails/email-templates.js";
 import { formatBillingDate, formatPrice } from "../../../lib/emails/email.utils.js";
+import type { SendEmailPayload } from "../../../lib/emails/email-templates.js";
 import { notifyUser } from "../../../lib/notifications/notify-user.js";
 import type { StripeSubscriptionEvent } from "../../../lib/stripe/stripe.types.js";
 import type { NotificationPayload } from "../../../types/socket.js";
-
-const FREE_PLAN = getPlanDefaults("FREE");
 
 type SubscriptionEmailContext = {
   recipient: { userId: string; name: string; email: string };
@@ -33,7 +32,7 @@ type ResolvedSubscriptionEmail = {
 
 const priceOf = (priceId: string | null) => {
   const planKey = priceId ? getPlanKeyByPriceId(priceId) : null;
-  return planKey ? PLANS[planKey].price : 0;
+  return planKey ? toMinorUnits(getPlan(planKey).price) : 0;
 };
 
 const resolveSubscriptionEmail = ({
@@ -96,14 +95,14 @@ const resolveSubscriptionEmail = ({
     };
   }
 
-  if (eventType === "customer.subscription.deleted" || updated.id === FREE_PLAN.id) {
-    if (previous.id === FREE_PLAN.id) return null;
+  if (eventType === "customer.subscription.deleted" || updated.id === getPlanDefaults("FREE").id) {
+    if (previous.id === getPlanDefaults("FREE").id) return null;
     return {
       dedupeKey: `${subscriptionId}-${previous.id}`,
       payload: {
         name: "subscriptionEnded",
         to,
-        props: { name, planName: previous.name, freeStorageBytes: FREE_PLAN.totalStorageBytes },
+        props: { name, planName: previous.name, freeStorageBytes: getPlanDefaults("FREE").totalStorageBytes },
       },
       inApp: {
         title: "Your plan has ended",
@@ -123,7 +122,7 @@ const resolveSubscriptionEmail = ({
           name,
           planName: updated.name,
           endsOn: updated.currentPeriodEnd,
-          freeStorageBytes: FREE_PLAN.totalStorageBytes,
+          freeStorageBytes: getPlanDefaults("FREE").totalStorageBytes,
         },
       },
       inApp: {
@@ -157,7 +156,7 @@ const resolveSubscriptionEmail = ({
   }
 
   if (updated.id !== previous.id) {
-    const previousPlanName = previous.id === FREE_PLAN.id ? null : previous.name;
+    const previousPlanName = previous.id === getPlanDefaults("FREE").id ? null : previous.name;
     return {
       dedupeKey: `${subscriptionId}-${updated.id}-${updated.currentPeriodEnd}`,
       payload: {

@@ -2,7 +2,7 @@
 
 import Loader from "@/components/shared/loader";
 import IconChip from "@/components/shared/icon-chip";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import {
   Dialog,
   DialogClose,
@@ -11,7 +11,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@cloudvault/ui/components/dialog";
 import { useGetConnectors } from "@/features/google-drive/hooks/use-get-connectors";
 import { useGetDocuments } from "@/features/my-files/hooks/use-get-documents";
 import { isSingleLocation } from "@/features/my-files/lib/document-drag";

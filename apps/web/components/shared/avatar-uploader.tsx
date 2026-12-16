@@ -4,8 +4,8 @@ import { useEffect, useMemo } from "react";
 import { useDropzone, type Accept, type FileRejection } from "react-dropzone";
 import { toast } from "sonner";
 
-import { Image } from "@/components/shared/image";
-import { Button } from "@/components/ui/button";
+import { Image } from "@cloudvault/ui/components/image";
+import { Button } from "@cloudvault/ui/components/button";
 import { cn } from "@/lib/utils";
 import { MAX_SIMPLE_FILES_SIZE } from "@/lib/constants";
 

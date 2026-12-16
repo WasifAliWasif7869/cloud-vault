@@ -1,6 +1,6 @@
 "use client";
 
-import { Image } from "@/components/shared/image";
+import { Image } from "@cloudvault/ui/components/image";
 import { PointerEvent, useState, WheelEvent } from "react";
 import { DocumentItem } from "../../../types/documents";
 import { useImageView, ZOOM_STEP } from "../lib/image-view-context";

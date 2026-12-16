@@ -1,7 +1,8 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
-import { TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Button } from "@cloudvault/ui/components/button";
+import { TabsList, TabsTrigger } from "@cloudvault/ui/components/tabs";
+import AdminPortalMenuItem from "@/features/shared/shell/top-bar/admin-portal-menu-item";
 import SignOut from "@/features/shared/shell/top-bar/sign-out";
 import { useHasPassword } from "../hooks/use-has-password";
 import { SETTINGS_SECTIONS } from "../lib/settings-sections";
@@ -33,7 +34,8 @@ export default function SettingsSidebar() {
           </TabsTrigger>
         ))}
       </TabsList>
-      <div className="border-t border-border p-2">
+      <div className="flex flex-col gap-0.5 border-t border-border p-2">
+        <AdminPortalMenuItem />
         <SignOut />
       </div>
     </aside>

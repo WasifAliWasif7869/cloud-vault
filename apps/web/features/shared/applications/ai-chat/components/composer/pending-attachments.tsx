@@ -1,6 +1,6 @@
 "use client";
 
-import { InputGroupAddon } from "@/components/ui/input-group";
+import { InputGroupAddon } from "@cloudvault/ui/components/input-group";
 import { useAiChatStore } from "@/stores/use-ai-chat-store";
 import AttachmentChip from "../attachment-chip";
 import RemoveAttachmentButton from "./remove-attachment-button";

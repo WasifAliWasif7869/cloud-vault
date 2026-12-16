@@ -1,6 +1,6 @@
 "use client";
 
-import { TabsContent } from "@/components/ui/tabs";
+import { TabsContent } from "@cloudvault/ui/components/tabs";
 import { useHasPassword } from "../../hooks/use-has-password";
 import ChangePasswordForm from "../security/change-password-form";
 

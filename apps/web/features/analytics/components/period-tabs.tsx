@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import { useAnalyticsFilters } from "../hooks/use-analytics-filters";
 import { TIMELINE_PERIODS } from "../lib/analytics";
 

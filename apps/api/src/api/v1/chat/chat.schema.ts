@@ -1,6 +1,6 @@
 import type { UploadedFile } from "express-fileupload";
 import z from "zod";
-import { CHAT_MAX_ATTACHMENTS, CHAT_MESSAGE_MAX_LENGTH, CHAT_TITLE_MAX_LENGTH } from "../../../config/constants.js";
+import { CHAT_TITLE_MAX_LENGTH } from "../../../config/constants.js";
 
 const chatId = z
   .string({ error: "chatId is required" })
@@ -25,24 +25,15 @@ const uploadedFileSchema = z
 
 export const chatParamsSchema = z.object({ chatId });
 
-export const sendMessageSchema = z
-  .object({
-    chatId: chatId.optional(),
-    content: z
-      .string({ error: "content is required" })
-      .trim()
-      .min(1, { error: "Write a message first" })
-      .max(CHAT_MESSAGE_MAX_LENGTH, { error: `Messages must be at most ${CHAT_MESSAGE_MAX_LENGTH} characters` }),
-    documentIds: z.preprocess(
-      parseJsonList,
-      z.array(z.string().min(1).max(128), { error: "documentIds must be a list of files" }),
-    ),
-    files: z.preprocess((value) => (value === undefined ? [] : [value].flat()), z.array(uploadedFileSchema)),
-  })
-  .refine(
-    ({ documentIds, files }) => new Set(documentIds).size + files.length <= CHAT_MAX_ATTACHMENTS,
-    `Attach at most ${CHAT_MAX_ATTACHMENTS} files per message`,
-  );
+export const sendMessageSchema = z.object({
+  chatId: chatId.optional(),
+  content: z.string({ error: "content is required" }).trim().min(1, { error: "Write a message first" }),
+  documentIds: z.preprocess(
+    parseJsonList,
+    z.array(z.string().min(1).max(128), { error: "documentIds must be a list of files" }),
+  ),
+  files: z.preprocess((value) => (value === undefined ? [] : [value].flat()), z.array(uploadedFileSchema)),
+});
 
 export const renameChatSchema = z.object({
   chatId,

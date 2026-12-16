@@ -1,6 +1,6 @@
 "use client";
 
-import { Separator } from "@/components/ui/separator";
+import { Separator } from "@cloudvault/ui/components/separator";
 import { ROUTES } from "@/lib/routes";
 import { usePathname } from "next/navigation";
 import ActivityPathBar from "./activity-path-bar";

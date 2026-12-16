@@ -1,8 +1,8 @@
 "use client";
 
 import { QueryTabs } from "@/components/shared/query-tabs";
-import { buttonVariants } from "@/components/ui/button";
-import { TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { buttonVariants } from "@cloudvault/ui/components/button";
+import { TabsList, TabsTrigger } from "@cloudvault/ui/components/tabs";
 import { useDocumentFilters } from "@/features/my-files/hooks/use-documents-filters";
 import { useDocumentTarget } from "@/features/shared/hooks/use-document-target";
 import { cn } from "@/lib/utils";

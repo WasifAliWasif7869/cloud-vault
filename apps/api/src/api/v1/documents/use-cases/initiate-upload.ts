@@ -3,6 +3,7 @@ import DocumentsModel from "../../../../db/models/documents.model.js";
 import UploadingDocuments from "../../../../db/models/uploading-documents.js";
 import { AppError } from "../../../../lib/app-error.js";
 import { generateUUID } from "../../../../lib/global-functions.js";
+import { assertFeatureEnabled, assertFileSizeAllowed } from "../../../../lib/limits/index.js";
 import * as storage from "../../../../lib/storage.js";
 import { getOwnedDriveConnector } from "../../integrations/drive.shared.js";
 import { createDriveResumableUpload } from "../../integrations/use-cases/create-drive-resumable-upload.js";
@@ -13,8 +14,10 @@ export const initiateFileUpload = async (
   data: InitiateUploadPayload & { user: AuthUserType; userId: string; userParentId: string },
 ) => {
   const { hash, user, userId, name, size, mimeType, parentId, userParentId, source, connectorId } = data;
+  assertFileSizeAllowed(user, size);
 
   if (source === "drive") {
+    assertFeatureEnabled("googleDrive");
     if (!connectorId) {
       throw AppError.badRequest("connectorId is required for Google Drive uploads");
     }

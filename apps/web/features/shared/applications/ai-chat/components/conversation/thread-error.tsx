@@ -1,7 +1,7 @@
 "use client";
 
 import EmptyState from "@/components/shared/empty-state";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import { TriangleAlertIcon } from "lucide-react";
 import { useChatMessages } from "../../hooks/use-chat-messages";
 

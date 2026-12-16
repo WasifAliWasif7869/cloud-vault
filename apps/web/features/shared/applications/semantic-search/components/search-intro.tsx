@@ -1,7 +1,7 @@
 "use client";
 
 import EmptyState from "@/components/shared/empty-state";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import { SparklesIcon } from "lucide-react";
 import { useSmartSearchFilters } from "../hooks/use-smart-search-filters";
 import { EXAMPLE_QUERIES } from "../lib/smart-search";

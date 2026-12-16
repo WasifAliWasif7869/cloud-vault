@@ -104,7 +104,8 @@ services:
 
   backend:
     build:
-      context: .
+      context: ../..
+      dockerfile: apps/api/Dockerfile
       target: runner
     restart: unless-stopped
     init: true
@@ -147,7 +148,8 @@ services:
 
   embed-worker:
     build:
-      context: .
+      context: ../..
+      dockerfile: apps/api/Dockerfile
       target: runner
     command: ["node", "dist/embed-worker.js"]
     restart: unless-stopped

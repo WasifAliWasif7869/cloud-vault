@@ -6,9 +6,12 @@ import UserModel from "../../../../db/models/user.model.js";
 import { AppError } from "../../../../lib/app-error.js";
 import { tryFn } from "../../../../lib/global-functions.js";
 import { getGoogleAuthTokens, verifyAndGetDetails } from "../../../../lib/google-auth.js";
+import { assertFeatureEnabled } from "../../../../lib/limits/index.js";
 import { queueEmail } from "../../../../queues/send-email.js";
+import { assertNotSuspended } from "../auth.shared.js";
 
 export const resolveGoogleUser = async (code?: string) => {
+  assertFeatureEnabled("googleSignIn");
   if (!code) {
     throw AppError.badRequest("Missing authorization code");
   }
@@ -25,8 +28,10 @@ export const resolveGoogleUser = async (code?: string) => {
 
   const existingUser = await UserModel.findOne({ email: userInfo.email });
   if (existingUser) {
+    assertNotSuspended(existingUser);
     return { user: existingUser.toObject(), isNewUser: false };
   }
+  assertFeatureEnabled("signups");
 
   const session = await mongoose.startSession();
   session.startTransaction();

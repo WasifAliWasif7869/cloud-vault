@@ -1,5 +1,5 @@
 import type Stripe from "stripe";
-import { getPlanKeyByPriceId, type PaidPlanKey, PLANS } from "../../../../config/plans.js";
+import { getPlan, getPlanKeyByPriceId, getPurchasablePlan, type PaidPlanKey } from "../../../../config/plans.js";
 import { AppError } from "../../../../lib/app-error.js";
 import { tryFn } from "../../../../lib/global-functions.js";
 import {
@@ -11,7 +11,7 @@ const isProrationLine = (line: Stripe.InvoiceLineItem) =>
   line.parent?.subscription_item_details?.proration ?? line.parent?.invoice_item_details?.proration ?? false;
 
 export const previewSubscriptionChange = async ({ user, plan }: { user: AuthUserType; plan: PaidPlanKey }) => {
-  const selectedPlan = PLANS[plan];
+  const selectedPlan = getPurchasablePlan(plan);
   const customerId = user.subscription?.customerId;
   const existingSubscriptionId = user.subscription?.subscriptionId;
   if (!customerId || !existingSubscriptionId) {
@@ -25,7 +25,7 @@ export const previewSubscriptionChange = async ({ user, plan }: { user: AuthUser
   }
 
   const currentPriceId = currentSubscription.items.data[0]?.price.id ?? null;
-  const currentPlan = PLANS[(currentPriceId && getPlanKeyByPriceId(currentPriceId)) || "FREE"];
+  const currentPlan = getPlan((currentPriceId && getPlanKeyByPriceId(currentPriceId)) || "FREE");
 
   if (currentPriceId === selectedPlan.priceId) {
     throw AppError.badRequest(`You are already subscribed to the ${selectedPlan.name} plan`);

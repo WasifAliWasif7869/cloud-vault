@@ -1,5 +1,5 @@
 import type Stripe from "stripe";
-import { type PaidPlanKey, PLANS } from "../../../../config/plans.js";
+import { getPurchasablePlan, type PaidPlanKey } from "../../../../config/plans.js";
 import UserModel from "../../../../db/models/user.model.js";
 import { AppError } from "../../../../lib/app-error.js";
 import { tryFn } from "../../../../lib/global-functions.js";
@@ -24,7 +24,7 @@ const isUnpaid = (payment: SubscriptionPayment) =>
   payment.amountDue > 0 && !SETTLED_INVOICE_STATUSES.includes(payment.invoiceStatus ?? "");
 
 export const createSubscription = async ({ user, plan }: { user: AuthUserType; plan: PaidPlanKey }) => {
-  const selectedPlan = PLANS[plan];
+  const selectedPlan = getPurchasablePlan(plan);
   const metadata = {
     userId: user._id.toString(),
     planKey: plan,

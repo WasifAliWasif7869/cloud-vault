@@ -16,6 +16,7 @@ import { deleteAccount } from "./use-cases/delete-account.js";
 import { getNotificationPreferences } from "./use-cases/get-notification-preferences.js";
 import { getProfile } from "./use-cases/get-profile.js";
 import { getStorageUsage } from "./use-cases/get-storage-usage.js";
+import { getUsage } from "./use-cases/get-usage.js";
 import { listSessions } from "./use-cases/list-sessions.js";
 import { logout } from "./use-cases/logout.js";
 import { revokeAllSessions } from "./use-cases/revoke-all-sessions.js";
@@ -37,6 +38,11 @@ export const getUserStorageUsage = async (req: Request, res: Response) => {
     message: "Storage Usage Fetched Successfully!!",
     storage,
   });
+};
+
+export const getMyUsage = async (req: Request, res: Response) => {
+  const usage = await getUsage(req.user);
+  return res.ok({ message: "Usage Fetched Successfully!!", usage });
 };
 
 export const updateUserProfile = async (req: Request, res: Response) => {
@@ -103,7 +109,7 @@ export const revokeAllMySessions = async (req: Request, res: Response) => {
 export const logoutUser = async (req: Request, res: Response) => {
   await logout(req.sessionId, req.user._id.toString());
   await recordActivity(req, { action: "auth.signed_out" });
-  res.clearCookie(SESSION_ID_COOKIE_KEY, sessionCookieOptions);
+  res.clearCookie(SESSION_ID_COOKIE_KEY, sessionCookieOptions());
   return res.ok({
     message: "Logout Successfully!!",
   });
@@ -111,6 +117,6 @@ export const logoutUser = async (req: Request, res: Response) => {
 
 export const deleteMyAccount = async (req: Request, res: Response) => {
   await deleteAccount(req.user, req.sessionId, req.body as DeleteAccountValues);
-  res.clearCookie(SESSION_ID_COOKIE_KEY, sessionCookieOptions);
+  res.clearCookie(SESSION_ID_COOKIE_KEY, sessionCookieOptions());
   return res.ok({ message: "Account Deleted Successfully" });
 };

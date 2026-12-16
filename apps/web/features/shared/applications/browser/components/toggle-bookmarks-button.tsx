@@ -1,7 +1,7 @@
 "use client";
 
 import { useFloatingWindowContext } from "@/components/shared/floating-window";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import Hint from "@/components/shared/hint";
 import { useBrowserStore } from "@/stores/use-browser-store";
 import { useHotkey } from "@tanstack/react-hotkeys";

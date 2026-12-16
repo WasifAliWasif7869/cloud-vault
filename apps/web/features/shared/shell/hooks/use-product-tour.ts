@@ -1,9 +1,10 @@
 import { useGetProfile } from "@/hooks/use-get-profile";
+import { useFeatureFlags } from "@/hooks/use-public-settings";
 import { useActivitiesOverlay } from "@/stores/use-activities-overlay";
 import { useWindowsStore } from "@/stores/use-windows-store";
 import { driver, type DriveStep } from "driver.js";
 import { SHELL_APPS } from "../lib/apps";
-import { TOUR_STEPS, type TourStepData } from "../lib/tour-steps";
+import { getTourSteps, type TourStepData } from "../lib/tour-steps";
 import { applyTourTheme, hideTourArrow, TOUR_OVERLAY } from "../lib/tour-theme";
 import { useCompleteTour } from "./use-complete-tour";
 
@@ -21,6 +22,7 @@ const launchStepApp = (step: DriveStep | undefined) => {
 export const useProductTour = () => {
   const { data } = useGetProfile();
   const { mutate: completeTour } = useCompleteTour();
+  const features = useFeatureFlags();
   const completed = Boolean(data?.user.tourCompletedAt);
 
   const start = () => {
@@ -28,7 +30,7 @@ export const useProductTour = () => {
     useActivitiesOverlay.getState().close();
 
     const tour = driver({
-      steps: TOUR_STEPS,
+      steps: getTourSteps(features),
       ...TOUR_OVERLAY,
       showProgress: true,
       progressText: "{{current}} of {{total}}",

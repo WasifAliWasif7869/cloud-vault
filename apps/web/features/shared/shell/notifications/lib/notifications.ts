@@ -8,6 +8,7 @@ import {
   InboxIcon,
   InfoIcon,
   type LucideIcon,
+  MegaphoneIcon,
   ShieldIcon,
   TriangleAlertIcon,
 } from "lucide-react";
@@ -15,7 +16,7 @@ import {
 export type NotificationTone = "info" | "success" | "warning" | "error";
 export type NotificationFilter = "unread" | "all";
 export type NotificationCategory =
-  "all" | "files" | "integrations" | "security" | "billing";
+  "all" | "files" | "integrations" | "security" | "billing" | "updates";
 
 export interface AppNotification {
   id: string;
@@ -55,6 +56,7 @@ export const NOTIFICATION_CATEGORIES: {
   { id: "integrations", label: "Google Drive", Icon: CloudIcon },
   { id: "security", label: "Security", Icon: ShieldIcon },
   { id: "billing", label: "Billing", Icon: CreditCardIcon },
+  { id: "updates", label: "Announcements", Icon: MegaphoneIcon },
 ];
 
 export const NOTIFICATION_TONE_ICON: Record<NotificationTone, LucideIcon> = {

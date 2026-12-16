@@ -1,6 +1,6 @@
 "use client";
 
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@cloudvault/ui/components/tabs";
 import { useNotificationsPanel } from "@/stores/use-notifications-panel";
 import { useUnreadNotificationsCount } from "../hooks/use-unread-notifications-count";
 import {

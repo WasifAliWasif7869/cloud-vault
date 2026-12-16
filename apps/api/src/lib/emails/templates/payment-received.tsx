@@ -42,7 +42,7 @@ export const PaymentReceivedEmail = ({ name, planName, amountInCents, card, rene
 PaymentReceivedEmail.PreviewProps = {
   name: "Wasif",
   planName: "Pro",
-  amountInCents: 500,
+  amountInCents: 50000,
   card: { brand: "visa", last4: "4242", expMonth: 4, expYear: 2030 },
   renewsOn: 1758000000,
 } satisfies PaymentReceivedEmailProps;

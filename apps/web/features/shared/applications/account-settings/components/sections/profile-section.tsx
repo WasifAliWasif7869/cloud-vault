@@ -1,5 +1,5 @@
-import { TabsContent } from "@/components/ui/tabs";
-import { Separator } from "@/components/ui/separator";
+import { TabsContent } from "@cloudvault/ui/components/tabs";
+import { Separator } from "@cloudvault/ui/components/separator";
 import ChangeEmailForm from "../profile/change-email-form";
 import ProfileInfoForm from "../profile/profile-info-form";
 import ProfileAvatar from "../profile-avatar";

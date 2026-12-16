@@ -11,7 +11,7 @@ export default function FilesSection() {
         eyebrow="Your files"
         title="Everything you'd expect, nothing you wouldn't."
       >
-        Folders, renames, trash, sharing, previews. The ordinary things, done
+        Folders, renames, trash and real previews. The ordinary things, done
         carefully.
       </SectionHeading>
 

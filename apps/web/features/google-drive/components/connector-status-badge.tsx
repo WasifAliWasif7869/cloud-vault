@@ -1,4 +1,4 @@
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@cloudvault/ui/components/badge";
 import { CONNECTOR_STATUS, type Connector } from "../lib/connectors";
 
 export default function ConnectorStatusBadge({

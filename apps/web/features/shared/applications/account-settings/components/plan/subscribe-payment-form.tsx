@@ -1,8 +1,8 @@
 "use client";
 
 import Loader from "@/components/shared/loader";
-import { Button } from "@/components/ui/button";
-import { DialogClose } from "@/components/ui/dialog";
+import { Button } from "@cloudvault/ui/components/button";
+import { DialogClose } from "@cloudvault/ui/components/dialog";
 import { UserFacingError } from "@/lib/errors";
 import {
   PaymentElement,

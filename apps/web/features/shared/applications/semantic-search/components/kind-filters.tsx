@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import { useSmartSearch } from "../hooks/use-smart-search";
 import { useSmartSearchFilters } from "../hooks/use-smart-search-filters";
 import { KIND_FILTERS, resultKind } from "../lib/smart-search";

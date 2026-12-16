@@ -1,6 +1,6 @@
 "use client";
 
-import { Tabs } from "@/components/ui/tabs";
+import { Tabs } from "@cloudvault/ui/components/tabs";
 import { parseAsString, useQueryState } from "nuqs";
 import { ComponentProps } from "react";
 

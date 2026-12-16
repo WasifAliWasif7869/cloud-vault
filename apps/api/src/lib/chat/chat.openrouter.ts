@@ -1,4 +1,5 @@
-import { CHAT_CONTEXT_CHARS, CHAT_MAX_OUTPUT_TOKENS } from "../../config/constants.js";
+import { CHAT_CONTEXT_CHARS } from "../../config/constants.js";
+import { getSettings } from "../settings/index.js";
 import { streamOpenAiChat } from "./chat.openai.js";
 import type { ChatProvider } from "./chat.types.js";
 
@@ -16,7 +17,7 @@ export const createOpenRouterProvider = ({ apiKey, model }: { apiKey: string; mo
         url: OPENROUTER_API_URL,
         apiKey,
         model,
-        maxOutputTokens: CHAT_MAX_OUTPUT_TOKENS,
+        maxOutputTokens: getSettings().chat.maxOutputTokens,
         extraBody: {
           reasoning: { effort: "none" },
           provider: {

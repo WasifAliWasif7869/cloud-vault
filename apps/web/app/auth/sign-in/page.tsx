@@ -1,11 +1,8 @@
 import type { Metadata } from "next";
-import Link from "@/components/shared/link";
-import AuthPageFooter from "@/features/auth/components/auth-page-footer";
 import AuthPageHeader from "@/features/auth/components/auth-page-header";
-import ContinueWithGoogleButton from "@/features/auth/components/continue-with-google";
-import OrDivider from "@/features/auth/components/or-divider";
+import GoogleSignInSection from "@/features/auth/components/google-sign-in-section";
 import SignInForm from "@/features/auth/components/sign-in-form";
-import { ROUTES } from "@/lib/routes";
+import SignUpPrompt from "@/features/auth/components/sign-up-prompt";
 
 export const metadata: Metadata = {
   title: "Sign in",
@@ -21,15 +18,10 @@ export default function SignInPage() {
         Sign in to your CloudVault account to pick up where you left off.
       </AuthPageHeader>
 
-      <ContinueWithGoogleButton />
-      <OrDivider>or continue with email</OrDivider>
+      <GoogleSignInSection>or continue with email</GoogleSignInSection>
       <SignInForm />
 
-      <AuthPageFooter prompt="New to CloudVault?">
-        <Link href={ROUTES.AUTH_SIGN_UP} variant="hover-underline">
-          Create an account
-        </Link>
-      </AuthPageFooter>
+      <SignUpPrompt />
     </>
   );
 }

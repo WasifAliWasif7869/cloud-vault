@@ -6,14 +6,14 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
+} from "@cloudvault/ui/components/card";
 import {
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
   type ChartConfig,
-} from "@/components/ui/chart";
-import { Skeleton } from "@/components/ui/skeleton";
+} from "@cloudvault/ui/components/chart";
+import { Skeleton } from "@cloudvault/ui/components/skeleton";
 import { formatBytes } from "@/lib/format";
 import { Bar, BarChart, LabelList, XAxis, YAxis } from "recharts";
 import { useStorageBreakdown } from "../hooks/use-storage-breakdown";

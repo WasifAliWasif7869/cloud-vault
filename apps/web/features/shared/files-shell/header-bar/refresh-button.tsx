@@ -1,7 +1,7 @@
 "use client";
 
 import Hint from "@/components/shared/hint";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import { useRefreshFiles } from "@/features/my-files/hooks/use-refresh-files";
 import { FILE_HOTKEYS } from "@/features/my-files/lib/file-hotkeys";
 import { RotateCwIcon } from "lucide-react";

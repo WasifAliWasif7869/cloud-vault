@@ -5,7 +5,7 @@ import {
   ContextMenuContent,
   ContextMenuItem,
   ContextMenuTrigger,
-} from "@/components/ui/context-menu";
+} from "@cloudvault/ui/components/context-menu";
 import { useDocumentTarget } from "@/features/shared/hooks/use-document-target";
 import dynamic from "next/dynamic";
 import { PropsWithChildren, useState } from "react";

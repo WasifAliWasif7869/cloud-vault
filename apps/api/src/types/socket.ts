@@ -41,6 +41,7 @@ export interface ZipPlanProgressPayload {
 }
 
 export interface ServerToClientEvents {
+  "settings-updated": (data: { version: number }) => void;
   "zip-plan-progress": (data: ZipPlanProgressPayload) => void;
   "browser-transfer": (data: BrowserTransferPayload) => void;
   "processing-progress": (data: ProcessingProgressPayload) => void;

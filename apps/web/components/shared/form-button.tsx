@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, ButtonProps } from "../ui/button";
+import { Button, ButtonProps } from "@cloudvault/ui/components/button";
 import { useFormContext } from "./form";
 import Loader from "./loader";
 

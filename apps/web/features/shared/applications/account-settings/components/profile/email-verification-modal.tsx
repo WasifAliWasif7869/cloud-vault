@@ -3,7 +3,7 @@
 import ErrorFallback from "@/components/shared/error-fallback";
 import { useFormContext } from "@/components/shared/form";
 import IconChip from "@/components/shared/icon-chip";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import {
   Dialog,
   DialogContent,
@@ -11,7 +11,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@cloudvault/ui/components/dialog";
 import ResendCodeBlock from "@/features/auth/components/verification/resend-code-block";
 import VerificationCodeInput from "@/features/auth/components/verification/verification-code-input";
 import { EMAIL_OTP_EXPIRY_MINUTES, EMAIL_OTP_LENGTH } from "@/lib/constants";

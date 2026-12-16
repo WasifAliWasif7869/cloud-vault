@@ -1,12 +1,13 @@
 "use client";
 
 import { useAiChatStore } from "@/stores/use-ai-chat-store";
-import { MAX_ATTACHMENTS } from "../../lib/chat";
+import { useChatLimits } from "../../hooks/use-chat-limits";
 
 export default function SelectionSummary() {
   const selected = useAiChatStore((state) => state.pickerSelection.size);
   const attached = useAiChatStore((state) => state.attachments.length);
-  const remaining = MAX_ATTACHMENTS - attached;
+  const { maxAttachments } = useChatLimits();
+  const remaining = Math.max(maxAttachments - attached, 0);
 
   return (
     <p className="mr-auto text-xs text-muted-foreground" aria-live="polite">

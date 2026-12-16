@@ -1,7 +1,7 @@
 "use client";
 
 import Hint from "@/components/shared/hint";
-import { Button, type ButtonProps } from "@/components/ui/button";
+import { Button, type ButtonProps } from "@cloudvault/ui/components/button";
 import { ReactNode } from "react";
 
 const MAX_PIPS = 4;

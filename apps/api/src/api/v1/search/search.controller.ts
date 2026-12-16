@@ -1,8 +1,10 @@
 import type { Request, Response } from "express";
+import { consumeDailyQuota } from "../../../lib/limits/index.js";
 import type { SearchDocumentsParams } from "./search.schema.js";
 import { searchDocuments } from "./use-cases/search-documents.js";
 
 export const searchMyDocuments = async (req: Request, res: Response) => {
+  await consumeDailyQuota(req.user, "smartSearchesPerDay");
   const started = performance.now();
   const controller = new AbortController();
   res.on("close", () => controller.abort());

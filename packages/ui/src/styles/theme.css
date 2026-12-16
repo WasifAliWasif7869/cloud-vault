@@ -1,0 +1,457 @@
+@source "../components";
+
+/* The app ships dark-only: <html> always carries `dark`. Bind the `dark:`
+   variant to that class (not OS media) so dark utilities apply deterministically. */
+@custom-variant dark (&:is(.dark *));
+
+/*
+  Design tokens — single source of truth for the CloudVault theme.
+
+  Theme: Ubuntu / Yaru dark. Greys come from the real Adwaita dark ramp, so they
+  carry a faint aubergine cast — that is authentic, not decoration. Ubuntu orange
+  is reserved for `--primary` and never appears in a categorical palette, so an
+  accent colour never competes with "this is interactive".
+
+  Standard shadcn semantic names + a clearly-scoped extension layer.
+*/
+:root {
+  /* ---- Elevation ladder (solid, Adwaita dark) ----
+     Each step is a ~1.2–1.7x luminance ratio: visibly separated, but subtle
+     enough to read as GNOME rather than a Material elevation stack. */
+  --surface-0: #17141f; /* desktop void, media letterbox, scrim base */
+  --surface-1: #1e1a29; /* view background — file grid, page canvas */
+  --surface-2: #241f31; /* Adwaita Dark 4 — cards, window body, rows */
+  --surface-3: #2e2939; /* headerbars, sidebars, dock, toolbars */
+  --surface-4: #3d3846; /* Adwaita Dark 3 — popovers, dialogs, menus */
+  --surface-5: #4a4455; /* hover on surface-4, raised controls */
+
+  /* ---- Base surfaces ---- */
+  --background: var(--surface-1);
+  --foreground: #dad6dd; /* body text — 11.85:1 on surface-1 */
+  --foreground-strong: #ffffff; /* emphasis / headings / active */
+  --card: var(--surface-2); /* distinct from --background, deliberately */
+  --card-foreground: var(--foreground);
+  --popover: var(--surface-4); /* menus, dialogs, sheets */
+  --popover-foreground: var(--foreground);
+
+  /* ---- Brand / primary ----
+     libadwaita splits accent-as-fill from accent-as-text, and so do we:
+     `--primary` is only ever a background, `--primary-text` only ever ink. */
+  --primary: #e95420; /* Ubuntu orange — FILLS ONLY */
+  --primary-foreground: #2c001e; /* dark aubergine on orange — 6.00:1.
+                                    White would be 3.65:1 and fail AA. */
+  --primary-text: #ff7e52; /* orange AS TEXT — 6.60:1 on surface-1 */
+
+  /* ---- Neutral surfaces (three tiers — keep visibly distinct) ---- */
+  --muted: #272332; /* static fill: titlebar, separator, tabs, skeleton */
+  --muted-foreground: #bab6c2; /* 8.55:1 on surface-1, 4.69:1 on surface-5 */
+  --secondary: rgb(255 255 255 / 0.1); /* interactive surface */
+  --secondary-foreground: var(--foreground);
+  --accent: rgb(
+    255 255 255 / 0.14
+  ); /* hover / highlight — brighter than secondary */
+  --accent-foreground: var(--foreground-strong);
+
+  /* ---- Status scale (fill / on-fill / text-on-dark / tint) ----
+     Fills are Adwaita palette entries; `-text` variants are the lighter Adwaita
+     steps, because a saturated fill colour fails as text on a dark surface.
+     `-muted` tints sit at 0.18: Ubuntu orange at 0.12 over #1e1a29 composites to
+     a muddy brown indistinguishable from --surface-2. */
+  --destructive: #e01b24; /* Adwaita red_3 */
+  --destructive-foreground: #ffffff;
+  --destructive-text: #f66151; /* Adwaita red_1 */
+  --destructive-muted: rgb(224 27 36 / 0.18);
+  --success: #26a269; /* Adwaita green_5 */
+  --success-foreground: #05160e; /* dark-on-green, 6.42:1 (white is 3.27:1) */
+  --success-text: #57e389; /* Adwaita green_2 */
+  --success-muted: rgb(38 162 105 / 0.18);
+  --warning: #e5a50a; /* Adwaita yellow_5 */
+  --warning-foreground: #1a1200; /* dark-on-yellow, 9.68:1 */
+  --warning-text: #f5c211; /* Adwaita yellow_4 */
+  --warning-muted: rgb(229 165 10 / 0.18);
+  --info: #1c71d8; /* Adwaita blue_4 */
+  --info-foreground: #ffffff;
+  --info-text: #62a0ea; /* Adwaita blue_2 */
+  --info-muted: rgb(28 113 216 / 0.18);
+
+  /* ---- Form / structure ---- */
+  --border: rgb(255 255 255 / 0.12);
+  --border-solid: #3b3646; /* flattened, for SVG / canvas / Stripe */
+  --input: rgb(255 255 255 / 0.16);
+  --input-solid: #4a4455; /* flattened, same reason */
+  --ring: #ff7e52; /* distinct from --primary, so focus reads on an orange fill */
+  --overlay: rgb(
+    0 0 0 / 0.55
+  ); /* GNOME dims harder than 0.4 over a wallpaper */
+  --radius: 0.5rem; /* 8px — Adwaita button/entry radius */
+  --radius-window: 0.75rem; /* 12px — GNOME 47 window corner */
+
+  /* ---- Chart categorical palette (fixed slot order, never cycled).
+          No orange and no red: both are reserved for meaning. ---- */
+  --chart-1: #62a0ea; /* 4.51:1 on surface-1 */
+  --chart-2: #cd9309; /* 5.19:1 */
+  --chart-3: #33d17a;
+  --chart-4: #dc8add; /* 7.83:1 */
+  --chart-5: #2190a4; /* 4.52:1 */
+  --chart-6: #b5835a; /* 5.15:1 */
+  --chart-grid: rgb(255 255 255 / 0.09);
+
+  /* ---- App palette: folder colors ----
+     Yaru folders are a muted grey-aubergine, not amber. The named hues remain
+     for user-coloured folders. */
+  --folder-base: #6b6478;
+  --folder-base-dark: #4f4a5c;
+  --folder-base-light: #8b8399;
+  --folder-amber: #cd9309;
+  --folder-green: #33d17a;
+  --folder-cyan: #2190a4;
+  --folder-blue: #62a0ea;
+  --folder-red: #f66151;
+  --folder-purple: #dc8add;
+
+  /* ---- App palette: file-type accents (all >= 3.3:1 on surface-1/-2) ---- */
+  --file-pdf: #f66151;
+  --file-image: #33d17a;
+  --file-sheet: #cd9309;
+  --file-doc: #62a0ea;
+  --file-audio: #dc8add;
+  --file-video: #2190a4;
+  --file-archive: #b5835a;
+  --file-default: var(--muted-foreground);
+
+  /* ---- Plan / storage accent ---- */
+  --premium: #e5a50a;
+  --premium-muted: rgb(229 165 10 / 0.18);
+
+  /* ---- Brand ---- */
+  --brand-aubergine: #2c001e; /* Canonical dark aubergine */
+  --brand-aubergine-mid: #77216f; /* Canonical light aubergine */
+  --brand-logo: #77216f;
+  --brand-logo-foreground: #ffffff; /* 9.46:1 on the logo plate */
+  --brand-google-blue: #4285f4; /* real Google brand marks — do not theme */
+  --brand-google-green: #34a853;
+  --brand-google-yellow: #fbbc05;
+  --brand-google-red: #eb4335;
+
+  /* ---- Window chrome ----
+     GTK dims an unfocused window's headerbar down to the window background.
+     That "backdrop" state is the whole reason a GNOME desktop reads legibly
+     with several windows open. */
+  --headerbar: var(--surface-3);
+  --headerbar-foreground: var(--foreground-strong);
+  --headerbar-border: rgb(
+    0 0 0 / 0.5
+  ); /* Adwaita's dark hairline UNDER a headerbar */
+  --headerbar-backdrop: var(--surface-2);
+  --headerbar-backdrop-foreground: var(--muted-foreground);
+  --window: var(--surface-2);
+  --window-foreground: var(--foreground);
+  --window-border: rgb(255 255 255 / 0.12); /* inner rim */
+  --window-outline: rgb(
+    0 0 0 / 0.6
+  ); /* outer definition against the wallpaper */
+  --chrome-control: rgb(
+    255 255 255 / 0.08
+  ); /* neutral circular control — headerbar buttons */
+  --chrome-control-hover: rgb(255 255 255 / 0.14);
+
+  /* ---- Shell: dock + top bar (the only translucent surfaces) ----
+     GTK4 panels are opaque; GNOME reserves translucency for the shell itself.
+     No saturate() anywhere — it doubles filter cost for no visible gain on a
+     surface this dark. */
+  --dock: rgb(45 40 55 / 0.72);
+  --dock-border: rgb(255 255 255 / 0.1);
+  --dock-hover: rgb(255 255 255 / 0.12);
+  --dock-indicator: var(--primary); /* running-app pip */
+  --dock-indicator-inactive: rgb(255 255 255 / 0.3);
+  --dock-blur: 18px;
+  --topbar: rgb(0 0 0 / 0.62);
+  --topbar-foreground: #ffffff;
+  --overview-scrim: rgb(0 0 0 / 0.55);
+
+  /* ---- Selection ---- */
+  --selection: rgb(233 84 32 / 0.3);
+  --selection-foreground: var(--foreground-strong);
+
+  /* ---- Motion durations ----
+     GNOME's WINDOW_ANIMATION_TIME is 250ms; most Clutter transitions are 200ms.
+     Nothing here goes over 400ms.
+
+     These deliberately live on :root and NOT in @theme — Tailwind v4 has no
+     `--duration-*` theme namespace, so putting them there would silently
+     generate nothing. They are consumed as `duration-(--duration-fast)`. */
+  --duration-instant: 70ms;
+  --duration-fast: 120ms; /* hover, colour/opacity swaps */
+  --duration-normal: 200ms; /* GNOME default — most transitions */
+  --duration-slow: 250ms; /* window / overview / page */
+  --duration-slower: 400ms; /* dock reveal, large reflows */
+}
+
+@theme inline {
+  /* Elevation ladder */
+  --color-surface-0: var(--surface-0);
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-surface-4: var(--surface-4);
+  --color-surface-5: var(--surface-5);
+
+  /* Base surfaces */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-foreground-strong: var(--foreground-strong);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+
+  /* Brand / primary */
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-text: var(--primary-text);
+
+  /* Neutral surfaces */
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+
+  /* Status */
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-text: var(--destructive-text);
+  --color-destructive-muted: var(--destructive-muted);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-text: var(--success-text);
+  --color-success-muted: var(--success-muted);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning-text: var(--warning-text);
+  --color-warning-muted: var(--warning-muted);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-info-text: var(--info-text);
+  --color-info-muted: var(--info-muted);
+
+  /* Form / structure */
+  --color-border: var(--border);
+  --color-border-solid: var(--border-solid);
+  --color-input: var(--input);
+  --color-input-solid: var(--input-solid);
+  --color-ring: var(--ring);
+  --color-overlay: var(--overlay);
+
+  /* Chart palette */
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
+  --color-chart-grid: var(--chart-grid);
+
+  /* Folder palette */
+  --color-folder-base: var(--folder-base);
+  --color-folder-base-dark: var(--folder-base-dark);
+  --color-folder-base-light: var(--folder-base-light);
+  --color-folder-amber: var(--folder-amber);
+  --color-folder-green: var(--folder-green);
+  --color-folder-cyan: var(--folder-cyan);
+  --color-folder-blue: var(--folder-blue);
+  --color-folder-red: var(--folder-red);
+  --color-folder-purple: var(--folder-purple);
+
+  /* File-type palette */
+  --color-file-pdf: var(--file-pdf);
+  --color-file-image: var(--file-image);
+  --color-file-sheet: var(--file-sheet);
+  --color-file-doc: var(--file-doc);
+  --color-file-audio: var(--file-audio);
+  --color-file-video: var(--file-video);
+  --color-file-archive: var(--file-archive);
+  --color-file-default: var(--file-default);
+
+  /* Plan / storage */
+  --color-premium: var(--premium);
+  --color-premium-muted: var(--premium-muted);
+
+  /* Brand */
+  --color-brand-aubergine: var(--brand-aubergine);
+  --color-brand-aubergine-mid: var(--brand-aubergine-mid);
+  --color-brand-logo: var(--brand-logo);
+  --color-brand-logo-foreground: var(--brand-logo-foreground);
+  --color-brand-google-blue: var(--brand-google-blue);
+  --color-brand-google-green: var(--brand-google-green);
+  --color-brand-google-yellow: var(--brand-google-yellow);
+  --color-brand-google-red: var(--brand-google-red);
+
+  /* Window chrome */
+  --color-headerbar: var(--headerbar);
+  --color-headerbar-foreground: var(--headerbar-foreground);
+  --color-headerbar-border: var(--headerbar-border);
+  --color-headerbar-backdrop: var(--headerbar-backdrop);
+  --color-headerbar-backdrop-foreground: var(--headerbar-backdrop-foreground);
+  --color-window: var(--window);
+  --color-window-foreground: var(--window-foreground);
+  --color-window-border: var(--window-border);
+  --color-window-outline: var(--window-outline);
+  --color-chrome-control: var(--chrome-control);
+  --color-chrome-control-hover: var(--chrome-control-hover);
+
+  /* Shell */
+  --color-dock: var(--dock);
+  --color-dock-border: var(--dock-border);
+  --color-dock-hover: var(--dock-hover);
+  --color-dock-indicator: var(--dock-indicator);
+  --color-dock-indicator-inactive: var(--dock-indicator-inactive);
+  --color-topbar: var(--topbar);
+  --color-topbar-foreground: var(--topbar-foreground);
+  --color-overview-scrim: var(--overview-scrim);
+  --color-selection: var(--selection);
+  --color-selection-foreground: var(--selection-foreground);
+
+  /* Shadows — Adwaita defines a window by a hard outline plus two soft drops.
+     `-backdrop` is the unfocused variant: same shape, much less lift. */
+  --shadow-window:
+    0 0 0 1px var(--window-outline), 0 8px 24px rgb(0 0 0 / 0.3),
+    0 24px 64px rgb(0 0 0 / 0.45), inset 0 1px 0 0 rgb(255 255 255 / 0.08);
+  --shadow-window-backdrop:
+    0 0 0 1px rgb(0 0 0 / 0.45), 0 4px 12px rgb(0 0 0 / 0.22),
+    0 12px 32px rgb(0 0 0 / 0.3);
+  --shadow-popover:
+    0 0 0 1px rgb(0 0 0 / 0.45), 0 4px 12px rgb(0 0 0 / 0.3),
+    0 12px 32px rgb(0 0 0 / 0.42);
+  --shadow-dock:
+    0 0 0 1px rgb(255 255 255 / 0.08), 0 4px 16px rgb(0 0 0 / 0.45);
+
+  /* Radius scale — maps cleanly onto Adwaita with zero component edits:
+     sm 4px (small chips) / md 6px (small controls) / lg 8px (buttons, entries)
+     / xl 12px (cards, dialogs) / window 12px (GNOME 47 window corner). */
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-window: var(--radius-window);
+
+  /* Easing — `--ease-*` IS a real Tailwind v4 namespace, so these generate
+     `ease-out-quad` etc. automatically. (Durations cannot; see :root.) */
+  --ease-out-quad: cubic-bezier(
+    0.25,
+    0.46,
+    0.45,
+    0.94
+  ); /* Clutter EASE_OUT_QUAD */
+  --ease-out-cubic: cubic-bezier(0.215, 0.61, 0.355, 1);
+  --ease-in-out-quad: cubic-bezier(0.455, 0.03, 0.515, 0.955);
+  --ease-emphasized: cubic-bezier(
+    0.05,
+    0.7,
+    0.1,
+    1
+  ); /* enter: fast start, long settle */
+  --ease-exit: cubic-bezier(0.3, 0, 0.8, 0.15);
+
+  /* Typography — mapped explicitly so the next/font variables win deterministically.
+     Without these, `font-sans` resolves against Tailwind's default stack and the
+     next/font value only applies by source-order luck. `--font-heading` was
+     referenced by three components but never defined anywhere, so `font-heading`
+     compiled to nothing. */
+  --font-sans: var(--font-sans);
+  --font-heading: var(--font-sans);
+  --font-mono: var(--font-mono);
+}
+
+/* GNOME headerbar: an opaque panel with a dark hairline beneath it. GTK4 does
+   not frost its window chrome — only the shell (dock, top bar) is translucent. */
+@utility headerbar {
+  background-color: var(--headerbar);
+  color: var(--headerbar-foreground);
+  box-shadow: 0 1px 0 0 var(--headerbar-border);
+}
+
+/* Unfocused headerbar. GTK dims this down to the window background so the
+   focused window is unambiguous at a glance. */
+@utility headerbar-backdrop {
+  background-color: var(--headerbar-backdrop);
+  color: var(--headerbar-backdrop-foreground);
+  box-shadow: 0 1px 0 0 rgb(0 0 0 / 0.35);
+}
+
+/* The only translucent surfaces in the app: dock and top bar. */
+@utility shell-blur {
+  background-color: var(--dock);
+  -webkit-backdrop-filter: blur(var(--dock-blur));
+  backdrop-filter: blur(var(--dock-blur));
+  border-color: var(--dock-border);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground text-sm/6; /* 14px ~ Adwaita's 11pt body */
+  }
+
+  html {
+    @apply font-sans;
+  }
+
+  /* Adwaita's scale is much tighter than Tailwind's defaults and uses bold, never
+     extrabold: title-1 20pt bold, title-2/3 15pt bold, title-4 13pt bold. Only
+     light negative tracking — Ubuntu Sans is already tight, and heavy tracking
+     looks wrong on it. Safe to shrink: every marketing and auth heading already
+     overrides its size at the call site. */
+  h1 {
+    @apply text-[1.75rem]/tight font-bold tracking-[-0.01em] text-balance text-foreground-strong;
+  }
+  h2 {
+    @apply text-xl/snug font-bold tracking-[-0.005em] text-foreground-strong;
+  }
+  h3 {
+    @apply text-base/snug font-bold text-foreground-strong;
+  }
+  h4 {
+    @apply text-sm/snug font-semibold text-foreground-strong;
+  }
+
+  ::selection {
+    background-color: var(--selection);
+    color: var(--selection-foreground);
+  }
+}
+
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-text-fill-color: var(--foreground-strong);
+  caret-color: var(--foreground-strong);
+  -webkit-background-clip: text;
+  background-clip: text;
+  transition: background-color 0s 600000s;
+}
+
+/* Zeroing the duration tokens kills every CSS transition that consumes them,
+   which is the whole reason they are tokens. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-instant: 0ms;
+    --duration-fast: 0ms;
+    --duration-normal: 0ms;
+    --duration-slow: 0ms;
+    --duration-slower: 0ms;
+  }
+
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}

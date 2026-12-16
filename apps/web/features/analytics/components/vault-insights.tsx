@@ -1,6 +1,6 @@
 "use client";
 
-import { Skeleton } from "@/components/ui/skeleton";
+import { Skeleton } from "@cloudvault/ui/components/skeleton";
 import { formatBytes } from "@/lib/format";
 import { Clapperboard, Copy, Trash2 } from "lucide-react";
 import { useStorageBreakdown } from "../hooks/use-storage-breakdown";

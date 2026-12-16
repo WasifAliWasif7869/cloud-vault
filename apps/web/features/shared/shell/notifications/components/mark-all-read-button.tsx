@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import { CheckCheckIcon } from "lucide-react";
 import { useMarkAllNotificationsRead } from "../hooks/use-mark-all-notifications-read";
 import { useUnreadNotificationsCount } from "../hooks/use-unread-notifications-count";

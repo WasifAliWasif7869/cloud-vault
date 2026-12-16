@@ -1,12 +1,15 @@
 import { z } from "zod/v4";
-import { MAX_MESSAGE_LENGTH } from "../lib/chat";
 
-export const messageSchema = z.object({
-  content: z
-    .string()
-    .trim()
-    .min(1, "Write a message first")
-    .max(MAX_MESSAGE_LENGTH, "Keep it under 20,000 characters"),
-});
+export const createMessageSchema = (maxLength: number) =>
+  z.object({
+    content: z
+      .string()
+      .trim()
+      .min(1, "Write a message first")
+      .max(
+        maxLength,
+        `Keep it under ${maxLength.toLocaleString("en-US")} characters`,
+      ),
+  });
 
-export type MessageFormValues = z.infer<typeof messageSchema>;
+export type MessageFormValues = z.infer<ReturnType<typeof createMessageSchema>>;

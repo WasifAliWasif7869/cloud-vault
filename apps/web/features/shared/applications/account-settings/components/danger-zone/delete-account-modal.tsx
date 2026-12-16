@@ -4,7 +4,7 @@ import ErrorFallback from "@/components/shared/error-fallback";
 import { FormProvider } from "@/components/shared/form";
 import IconChip from "@/components/shared/icon-chip";
 import InputWithIcon from "@/components/shared/input-with-icon";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import {
   Dialog,
   DialogContent,
@@ -12,7 +12,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@cloudvault/ui/components/dialog";
 import { useGetProfile } from "@/hooks/use-get-profile";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
 import { Lock, Mail, TriangleAlertIcon } from "lucide-react";

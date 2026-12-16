@@ -1,20 +1,24 @@
 import NextLink from "next/link";
-import { Button } from "@/components/ui/button";
-import type { PlanId } from "@/lib/plans";
+import { Button } from "@cloudvault/ui/components/button";
+import type { Plan } from "@/lib/plans";
+import { getPublicSettings } from "@/lib/public-settings";
 import { ROUTES } from "@/lib/routes";
-import { FEATURED_PLAN_ID, PLAN_CTA_LABEL } from "../../lib/pricing";
+import { FEATURED_PLAN_ID, getPlanCtaLabel } from "../../lib/pricing";
 
-export default function PricingCta({ planId }: { planId: PlanId }) {
+export default async function PricingCta({ plan }: { plan: Plan }) {
+  const { features } = await getPublicSettings();
+  if (!features.signups) return null;
+
   return (
     <Button
       variant="outline"
       size="xl"
       nativeButton={false}
       render={<NextLink href={ROUTES.AUTH_SIGN_UP} />}
-      data-featured={planId === FEATURED_PLAN_ID || undefined}
+      data-featured={plan.id === FEATURED_PLAN_ID || undefined}
       className="w-full data-featured:border-transparent data-featured:bg-primary data-featured:text-primary-foreground data-featured:hover:bg-primary/90"
     >
-      {PLAN_CTA_LABEL[planId]}
+      {getPlanCtaLabel(plan)}
     </Button>
   );
 }

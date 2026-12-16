@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import { useDownloadStore } from "@/stores/use-download-store";
 import { ChevronDown, DownloadCloud, Trash2 } from "lucide-react";
 import { isActiveDownload } from "../lib/download-format";

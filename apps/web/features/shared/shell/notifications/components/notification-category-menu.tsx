@@ -1,13 +1,13 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+} from "@cloudvault/ui/components/dropdown-menu";
 import { useNotificationsPanel } from "@/stores/use-notifications-panel";
 import { ChevronDownIcon } from "lucide-react";
 import {

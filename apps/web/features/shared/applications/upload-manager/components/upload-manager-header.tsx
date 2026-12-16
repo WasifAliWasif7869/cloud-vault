@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import { useUploadStore } from "@/stores/use-upload-store";
 import { ChevronDown, CloudUpload, Trash2 } from "lucide-react";
 import { DismissUploadsButton } from "./dismiss-uploads-button";

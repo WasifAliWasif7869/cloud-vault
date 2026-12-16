@@ -1,7 +1,7 @@
 "use client";
 
 import EmptyState from "@/components/shared/empty-state";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import { useAiChatStore } from "@/stores/use-ai-chat-store";
 import { BotMessageSquareIcon } from "lucide-react";
 import { EXAMPLE_PROMPTS } from "../../lib/chat";

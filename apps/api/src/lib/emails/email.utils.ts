@@ -1,3 +1,4 @@
+import { formatAmount } from "@cloudvault/settings";
 import { TZDate } from "@date-fns/tz";
 import { format } from "date-fns";
 import type { UserCardType } from "../../db/models/user.model.js";
@@ -38,7 +39,7 @@ export const maskEmail = (email: string) => {
 
 export const formatStorage = (bytes: number) => `${(bytes / GIGABYTE).toLocaleString("en-US")} GB`;
 
-export const formatPrice = (amountInCents: number) => `$${(amountInCents / 100).toFixed(2)}`;
+export const formatPrice = (amountInMinorUnits: number) => formatAmount(amountInMinorUnits / 100);
 
 export const formatBillingDate = (periodEndInSeconds: number | null) =>
   periodEndInSeconds ? format(new Date(periodEndInSeconds * 1000), BILLING_DATE_FORMAT) : "Not scheduled";

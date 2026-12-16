@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import { RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { useGetConnectors } from "../hooks/use-get-connectors";

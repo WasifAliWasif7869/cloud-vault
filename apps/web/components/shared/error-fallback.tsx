@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import { UserFacingError } from "@/lib/errors";
 import axios from "axios";
 import { RotateCcw, TriangleAlertIcon } from "lucide-react";

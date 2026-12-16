@@ -2,6 +2,7 @@ import BrowserAppIcon from "@/components/icons/browser-app-icon";
 import Logo from "@/components/icons/logo";
 import SettingsAppIcon from "@/components/icons/settings-app-icon";
 import type { WindowColor } from "@/lib/floating-window-constants";
+import type { FeatureFlags, FeatureKey } from "@cloudvault/settings";
 import type { WindowRect } from "@/stores/use-windows-store";
 import { BarChart2, BotMessageSquare, Sparkles } from "lucide-react";
 import Loader from "@/components/shared/loader";
@@ -43,6 +44,7 @@ export interface ShellApp {
   color: WindowColor;
   render: ReactNode;
   rect?: Partial<WindowRect>;
+  feature?: FeatureKey;
 }
 
 export const SHELL_APPS: ShellApp[] = [
@@ -60,6 +62,7 @@ export const SHELL_APPS: ShellApp[] = [
     Icon: BrowserAppIcon,
     color: "blue",
     render: <BrowserApp />,
+    feature: "browser",
   },
   {
     id: "smart-search",
@@ -68,6 +71,7 @@ export const SHELL_APPS: ShellApp[] = [
     color: "teal",
     render: <SemanticSearch />,
     rect: { width: 900, height: 680 },
+    feature: "smartSearch",
   },
   {
     id: "ai-chat",
@@ -76,6 +80,7 @@ export const SHELL_APPS: ShellApp[] = [
     color: "indigo",
     render: <AiChat />,
     rect: { width: 1100, height: 720 },
+    feature: "aiChat",
   },
   {
     id: "analytics",
@@ -95,3 +100,6 @@ export const SHELL_APPS: ShellApp[] = [
 ];
 
 export const SHELL_APP_IDS = new Set(SHELL_APPS.map((app) => app.id));
+
+export const isShellAppEnabled = (app: ShellApp, features: FeatureFlags) =>
+  !app.feature || features[app.feature];

@@ -1,4 +1,4 @@
-import { TabsContent } from "@/components/ui/tabs";
+import { TabsContent } from "@cloudvault/ui/components/tabs";
 import NotificationsSectionBody from "../notifications/notifications-section-body";
 
 export default function NotificationsSection() {

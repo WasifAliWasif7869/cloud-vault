@@ -1,4 +1,4 @@
-import { Image } from "@/components/shared/image";
+import { Image } from "@cloudvault/ui/components/image";
 import { ImageOffIcon } from "lucide-react";
 import type { PropsWithChildren } from "react";
 import type { ChatBlock } from "../../../lib/chat";

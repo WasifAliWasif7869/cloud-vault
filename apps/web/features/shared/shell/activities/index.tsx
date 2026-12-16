@@ -5,7 +5,7 @@ import { useActivitiesOverlay } from "@/stores/use-activities-overlay";
 import { useWindowsStore } from "@/stores/use-windows-store";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { AnimatePresence, motion } from "motion/react";
-import { SHELL_APPS } from "../lib/apps";
+import { useShellApps } from "../hooks/use-shell-apps";
 import AppGridItem from "./app-grid-item";
 import RunningWindowCard from "./running-window-card";
 
@@ -13,6 +13,7 @@ export default function ActivitiesOverlay() {
   const open = useActivitiesOverlay((state) => state.open);
   const close = useActivitiesOverlay((state) => state.close);
   const mounted = useWindowsStore((state) => state.mounted);
+  const apps = useShellApps();
 
   useHotkey("Escape", close, { enabled: open });
 
@@ -39,7 +40,7 @@ export default function ActivitiesOverlay() {
               </div>
             )}
             <div className="flex flex-wrap justify-center gap-4">
-              {SHELL_APPS.map((app) => (
+              {apps.map((app) => (
                 <AppGridItem key={app.id} app={app} />
               ))}
             </div>

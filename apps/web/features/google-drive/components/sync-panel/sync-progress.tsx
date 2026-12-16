@@ -1,4 +1,4 @@
-import { ProgressBar } from "@/components/ui/progress-bar";
+import { ProgressBar } from "@cloudvault/ui/components/progress-bar";
 import { formatBytes } from "@/lib/format";
 import type { ConnectorStats } from "../../lib/connectors";
 

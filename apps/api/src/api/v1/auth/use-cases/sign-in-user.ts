@@ -2,6 +2,7 @@ import bcrypt from "bcrypt";
 import UserModel from "../../../../db/models/user.model.js";
 import { AppError } from "../../../../lib/app-error.js";
 import type { SignInValues } from "../auth.schemas.js";
+import { assertNotSuspended } from "../auth.shared.js";
 
 export const signInUser = async (values: SignInValues) => {
   const user = await UserModel.findOne({
@@ -18,5 +19,6 @@ export const signInUser = async (values: SignInValues) => {
     throw AppError.badRequest("Invalid Credentials");
   }
 
+  assertNotSuspended(user);
   return user.toObject();
 };

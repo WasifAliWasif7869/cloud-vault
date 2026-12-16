@@ -6,8 +6,8 @@ import {
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
+} from "@cloudvault/ui/components/card";
+import { Skeleton } from "@cloudvault/ui/components/skeleton";
 import { formatBytes } from "@/lib/format";
 import { useStorageBreakdown } from "../hooks/use-storage-breakdown";
 import { CATEGORY_COLOR } from "../lib/analytics";

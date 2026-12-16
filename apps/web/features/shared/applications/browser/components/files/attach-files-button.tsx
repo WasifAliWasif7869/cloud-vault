@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import { useBrowserStore } from "@/stores/use-browser-store";
 import { Loader2, Paperclip } from "lucide-react";
 import { useChooseFiles } from "../../hooks/use-choose-files";

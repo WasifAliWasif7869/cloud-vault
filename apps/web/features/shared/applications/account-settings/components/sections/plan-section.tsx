@@ -1,4 +1,4 @@
-import { TabsContent } from "@/components/ui/tabs";
+import { TabsContent } from "@cloudvault/ui/components/tabs";
 import PlanSectionBody from "../plan/plan-section-body";
 import PlanSectionHeader from "../plan/plan-section-header";
 

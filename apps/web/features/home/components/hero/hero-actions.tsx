@@ -1,18 +1,23 @@
 import NextLink from "next/link";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
+import { getPublicSettings } from "@/lib/public-settings";
 import { ROUTES } from "@/lib/routes";
 
-export default function HeroActions() {
+export default async function HeroActions() {
+  const { features } = await getPublicSettings();
+
   return (
     <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-      <Button
-        size="xl"
-        variant="brand"
-        nativeButton={false}
-        render={<NextLink href={ROUTES.AUTH_SIGN_UP} />}
-      >
-        Create your vault
-      </Button>
+      {features.signups && (
+        <Button
+          size="xl"
+          variant="brand"
+          nativeButton={false}
+          render={<NextLink href={ROUTES.AUTH_SIGN_UP} />}
+        >
+          Create your vault
+        </Button>
+      )}
       <Button
         size="xl"
         variant="outline"

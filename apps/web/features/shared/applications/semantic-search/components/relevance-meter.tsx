@@ -1,4 +1,4 @@
-import { Badge } from "@/components/ui/badge";
+import { Badge } from "@cloudvault/ui/components/badge";
 import { relevanceLevel } from "../lib/smart-search";
 
 export default function RelevanceMeter({ relevance }: { relevance: number }) {

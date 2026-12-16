@@ -1,8 +1,8 @@
-import { CHAT_HISTORY_LIMIT } from "../../../../config/constants.js";
 import ChatModel from "../../../../db/models/chat.model.js";
 import ChatMessageModel, { type ChatAttachment, type ChatBlock } from "../../../../db/models/chat-message.model.js";
 import { runChatCompletion } from "../../../../lib/chat/chat.providers.js";
 import type { ChatRunEvent, ChatTurn } from "../../../../lib/chat/chat.types.js";
+import { getSettings } from "../../../../lib/settings/index.js";
 import { countUserDocuments } from "../../analytics/analytics.shared.js";
 import { getStorageUsage } from "../../profile/use-cases/get-storage-usage.js";
 import { serializeChatMessageForClient } from "../chat.serializer.js";
@@ -14,7 +14,11 @@ import type { PreparedChatTurn } from "./prepare-chat-turn.js";
 
 const loadContext = async (chatId: PreparedChatTurn["chat"]["_id"]) => {
   const [recent, withFiles] = await Promise.all([
-    ChatMessageModel.find({ chatId }).select("-attachments").sort({ createdAt: -1 }).limit(CHAT_HISTORY_LIMIT).lean(),
+    ChatMessageModel.find({ chatId })
+      .select("-attachments")
+      .sort({ createdAt: -1 })
+      .limit(getSettings().chat.historyLimit)
+      .lean(),
     ChatMessageModel.find({ chatId, "attachments.0": { $exists: true } })
       .select("attachments")
       .sort({ createdAt: 1 })

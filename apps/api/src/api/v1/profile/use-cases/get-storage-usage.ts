@@ -1,9 +1,10 @@
 import mongoose from "mongoose";
 import DocumentsModel from "../../../../db/models/documents.model.js";
+import { getUserLimits } from "../../../../lib/limits/index.js";
 
 type StorageUsageAggregation = { used: number };
 
-export const getStorageUsage = async (user: Pick<AuthUserType, "_id" | "subscription">) => {
+export const getStorageUsage = async (user: Pick<AuthUserType, "_id" | "subscription" | "limitOverrides">) => {
   const [usage] = await DocumentsModel.aggregate<StorageUsageAggregation>([
     {
       $match: {
@@ -17,7 +18,7 @@ export const getStorageUsage = async (user: Pick<AuthUserType, "_id" | "subscrip
     { $project: { _id: 0, used: 1 } },
   ]);
 
-  const total = user.subscription.totalStorageBytes;
+  const total = getUserLimits(user).storageBytes;
   const used = usage?.used ?? 0;
 
   return { used, total, available: Math.max(total - used, 0) };

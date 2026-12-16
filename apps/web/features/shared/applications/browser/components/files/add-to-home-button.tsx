@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import { FolderDown, Loader2 } from "lucide-react";
 import { useAddToHome } from "../../hooks/use-add-to-home";
 

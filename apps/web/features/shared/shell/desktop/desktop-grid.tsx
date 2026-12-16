@@ -1,10 +1,10 @@
 "use client";
 
-import { ContextMenuTrigger } from "@/components/ui/context-menu";
+import { ContextMenuTrigger } from "@cloudvault/ui/components/context-menu";
 import { type DesktopCell, useShellLayout } from "@/stores/use-shell-layout";
 import { type DragEvent, useRef, useState } from "react";
 import { useDesktopGridSize } from "../hooks/use-desktop-grid-size";
-import { SHELL_APPS } from "../lib/apps";
+import { useShellApps } from "../hooks/use-shell-apps";
 import {
   DESKTOP_APP_DRAG_TYPE,
   DESKTOP_GRID,
@@ -35,6 +35,7 @@ export default function DesktopGrid() {
   const gridRef = useRef<HTMLElement>(null);
   const gridSize = useDesktopGridSize(gridRef);
   const desktopCells = useShellLayout((state) => state.desktopCells);
+  const apps = useShellApps();
   const [dropCell, setDropCell] = useState<DesktopCell | null>(null);
 
   const cellOf = (appId: string) => {
@@ -83,7 +84,7 @@ export default function DesktopGrid() {
       }}
       onDrop={handleDrop}
     >
-      {SHELL_APPS.map((app) => (
+      {apps.map((app) => (
         <DesktopIcon key={app.id} app={app} cell={cellOf(app.id)} />
       ))}
       {dropCell && (

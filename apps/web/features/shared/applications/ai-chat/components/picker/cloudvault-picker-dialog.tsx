@@ -1,7 +1,7 @@
 "use client";
 
 import IconChip from "@/components/shared/icon-chip";
-import { Button } from "@/components/ui/button";
+import { Button } from "@cloudvault/ui/components/button";
 import {
   Dialog,
   DialogClose,
@@ -10,7 +10,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog";
+} from "@cloudvault/ui/components/dialog";
 import { useAiChatStore } from "@/stores/use-ai-chat-store";
 import { CloudIcon } from "lucide-react";
 import AttachSelectedButton from "./attach-selected-button";
