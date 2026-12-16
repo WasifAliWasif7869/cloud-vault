@@ -4,6 +4,7 @@ import { useAiChatStore } from "@/stores/use-ai-chat-store";
 import AssistantBubble from "./assistant-bubble";
 import MessageBlocks from "./blocks/message-blocks";
 import LiveMeta from "./live-meta";
+import MarkdownContent from "./markdown-content";
 
 export default function StreamingReply() {
   const text = useAiChatStore((state) => state.stream?.text ?? "");
@@ -13,9 +14,7 @@ export default function StreamingReply() {
     <AssistantBubble>
       <div aria-live="polite" aria-busy="true">
         {text ? (
-          <p className="text-sm whitespace-pre-wrap wrap-anywhere text-foreground after:ml-0.5 after:inline-block after:h-4 after:w-1.5 after:translate-y-0.5 after:animate-pulse after:rounded-sm after:bg-primary after:content-['']">
-            {text}
-          </p>
+          <MarkdownContent markdown={text} isStreaming />
         ) : (
           <div
             className="flex items-center gap-1 py-2"

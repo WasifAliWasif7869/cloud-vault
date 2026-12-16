@@ -2,6 +2,7 @@ import { Badge } from "@cloudvault/ui/components/badge";
 import { TriangleAlertIcon } from "lucide-react";
 import type { ChatMessage } from "../../lib/chat";
 import AssistantBubble from "./assistant-bubble";
+import CopyReplyButton from "./copy-reply-button";
 import MessageBlocks from "./blocks/message-blocks";
 import MarkdownContent from "./markdown-content";
 import MessageMeta from "./message-meta";
@@ -34,6 +35,9 @@ export default function AssistantMessage({
       <div className="flex flex-wrap items-center gap-2">
         {message.status === "stopped" ? (
           <Badge variant="warning">Stopped</Badge>
+        ) : null}
+        {message.content && message.status !== "error" ? (
+          <CopyReplyButton text={message.content} />
         ) : null}
         {message.meta ? <MessageMeta meta={message.meta} /> : null}
       </div>

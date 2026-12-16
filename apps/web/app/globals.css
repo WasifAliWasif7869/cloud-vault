@@ -4,6 +4,8 @@
 @import "driver.js/dist/driver.css" layer(components);
 @plugin "@tailwindcss/typography";
 @import "@cloudvault/ui/theme.css";
+@source "../node_modules/streamdown/dist/*.js";
+@source "../node_modules/@streamdown/code/dist/*.js";
 
 /* Auth panel backdrop: Canonical's aubergine canvas lit by an orange glow.
    color-mix(in oklab) rather than sRGB alpha — alpha compositing drains the
@@ -82,6 +84,7 @@
 
 @theme inline {
   --animate-equalizer: equalizer 1.1s ease-in-out infinite;
+  --color-sidebar: var(--surface-3);
 
   @keyframes equalizer {
     0%,
