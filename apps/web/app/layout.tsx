@@ -1,5 +1,5 @@
 import { Ubuntu_Sans, Ubuntu_Sans_Mono } from "next/font/google";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import NuqsProvider from "../providers/nuqs-provider";
 import ReactQueryProvider from "../providers/react-query-provider";
@@ -9,6 +9,8 @@ import SocketProvider from "@/providers/socket-provider";
 import GlobalSocketEvents from "@/providers/global-socket-events";
 import MotionProvider from "@/providers/motion-provider";
 import { Suspense } from "react";
+import ServiceWorkerRegistration from "@/providers/service-worker-registration";
+import { APP_BACKGROUND_COLOR } from "@/lib/constants";
 
 export const metadata: Metadata = {
   title: {
@@ -24,12 +26,23 @@ export const metadata: Metadata = {
     "secure files",
     "Cloud Vault",
   ],
+  applicationName: "CloudVault",
+  appleWebApp: {
+    capable: true,
+    title: "CloudVault",
+    statusBarStyle: "black",
+  },
   openGraph: {
     title: "Cloud Vault",
     description:
       "Securely store, manage, and sync your files with Cloud Vault. Connect your Google Drive for real-time synchronization and centralized file management.",
     type: "website",
   },
+};
+
+export const viewport: Viewport = {
+  themeColor: APP_BACKGROUND_COLOR,
+  colorScheme: "dark",
 };
 
 /* Variable fonts — deliberately no `weight` key, which loads the full axis, so
@@ -61,6 +74,7 @@ export default function RootLayout({
         <MotionProvider>
           <NuqsProvider>
             <ToasterProvider />
+            <ServiceWorkerRegistration />
             <Suspense fallback={null}>
               <NavigationStack />
             </Suspense>
