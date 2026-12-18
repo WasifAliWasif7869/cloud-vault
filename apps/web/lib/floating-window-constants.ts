@@ -3,8 +3,6 @@ export const FLOATING_WINDOW_MIN_HEIGHT = 320;
 export const FLOATING_WINDOW_DEFAULT_WIDTH = 880;
 export const FLOATING_WINDOW_DEFAULT_HEIGHT = 560;
 
-// GNOME windows share one neutral chrome — apps distinguish themselves with
-// a small accent (headerbar icon tint, focus ring), not a tinted window body.
 const WINDOW_ACCENT_PRESETS = {
   indigo: "#7d81f0",
   violet: "#c185f0",

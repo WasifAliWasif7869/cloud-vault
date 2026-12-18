@@ -13,9 +13,6 @@ export default function Browser() {
   const endSession = useBrowserStore((state) => state.endSession);
   const { data } = useGetProfile();
 
-  // Closing the window unmounts this app, which is what ends the session:
-  // a persistent one hands its tabs over for next time, an anonymous one
-  // drops everything. Minimizing only hides the window, so it stays alive.
   useEffect(() => {
     return () => {
       disconnectBrowser();

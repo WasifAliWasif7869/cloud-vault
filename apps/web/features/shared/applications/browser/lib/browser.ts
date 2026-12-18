@@ -39,11 +39,6 @@ export const NATIVE_CHROME_UI = true;
 
 export const isAnonymous = (mode: BrowserMode | null) => mode === "anonymous";
 
-/**
- * Accepts what a user would actually type — "example.com", "example.com/path"
- * or a full URL — and returns a normalized absolute URL, or null when the input
- * cannot be read as an address.
- */
 export const normalizeUrl = (input: string) => {
   const trimmed = input.trim();
   if (!trimmed) return null;
@@ -64,10 +59,6 @@ export const displayUrl = (url: string) =>
 
 const SEARCH_URL = "https://duckduckgo.com/?q=";
 
-/**
- * What the address bar does with a submission: an address is opened as typed,
- * anything else becomes a search. Null only when there was nothing to act on.
- */
 export const toNavigableUrl = (input: string) => {
   const address = normalizeUrl(input);
   if (address) return address;
@@ -93,7 +84,6 @@ const SHORTCUT_TONES = [
   "bg-file-pdf/15 text-file-pdf",
 ] as const;
 
-/** Stable per-site tint, so a shortcut keeps its colour across renders. */
 export const shortcutTone = (url: string) => {
   const host = hostnameOf(url);
   let hash = 0;
@@ -111,13 +101,8 @@ export interface RemoteScreen {
   height: number;
 }
 
-/** Fallback only: the worker reports its real geometry when a session starts. */
 export const REMOTE_VIEWPORT: RemoteScreen = { width: 1920, height: 1080 };
 
-/**
- * Maps a pointer position on the rendered video onto the remote screen,
- * accounting for the letterboxing `object-fit: contain` adds.
- */
 export const getRemoteCoords = (
   video: HTMLVideoElement,
   clientX: number,

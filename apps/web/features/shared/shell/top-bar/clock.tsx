@@ -7,7 +7,6 @@ function subscribe(onStoreChange: () => void) {
   return () => clearInterval(id);
 }
 
-// Floored to the second so the component only re-renders when the display changes
 function getSecondSnapshot() {
   return Math.floor(Date.now() / 1000);
 }

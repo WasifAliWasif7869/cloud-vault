@@ -215,4 +215,3 @@ export default function ProfileAvatar() {
   );
 }
 
-// TODO: Read and understand the code

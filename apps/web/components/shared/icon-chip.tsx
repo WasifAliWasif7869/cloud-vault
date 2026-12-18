@@ -3,11 +3,6 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-/**
- * A square, tinted surface holding an icon. Used wherever an icon needs a
- * colored backdrop chip (modal headers, list leading icons, status markers)
- * so the tint/foreground pairing is defined once per `tone`.
- */
 const iconChipVariants = cva(
   "inline-flex shrink-0 items-center justify-center rounded-lg",
   {

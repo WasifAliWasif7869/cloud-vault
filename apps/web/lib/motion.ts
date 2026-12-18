@@ -1,14 +1,5 @@
 import type { Transition, Variants } from "motion/react";
 
-/**
- * Motion scale, mirroring the `--duration-*` and `--ease-*` tokens in
- * app/globals.css. CSS owns the canonical values; this module restates them in
- * seconds for `motion`, which cannot read CSS custom properties cheaply at
- * animation time. `assertMotionTokensInSync` below guards the drift.
- *
- * Grounded in GNOME: WINDOW_ANIMATION_TIME is 250ms, most Clutter transitions
- * are 200ms, and the standard curve is EASE_OUT_QUAD. Nothing goes over 400ms.
- */
 export const DURATION = {
   instant: 0.07,
   fast: 0.12,
@@ -26,11 +17,8 @@ export const EASE = {
 } as const satisfies Record<string, [number, number, number, number]>;
 
 export const SPRING = {
-  /** Window open / restore / maximize. Settles without visible overshoot. */
   window: { type: "spring", stiffness: 340, damping: 32, mass: 0.9 },
-  /** Dock icons, pips, small controls. */
   snappy: { type: "spring", stiffness: 520, damping: 38, mass: 0.7 },
-  /** Layout/FLIP reflows — softer, because many elements move at once. */
   layout: { type: "spring", stiffness: 220, damping: 30, mass: 1 },
 } as const satisfies Record<string, Transition>;
 
@@ -43,14 +31,12 @@ export const TWEEN = {
 
 export const INSTANT: Transition = { duration: 0 };
 
-/** Generic enter/exit for popovers, bars and panels. */
 export const FADE_RISE: Variants = {
   initial: { opacity: 0, y: 6 },
   animate: { opacity: 1, y: 0, transition: TWEEN.enter },
   exit: { opacity: 0, y: 4, transition: TWEEN.exit },
 };
 
-/** Open / close / minimize choreography for floating windows. */
 export const WINDOW_VARIANTS: Variants = {
   initial: { opacity: 0, scale: 0.92 },
   animate: {
@@ -68,13 +54,6 @@ export const WINDOW_VARIANTS: Variants = {
   },
 };
 
-/**
- * Warn in development if the CSS duration tokens and the constants above drift
- * apart. Neither `tsc` nor eslint can see a CSS custom property, so without
- * this the two halves of the motion scale can diverge silently.
- *
- * Skipped under reduced motion, where the CSS tokens are deliberately zeroed.
- */
 export function assertMotionTokensInSync() {
   if (
     process.env.NODE_ENV === "production" ||

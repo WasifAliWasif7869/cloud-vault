@@ -4,10 +4,6 @@ import UserModel from "../../db/models/user.model.js";
 import { formatBytes, tryFn } from "../global-functions.js";
 import { notifyUser } from "./notify-user.js";
 
-/**
- * Sends the "storage almost full" alert once each time usage crosses the threshold. The flag resets
- * when usage drops back below it (after deleting files or upgrading), so the next crossing alerts again.
- */
 export const checkStorageAlert = async (userId: string) => {
   const [error] = await tryFn(async () => {
     const user = await UserModel.findById(userId).select("subscription limitOverrides storageAlertSentAt").lean();

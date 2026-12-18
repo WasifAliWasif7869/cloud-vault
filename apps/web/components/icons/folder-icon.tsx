@@ -1,9 +1,6 @@
 import { useId } from "react";
 
 export default function FolderIcon(props: SVGProps) {
-  /* The gradient ids used to be global constants on an icon that renders dozens
-     of times per page. That only worked because every instance was identical —
-     a single tinted folder would have leaked its gradient to all of them. */
   const id = useId();
   const backGradient = `folder-back-${id}`;
   const frontGradient = `folder-front-${id}`;

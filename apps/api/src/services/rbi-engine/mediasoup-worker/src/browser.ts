@@ -11,8 +11,6 @@ type PersistentContextOptions = NonNullable<Parameters<typeof chromium.launchPer
 
 const SINGLETON_FILES = ["SingletonLock", "SingletonSocket", "SingletonCookie"];
 
-// An unnavigated tab is reported to the client as having no URL at all, which
-// is what makes it render its own new-tab screen rather than a blank page.
 const BLANK_URL = "about:blank";
 const NEW_TAB_TITLE = "New tab";
 const NATIVE_NEW_TAB = "chrome://newtab/";
@@ -34,8 +32,6 @@ const DISABLE_PASSKEYS = `(() => {
   }
 })();`;
 
-// A container killed mid-flight leaves a SingletonLock symlink -> "<host>-<pid>" behind,
-// and Chromium then refuses the profile. Drop it only when nothing owns it any more.
 const clearStaleLocks = async (userDataDir: string) => {
   const target = await readlink(join(userDataDir, "SingletonLock")).catch(() => null);
   if (target === null) return;

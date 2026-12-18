@@ -45,8 +45,6 @@ export const viewport: Viewport = {
   colorScheme: "dark",
 };
 
-/* Variable fonts — deliberately no `weight` key, which loads the full axis, so
-   font-medium/font-semibold render real weights instead of snapping to 400/700. */
 const ubuntuSans = Ubuntu_Sans({
   subsets: ["latin"],
   variable: "--font-sans",

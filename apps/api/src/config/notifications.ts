@@ -19,7 +19,6 @@ type NotificationEventDefinition = {
   title: string;
   description: string;
   defaults: Record<NotificationChannel, boolean>;
-  /** Channels that always deliver, so users can't miss account-critical alerts. */
   required?: NotificationChannel[];
 };
 

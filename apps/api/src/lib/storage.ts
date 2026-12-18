@@ -78,11 +78,6 @@ export const getFileText = async (key: string) => {
   return await object.Body.transformToString();
 };
 
-/**
- * Initiates a multipart upload and returns the generated `uploadId`.
- * The `uploadId` must be persisted and later used to presign each part and
- * to complete (or abort) the upload.
- */
 export const createMultipartUpload = async (key: string, contentType?: string) => {
   const createCommand = new CreateMultipartUploadCommand({
     Bucket: config.r2BucketName,
@@ -96,10 +91,6 @@ export const createMultipartUpload = async (key: string, contentType?: string) =
   return result.UploadId;
 };
 
-/**
- * Presigns a single `UploadPart` request for an in-progress multipart upload.
- * `partNumber` is 1-based, matching the part numbers the client uploads.
- */
 export const generateUploadPartUrl = async (key: string, uploadId: string, partNumber: number) => {
   const uploadPart = new UploadPartCommand({
     Bucket: config.r2BucketName,
@@ -140,8 +131,6 @@ export const generateMultiPartUpload = async ({
     Bucket: config.r2BucketName,
     Key: bucketKey,
     ContentType: mimeType || undefined,
-    // ChecksumType: "FULL_OBJECT",
-    // ChecksumAlgorithm: "SHA256",
     Metadata: {
       [CHECKSUM_METADATA_KEY]: hash,
     },
@@ -195,8 +184,6 @@ export const completeMultiPartUpload = async ({
       Bucket: config.r2BucketName,
       Key: bucketKey,
       UploadId: uploadId,
-      // ChecksumSHA256: hash,
-      // ChecksumType: "FULL_OBJECT",
       MultipartUpload: {
         Parts: sortedParts,
       },

@@ -239,10 +239,6 @@ const establish = async () => {
   }
 };
 
-/**
- * A session is provisioned lazily — the first address the user opens pays for
- * it, so opening the app or a new tab costs nothing on the backend.
- */
 export const connectBrowser = async () => {
   if (live) return;
   connecting ??= establish().finally(() => {

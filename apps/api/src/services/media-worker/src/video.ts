@@ -24,7 +24,6 @@ const AUDIO_GROUP = "audio";
 const LANGUAGE_CODE = /^[a-z]{2,3}(-[a-z0-9]+)*$/i;
 const languageNames = new Intl.DisplayNames(["en"], { type: "language" });
 const CAPTIONS_DIR = "captions";
-// Bitmap formats (PGS, VobSub, DVB) can't be converted to WebVTT without OCR.
 const TEXT_SUBTITLE_CODECS = new Set(["subrip", "srt", "ass", "ssa", "webvtt", "mov_text", "text", "subviewer"]);
 
 interface ProbeResult {
@@ -121,8 +120,6 @@ export const runProcess = (command: string, args: string[], onStdout?: (chunk: s
     child.on("error", reject);
     child.on("close", (code) => {
       if (code === 0) resolve(stdout);
-      // ffmpeg prefixes input errors with the full presigned URL; drop its query string so the
-      // actual reason survives log truncation and the signature never lands in logs.
       else reject(new Error(`${command} exited with code ${code}: ${stderr.replace(SIGNED_QUERY, "$1")}`));
     });
   });
@@ -247,7 +244,6 @@ const extractCaptions = async (url: string, outputDir: string, tracks: SubtitleT
       ]),
     ]);
   } catch (error) {
-    // Captions are optional; a broken subtitle stream must not fail the whole video.
     console.warn("caption extraction failed, continuing without captions", {
       error: (error as Error).message.slice(0, 300),
     });

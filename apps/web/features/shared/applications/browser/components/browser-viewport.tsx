@@ -64,8 +64,6 @@ function SessionState() {
       <NativeDisconnectedState />
     );
   }
-  // A tab with no address is a new tab, live session or not: the user picks
-  // where to go from here rather than landing on someone's home page.
   if (!activeTab?.url) return <NewTabPage />;
   if (stream) return <BrowserScreen stream={stream} />;
   return <DisconnectedState url={activeTab.url} />;

@@ -9,8 +9,6 @@ import { PropsWithChildren, type CSSProperties } from "react";
 import type { WindowRect } from "@/stores/use-windows-store";
 import { FloatingWindowContext } from "./context";
 
-// Edges are thin strips; corners are small squares stacked above the edges so
-// the diagonal cursor/behavior wins where they overlap.
 const RESIZE_HANDLES: { dir: ResizeDirection; className: string }[] = [
   { dir: "t", className: "top-0 inset-x-0 h-1.5 cursor-ns-resize" },
   { dir: "b", className: "bottom-0 inset-x-0 h-1.5 cursor-ns-resize" },

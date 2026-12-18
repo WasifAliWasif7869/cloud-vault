@@ -6,7 +6,7 @@ export async function calculateFileSHA256(
 ): Promise<string> {
   const hasher = await createSHA256();
 
-  const CHUNK_SIZE = 10 * 1024 * 1024; // 10MB chunks
+  const CHUNK_SIZE = 10 * 1024 * 1024;
   let offset = 0;
 
   while (offset < file.size) {

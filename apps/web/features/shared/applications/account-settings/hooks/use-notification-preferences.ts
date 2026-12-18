@@ -77,7 +77,6 @@ export const useUpdateNotificationPreference = () => {
       );
       return { previous };
     },
-    // Rollback lives in onSettled so the global mutation onError toast still shows the error.
     onSettled: (response, error, _payload, context) => {
       if (error) {
         queryClient.setQueryData(

@@ -13,8 +13,6 @@ export default function BrowserShell() {
     (state) => state.setKeyboardCaptured,
   );
 
-  // Anything focused in here — the remote screen or the address bar — owns the
-  // keyboard, so the desktop's global hotkeys stay out of the way.
   return (
     <div
       className="flex h-full min-h-0 flex-col"

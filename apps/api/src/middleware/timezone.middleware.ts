@@ -13,10 +13,6 @@ export const isValidTimezone = (timezone: string) => {
   }
 };
 
-/**
- * Clients send their IANA zone so date bucketing lines up with the user's own
- * calendar days. Anything missing or unrecognised falls back to UTC.
- */
 export const timezoneMiddleware = (req: Request, _res: Response, next: NextFunction) => {
   const header = req.headers[TIMEZONE_HEADER];
   const timezone = typeof header === "string" ? header.trim() : "";

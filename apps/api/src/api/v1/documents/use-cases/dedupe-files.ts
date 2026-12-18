@@ -13,15 +13,11 @@ type DuplicateGroup = {
   fileIds: mongoose.Types.ObjectId[];
 };
 
-// Files are created before their document is stitched, so a freshly inserted
-// record legitimately sits at refCount 0 for a moment. Only sweep older ones.
 const ORPHAN_GRACE_PERIOD = 24 * 60 * 60 * 1000;
 
 const mergeGroup = async (survivor: StoredFile, duplicates: StoredFile[]) => {
   const duplicateIds = duplicates.map((duplicate) => duplicate._id);
 
-  // The survivor may not have had its thumbnail generated yet while a duplicate
-  // has. Adopt those derived artifacts instead of deleting them.
   const donor = survivor.thumbnail ? null : duplicates.find((duplicate) => duplicate.thumbnail);
   if (donor) {
     await FileModel.updateOne(
@@ -57,7 +53,6 @@ export const dedupeStoredFiles = async () => {
 
   let mergedFiles = 0;
   for (const group of groups) {
-    // Oldest record wins so the surviving bucket key is the longest-lived one.
     const candidates = (await FileModel.find({ _id: { $in: group.fileIds } })
       .sort({ createdAt: 1 })
       .lean()) as StoredFile[];

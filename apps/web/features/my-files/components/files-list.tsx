@@ -45,8 +45,6 @@ export default function FilesList({ files }: { files: DocumentItem[] }) {
     files,
     containerRef,
     getColumnCount: getCount,
-    // Disable navigation/open shortcuts while renaming so keystrokes go to the
-    // editable name instead of moving the selection.
     enabled: editingId === null && deletingIds === null && movingIds === null,
     onStartEditing: setEditingId,
     onDelete: requestDelete,

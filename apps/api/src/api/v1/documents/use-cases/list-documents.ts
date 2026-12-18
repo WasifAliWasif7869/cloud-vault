@@ -79,7 +79,7 @@ export const listDocuments = async (user: AuthUserType, params: ListDocumentsPar
   const uploadedRootId = user.rootFolderId.toString();
 
   const filterParams: QueryFilter<DocumentsModelType> = { userId };
-  if (search) filterParams.name = { $regex: search || "", $options: "i" }; // 'i' makes it case-insensitive
+  if (search) filterParams.name = { $regex: search || "", $options: "i" };
 
   if (userSentId) {
     filterParams.parentId = userSentId;

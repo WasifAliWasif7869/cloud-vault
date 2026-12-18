@@ -1,13 +1,4 @@
 #!/usr/bin/env node
-/**
- * Parses the design tokens out of app/globals.css and checks every documented
- * foreground/background pair against WCAG 2.1 contrast thresholds.
- *
- * Neither `tsc` nor eslint can see a colour token, so this is the only
- * automated gate on the theme. Run it after any edit to the `:root` block.
- *
- *   node scripts/contrast-check.mjs
- */
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
@@ -24,7 +15,6 @@ for (const [, name, value] of rootBlock.matchAll(
   raw.set(name, value.trim());
 }
 
-/** Resolve `var(--x)` chains down to a literal. */
 const resolveVar = (value, depth = 0) => {
   if (depth > 10) return value;
   const match = /^var\((--[\w-]+)\)$/.exec(value.trim());
@@ -33,7 +23,6 @@ const resolveVar = (value, depth = 0) => {
   return next === undefined ? value.trim() : resolveVar(next, depth + 1);
 };
 
-/** #rgb | #rrggbb | rgb(r g b) | rgb(r g b / a) -> { r, g, b, a } */
 const parseColor = (input) => {
   const value = resolveVar(input).replace(/\/\*.*?\*\//g, "").trim();
 
@@ -67,7 +56,6 @@ const parseColor = (input) => {
   return null;
 };
 
-/** Composite a possibly-translucent colour over an opaque one. */
 const over = (fg, bg) =>
   fg.a >= 1
     ? fg
@@ -101,9 +89,7 @@ const SURFACES = [
   "--surface-5",
 ];
 
-/** [foreground, background, minimum, label] */
 const PAIRS = [
-  // Body text across the whole elevation ladder.
   ...SURFACES.flatMap((s) => [
     ["--foreground", s, 4.5],
     ["--foreground-strong", s, 4.5],
@@ -111,7 +97,6 @@ const PAIRS = [
     ["--primary-text", s, 3, "large/UI text"],
   ]),
 
-  // On-fill pairs: ink sitting on a saturated status colour.
   ["--primary-foreground", "--primary", 4.5],
   ["--destructive-foreground", "--destructive", 4.5],
   ["--success-foreground", "--success", 4.5],
@@ -119,14 +104,12 @@ const PAIRS = [
   ["--info-foreground", "--info", 4.5],
   ["--brand-logo-foreground", "--brand-logo", 4.5],
 
-  // Status text variants on the two surfaces they actually appear on.
   ...["--destructive-text", "--success-text", "--warning-text", "--info-text"]
     .flatMap((t) => [
       [t, "--surface-1", 4.5],
       [t, "--surface-2", 4.5],
     ]),
 
-  // Categorical palettes only need to be distinguishable, not readable.
   ...["1", "2", "3", "4", "5", "6"].map((n) => [
     `--chart-${n}`,
     "--surface-1",

@@ -30,12 +30,6 @@ interface IpApiResponse {
 
 const GEO_LOOKUP_TIMEOUT_MS = 5000;
 
-/**
- * Resolves an IP address to basic geo info via ipapi.co. This performs an
- * external HTTP request, so it must only be called off the request hot path
- * (e.g. when creating a session) — never inside per-request middleware.
- * Returns null when the IP is missing, private/reserved, or the lookup fails.
- */
 export const getGeoLocation = async (ip: string | null): Promise<GeoLocation | null> => {
   if (!ip) return null;
 
@@ -52,8 +46,6 @@ export const getGeoLocation = async (ip: string | null): Promise<GeoLocation | n
     console.error("Geo lookup failed:", err);
     return null;
   }
-  // ipapi.co reports failures (invalid/reserved IP, rate limit) with an
-  // `error: true` body and a 200 status, so the status code alone isn't enough.
   if (!data || data.error) {
     if (data?.error) console.error("Geo lookup rejected:", data.reason);
     return null;

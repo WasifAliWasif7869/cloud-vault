@@ -25,14 +25,10 @@ interface BrowserStore {
   mode: BrowserMode | null;
   tabs: BrowserTab[];
   activeTabId: string | null;
-  /** Kept aside so a persistent session can be resumed after the window closes. */
   persistedTabs: BrowserTab[];
   connection: BrowserConnection;
   stream: MediaStream | null;
-  /** CSS cursor the remote page asks for, painted locally over the video. */
   cursor: string;
-  /** True while the remote screen holds focus, so every key belongs to it and
-   * the desktop's global hotkeys must stand down. */
   keyboardCaptured: boolean;
   showBookmarksBar: boolean;
   toggleBookmarksBar: () => void;
@@ -44,7 +40,6 @@ interface BrowserStore {
   setStream: (stream: MediaStream | null) => void;
   setCursor: (cursor: string) => void;
   setKeyboardCaptured: (keyboardCaptured: boolean) => void;
-  /** The worker owns tabs while a session is live; mirror its list here. */
   syncRemoteTabs: (tabs: BrowserTab[], activeTabId: string | null) => void;
   startSession: (mode: BrowserMode) => void;
   endSession: () => void;

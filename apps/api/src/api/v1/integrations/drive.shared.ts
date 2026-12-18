@@ -166,7 +166,6 @@ export const createDriveClientForConnector = (connector: ConnectorDocument): Dri
 };
 
 export const invalidateDriveAuth = async (connector: ConnectorDocument, errorCode: ConnectorErrorCode) => {
-  // Returns the pre-update document, so we only notify on the transition into the error state.
   const previous = await ConnectorModel.findByIdAndUpdate(connector.id, {
     $set: {
       accessToken: null,

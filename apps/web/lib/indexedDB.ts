@@ -2,8 +2,6 @@ import { openDB } from "idb";
 
 const uploadsStore = "uploads";
 
-/** A resumable upload persisted across reloads: the file handle plus the
- * metadata needed to continue uploading without re-picking the file. */
 export interface StoredUpload {
   hash: string;
   handler: FileSystemFileHandle;
@@ -20,7 +18,6 @@ const getDB = async () => {
     const DB = await openDB("cloudVault", 2, {
       upgrade(db) {
         if (!db.objectStoreNames.contains(uploadsStore)) {
-          // Keyed by hash — the content hash uniquely identifies an upload.
           db.createObjectStore(uploadsStore, { keyPath: "hash" });
         }
       },

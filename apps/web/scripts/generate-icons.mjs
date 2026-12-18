@@ -1,13 +1,4 @@
 #!/usr/bin/env node
-/**
- * Builds the favicon, Apple touch icon, PWA icons and the email logo from the
- * same logo the boot splash renders (components/icons/logo.tsx), using the --brand-logo
- * colours from the shared theme so every icon matches the in-app loader.
- *
- * Run it after changing the logo or its colours:
- *
- *   node scripts/generate-icons.mjs
- */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";

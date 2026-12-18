@@ -22,10 +22,6 @@ const HEADER_HEIGHT = 46;
 const FOCUS_TARGET = "[data-media-player]";
 const DRAG_IGNORE_SELECTOR = "button, a, input, select, textarea, [role=button]";
 
-// Drag/resize write straight to the DOM every frame (no React state), then
-// commit the final rect back to the store on release. React only re-renders
-// on gesture start/end, not per pointer move — a per-frame setState here
-// would re-render every mounted window, including any live <video>.
 export const useWindowGeometry = ({
   id,
   rect,

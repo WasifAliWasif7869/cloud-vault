@@ -81,42 +81,20 @@ export const config = {
   resendApiKey: requireEnv("RESEND_API_KEY"),
   resendFromEmail: process.env.RESEND_FROM_EMAIL ?? "CloudVault <onboarding@resend.dev>",
   rbi: {
-    // One worker container is launched per user on demand. These settings
-    // drive that lifecycle; there is no long-running shared worker any more.
-    //
-    // The image dockerode launches for each user's isolated browser.
     workerImage: process.env.RBI_WORKER_IMAGE ?? "cloudvault/rbi-worker:latest",
-    // Shared with every worker: without it the worker rejects every call.
     workerSecret: requireEnv("RBI_WORKER_SECRET"),
-    // How this backend reaches a worker's published signalling port. 127.0.0.1
-    // when the backend runs on the host; host.docker.internal from a container.
     workerReachHost: process.env.RBI_WORKER_REACH_HOST ?? "127.0.0.1",
-    // Host interface the per-user containers publish their ports on. 127.0.0.1
-    // keeps them host-local (dev); 0.0.0.0 is needed when the backend reaches
-    // them over host.docker.internal from inside compose.
     publishHost: process.env.RBI_PUBLISH_HOST ?? "127.0.0.1",
-    // Address handed to the browser in ICE candidates and the input WS URL: it
-    // must be reachable from the user's browser, not from this backend.
     announcedIp: process.env.MEDIASOUP_ANNOUNCED_IP ?? "127.0.0.1",
-    // Playwright channel the worker launches. Branded Chrome ("chrome") is what
-    // Google accepts sign-in from; set empty to fall back to bundled Chromium.
     browserChannel: process.env.RBI_BROWSER_CHANNEL ?? "chrome",
-    // Tabs reopened from the user's previous session; 0 turns tab restore off.
     maxRestoredTabs: Number(process.env.RBI_MAX_RESTORED_TABS ?? "8"),
-    // Largest single CloudVault file that can be copied into the browser's Home.
     maxImportBytes: Number(process.env.RBI_MAX_IMPORT_BYTES ?? String(512 * 1024 * 1024)),
-    // Concurrency cap: new sessions past this get a 503. ~1.5 cores each at 1080p60.
     maxContainers: Number(process.env.RBI_MAX_CONTAINERS ?? "4"),
-    // A container with no connected client for this long is torn down.
     idleTimeoutMs: Number(process.env.RBI_IDLE_TIMEOUT_MS ?? String(5 * 60 * 1000)),
-    // Host port pools. Each container takes one slot: a single signalling port
-    // and a contiguous slice of media ports, both published on the host.
     signalPortMin: Number(process.env.RBI_SIGNAL_PORT_MIN ?? "4200"),
     mediaPortMin: Number(process.env.RBI_MEDIA_PORT_MIN ?? "40000"),
     mediaPortsPerContainer: Number(process.env.RBI_MEDIA_PORTS_PER_CONTAINER ?? "10"),
   },
-  // Set in production (e.g. ".yourdomain.com") so the media Worker on a sibling
-  // subdomain receives the session cookie. Leave unset on localhost.
   sessionCookieDomain: process.env.SESSION_COOKIE_DOMAIN || undefined,
   mediaCdn: {
     url: requireEnv("MEDIA_CDN_URL").replace(/\/$/, ""),

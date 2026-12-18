@@ -16,10 +16,6 @@ type NotifyUserInput = {
   inApp?: InboxNotification;
 };
 
-/**
- * Delivers an event on every channel the user has enabled for it. Failures are logged, never thrown,
- * so a notification can't break the action that triggered it.
- */
 export const notifyUser = async ({ userId, event, email, emailOptions, inApp }: NotifyUserInput) => {
   const [error] = await tryFn(async () => {
     const user = await UserModel.findById(userId).select("name email notificationPreferences").lean();

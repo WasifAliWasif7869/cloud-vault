@@ -1,8 +1,3 @@
-/**
- * Typed error used by the service layer to signal an HTTP failure.
- * Services throw these; `errorMiddleware` translates them into responses,
- * keeping controllers and services free of `res.*` handling for failures.
- */
 export class AppError extends Error {
   statusCode: number;
 

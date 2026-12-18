@@ -14,11 +14,8 @@ export const EMPTY_SELECTION: DocumentSelection = {
 
 interface DocumentSelectionStore {
   byLocation: Record<string, DocumentSelection>;
-  /** Replace the selection with a single id (plain click / arrow nav). */
   selectOnly: (location: string, id: string) => void;
-  /** Add/remove one id, keeping the rest (Ctrl/Cmd-click). */
   toggle: (location: string, id: string) => void;
-  /** Select the contiguous range between the anchor and `id` (Shift-click). */
   selectRange: (
     location: string,
     id: string,

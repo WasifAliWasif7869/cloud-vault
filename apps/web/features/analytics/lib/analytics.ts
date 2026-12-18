@@ -67,10 +67,6 @@ export const formatBucketLabel = (
 
 const BYTE_UNITS = ["B", "KB", "MB", "GB", "TB"] as const;
 
-/**
- * Formats every tick in the same unit as the axis maximum so the scale reads
- * consistently instead of mixing MB and GB on one axis.
- */
 export const createByteAxisFormatter = (maxBytes: number) => {
   const unitIndex = Math.min(
     BYTE_UNITS.length - 1,

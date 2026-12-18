@@ -18,10 +18,6 @@ export const categorizeMimeType = (mimeType: string | null): FileCategory => {
   return match ? match[0] : "other";
 };
 
-/**
- * Only documents backed by a stored blob occupy the user's quota. Google Drive
- * documents live in Google's storage and carry no fileId, so they never match.
- */
 export const storedFilesMatch = (userId: string) => ({
   userId: new mongoose.Types.ObjectId(userId),
   type: "file",
@@ -29,7 +25,6 @@ export const storedFilesMatch = (userId: string) => ({
   source: { $ne: "GoogleDrive" },
 });
 
-/** Collapses documents that share a blob so deduplicated bytes are counted once. */
 export const DEDUPE_BY_BLOB = {
   $group: {
     _id: "$fileId",

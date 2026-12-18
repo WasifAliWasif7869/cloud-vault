@@ -22,9 +22,7 @@ export interface WindowState {
   id: string;
   meta: {
     title: string;
-    /** Groups multiple windows under one dock entry. Defaults to `id`. */
     appId?: string;
-    /** Accent tint for the window. Omit to get a random accent. */
     color?: WindowColor;
   };
   data?: unknown;
@@ -51,15 +49,12 @@ const topVisibleWindow = (
 
 interface WindowsStore {
   byId: Record<string, WindowState>;
-  /** Render order — append-only. Map over this in JSX, never `order`. */
   mounted: string[];
-  /** Z-order, back to front. Consume only as `order.indexOf(id) + 1`. */
   order: string[];
   focusedId: string | null;
   openWindow: (window: OpenWindowInput) => void;
   closeWindow: (id: string) => void;
   focusWindow: (id: string) => void;
-  /** GNOME dock semantics: not running → launch is openWindow; running+unfocused → raise; running+focused → minimize. */
   activateWindow: (id: string) => void;
   toggleMinimize: (id: string) => void;
   toggleMaximize: (id: string) => void;

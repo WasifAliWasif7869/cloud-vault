@@ -2,7 +2,6 @@ import type { NextConfig } from "next";
 
 const backendUrl = new URL(process.env.NEXT_PUBLIC_BASE_BACKEND_URL!);
 const nextConfig: NextConfig = {
-  /* config options here */
   typedRoutes: true,
   transpilePackages: ["@cloudvault/ui"],
   images: {

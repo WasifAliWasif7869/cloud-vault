@@ -15,8 +15,6 @@ export const config = {
   session: {
     max: num(process.env.RBI_MAX_SESSIONS, 4),
     idleMs: num(process.env.RBI_SESSION_IDLE_MS, 5 * 60 * 1000),
-    // Blank by default: a new tab is the client's own new-tab screen, and the
-    // first address the user types is what the worker actually navigates to.
     startUrl: process.env.RBI_START_URL ?? "",
   },
 

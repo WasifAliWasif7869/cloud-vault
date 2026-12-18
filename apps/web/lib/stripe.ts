@@ -4,10 +4,6 @@ const publishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
 
 export const stripePromise = publishableKey ? loadStripe(publishableKey) : null;
 
-/* The Elements iframe is cross-origin, so it cannot inherit the page's font.
-   It has to be handed the source explicitly or it silently falls back to a
-   system stack — which is why "Segoe UI" appeared to work here: it was just
-   installed on the client. */
 export const stripeFonts = [
   {
     cssSrc:
@@ -15,9 +11,6 @@ export const stripeFonts = [
   },
 ];
 
-// Appends an alpha channel to a 6-digit hex token, matching the app's 0.18
-// `-muted` tint convention (see app/globals.css) without needing a dedicated
-// --primary-muted token that only Stripe would ever consume.
 const withAlpha = (hex: string, alpha: number) =>
   hex.length === 7
     ? `${hex}${Math.round(alpha * 255)
@@ -25,10 +18,6 @@ const withAlpha = (hex: string, alpha: number) =>
         .padStart(2, "0")}`
     : hex;
 
-/* Elements can't read CSS custom properties, so the app's own design tokens
-   are read back at call time via getComputedStyle instead of duplicating
-   them as hex literals that would silently drift from app/globals.css.
-   Caller must be client-only (document is required). */
 export function buildStripeAppearance(): Appearance {
   const style = getComputedStyle(document.documentElement);
   const token = (name: string) => style.getPropertyValue(name).trim();

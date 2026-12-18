@@ -7,9 +7,6 @@
 @source "../node_modules/streamdown/dist/*.js";
 @source "../node_modules/@streamdown/code/dist/*.js";
 
-/* Auth panel backdrop: Canonical's aubergine canvas lit by an orange glow.
-   color-mix(in oklab) rather than sRGB alpha — alpha compositing drains the
-   chroma out of Ubuntu orange and leaves brown. */
 @utility bg-auth-gradient {
   background-image:
     radial-gradient(
@@ -29,7 +26,6 @@
     );
 }
 
-/* Marketing hero canvas: a wider, top-lit sibling of bg-auth-gradient. */
 @utility bg-hero-gradient {
   background-image:
     radial-gradient(
@@ -49,9 +45,6 @@
     );
 }
 
-/* Desktop wallpaper: a generated Yaru-style aubergine-to-orange mesh, built
-   entirely from tokens so it never drifts from the accent and stays
-   licence-clean (real Yaru wallpapers are CC BY-SA and need attribution). */
 @utility bg-wallpaper-gradient {
   background-image:
     radial-gradient(
@@ -108,8 +101,6 @@
   }
 }
 
-/* Scroll-linked entrance for the landing page. Progressive enhancement only:
-   browsers without scroll-driven animations render the final state directly. */
 @utility reveal {
   @supports (animation-timeline: view()) {
     animation: reveal-rise linear both;

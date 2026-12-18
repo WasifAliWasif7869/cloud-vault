@@ -14,9 +14,6 @@ import {
 import FileTypeIcon from "@/components/icons/files-cons/file-type-icon";
 import { resolveFileType } from "./file-type-icon/file-type";
 
-// A "normal" character is a letter, number, punctuation or space — i.e. valid
-// to type into a name. Control keys (Backspace, arrows, etc.) report a multi-
-// character `key` and are left alone.
 const PRINTABLE = /^[\p{L}\p{N}\p{P}\p{Zs}]$/u;
 
 export const DocumentName = ({
@@ -34,8 +31,6 @@ export const DocumentName = ({
 }) => {
   const { mutate: rename } = useRenameDocument();
 
-  // Focus and select the text the moment the span becomes editable. The
-  // activeElement guard keeps re-renders from resetting the caret mid-edit.
   const focusOnEdit = (node: HTMLSpanElement | null) => {
     if (!node || !isEditing || document.activeElement === node) return;
     node.focus();
@@ -48,7 +43,6 @@ export const DocumentName = ({
 
   const commit = (node: HTMLSpanElement) => {
     const next = (node.textContent ?? "").trim();
-    // Never persist an empty name; revert when blank or unchanged.
     if (!next || next === name) node.textContent = name;
     else rename({ documentId, name: next });
     onStopEditing();
@@ -59,22 +53,18 @@ export const DocumentName = ({
 
     if (e.key === "Enter") {
       e.preventDefault();
-      // Keep Enter from reaching the global "Enter opens folder" hotkey
-      // (a document-level listener) — while editing it must only rename.
       e.nativeEvent.stopImmediatePropagation();
-      e.currentTarget.blur(); // commits via onBlur
+      e.currentTarget.blur();
       return;
     }
     if (e.key === "Escape") {
       e.preventDefault();
       e.nativeEvent.stopImmediatePropagation();
-      e.currentTarget.textContent = name; // revert, then exit on blur
+      e.currentTarget.textContent = name;
       e.currentTarget.blur();
       return;
     }
 
-    // Block single-character keys that aren't a normal letter/number/character.
-    // Shortcuts (Ctrl/Cmd/Alt) and control keys are allowed through.
     const isShortcut = e.ctrlKey || e.metaKey || e.altKey;
     if (e.key.length === 1 && !isShortcut && !PRINTABLE.test(e.key)) {
       e.preventDefault();

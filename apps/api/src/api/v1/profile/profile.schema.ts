@@ -6,7 +6,6 @@ import { signInSchema, signUpSchema } from "../auth/auth.schemas.js";
 
 const ALLOWED_IMAGE_MIME_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
-// Reuse express-fileupload's UploadedFile type; only validate what we care about at runtime
 const profileImageFileSchema = z
   .custom<UploadedFile>(
     (val) => typeof val === "object" && val !== null && typeof (val as UploadedFile).mimetype === "string",
@@ -20,7 +19,6 @@ const profileImageFileSchema = z
   .refine((file) => ALLOWED_IMAGE_MIME_TYPES.includes(file.mimetype), "Profile image must be a JPEG, PNG, WebP or GIF");
 
 export const profileSchema = signUpSchema.omit({ password: true, otp: true, email: true }).extend({
-  // Either a freshly uploaded file or an existing image URL/path
   profileImage: z.union([profileImageFileSchema, z.string()]).nullish(),
 });
 
