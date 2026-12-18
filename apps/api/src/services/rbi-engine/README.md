@@ -23,7 +23,7 @@ to the pixel changing on screen, zero dropped frames, zero audio concealment.
 │    media│      input│         │                           │   └ input WebSocket → CDP      │
 └─────────┼───────────┼─────────┘                           └────────┼──────────┬────────────┘
           │           └──────────── ws://…/input?token= ─────────────┘          │
-          └────────────────── WebRTC (UDP 40000-40049) ───────────────────────────┘
+          └──────────── WebRTC (UDP/TCP, the container's media-port slice) ───────┘
 ```
 
 Signalling goes through the backend so it can authenticate. Media and input go straight
@@ -185,7 +185,8 @@ receiver.playoutDelayHint = 0; // legacy name, older Chrome
 
 ## 5. Input, and the cursor
 
-Mouse, keys, navigation and tab commands go over the input WebSocket into CDP. Keys use
+Mouse, keys, navigation and tab commands go over the input WebSocket into CDP (or, with
+`RBI_NATIVE_UI`, an XTEST helper so Chrome's own UI works). Keys use
 Playwright's keyboard (it owns the `code → virtual key` table) and fall back to raw CDP
 for names it does not know.
 
@@ -326,4 +327,4 @@ and grow with cache. A "clear browsing data" endpoint (`docker volume rm` on the
 | `src/api/v1/browser/`                                        | Authenticated signalling proxy                      |
 | `src/services/rbi-engine/container-manager.ts`               | Per-user container lifecycle (the only Docker caller) |
 | `src/services/rbi-engine/worker-client.ts`                   | Secret and owner headers                            |
-| `cloud-vault-frontend/features/shared/applications/browser/` | The client app                                      |
+| `apps/web/features/shared/applications/browser/`             | The client app                                      |

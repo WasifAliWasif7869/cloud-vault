@@ -39,7 +39,7 @@ a different program with a different import convention:
 
 ```sh
 npm run typecheck                    # in this directory
-pnpm run typecheck                   # from the backend root, covers both
+pnpm typecheck:worker                # from apps/api
 ```
 
 ## Two FFmpeg processes, on purpose
@@ -74,8 +74,8 @@ ballooned; reconnecting settles it.
 
 | Port | Purpose | Published |
 |---|---|---|
-| 4200 | Signalling (backend only) and the input WebSocket (browser) | yes |
-| 40000-40049 | One per connected client; WebRTC media | yes |
+| 4200 | Signalling (backend only) and the input WebSocket (browser). Published on the host as `RBI_SIGNAL_PORT_MIN` + slot | yes |
+| 40000-40049 | One per connected client; WebRTC media. The backend narrows this to a slice of `RBI_MEDIA_PORTS_PER_CONTAINER` ports per container and publishes it at `RBI_MEDIA_PORT_MIN` + slot × slice | yes |
 | 41000-41999 | FFmpeg → mediasoup ingest | no, container-internal |
 
 ## The profile volume
@@ -102,7 +102,8 @@ Nothing prunes these yet: they persist until removed by hand.
 
 ## Environment
 
-Everything is overridable from the backend `.env`; see `.env.example`. The ones that
-matter most: `RBI_MAX_SESSIONS` (concurrency cap), `RBI_WIDTH`/`RBI_HEIGHT`/`RBI_FRAMERATE`
+The backend sets these per container from its `.env` (see `.env.example`); the full list
+is in [README.md](README.md#configuration). The ones that matter most: `RBI_MAX_CONTAINERS`
+(concurrency cap, in the backend), `RBI_WIDTH`/`RBI_HEIGHT`/`RBI_FRAMERATE`
 (client follows automatically), `RBI_ALLOWED_ORIGINS`, and `MEDIASOUP_ANNOUNCED_IP`
 (must be reachable from the user's browser).
