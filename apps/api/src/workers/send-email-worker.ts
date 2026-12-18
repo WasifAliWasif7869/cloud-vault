@@ -1,17 +1,14 @@
 import { Worker } from "bullmq";
-import { config } from "../config/index.js";
 import type { SendEmailPayload } from "../lib/emails/email-templates.js";
 import { sendMail } from "../lib/resend-mail.js";
+import { workerConfig } from "../queues/queue.config.js";
 
 const sendEmailWorker = new Worker<SendEmailPayload>(
   "sendEmail",
   async (job) => {
     await sendMail(job.data);
   },
-  {
-    connection: { url: config.redisUrl },
-    concurrency: 5,
-  },
+  workerConfig({ concurrency: 5 }),
 );
 
 sendEmailWorker.on("completed", (job) => {

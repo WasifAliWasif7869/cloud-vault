@@ -1,6 +1,4 @@
 import { Queue } from "bullmq";
-import { config } from "../../../../config/index.js";
+import { queueConfig } from "../../../../queues/queue.config.js";
 
-export const computeChecksumQueue = new Queue<{ fileId: string }>("computeChecksum", {
-  connection: { url: config.redisUrl },
-});
+export const computeChecksumQueue = new Queue<{ fileId: string }>("computeChecksum", queueConfig());

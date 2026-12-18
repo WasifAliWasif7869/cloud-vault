@@ -1,11 +1,7 @@
 import { Queue } from "bullmq";
-import { defaultQueueConfig } from "../../../../queues/queue.config.js";
+import { queueConfig } from "../../../../queues/queue.config.js";
 
-export const driveWebhookRenewalQueue = new Queue("driveWebhookRenewal", {
-  ...defaultQueueConfig,
-  defaultJobOptions: {
-    ...defaultQueueConfig.defaultJobOptions,
-    attempts: 3,
-    backoff: { type: "exponential", delay: 60_000 },
-  },
-});
+export const driveWebhookRenewalQueue = new Queue(
+  "driveWebhookRenewal",
+  queueConfig({ attempts: 3, backoff: { type: "exponential", delay: 60_000 } }),
+);

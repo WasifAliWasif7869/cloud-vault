@@ -1,7 +1,7 @@
 import { Queue } from "bullmq";
 import type { Request } from "express";
 import AdminAuditLogModel, { type AdminAuditTarget } from "../../../db/models/admin-audit-log.model.js";
-import { defaultQueueConfig } from "../../../queues/queue.config.js";
+import { queueConfig } from "../../../queues/queue.config.js";
 
 export const ADMIN_QUEUES = [
   { name: "mediaProcessing", label: "Video processing" },
@@ -29,7 +29,7 @@ const queues = new Map<AdminQueueName, Queue>();
 export const getAdminQueue = (name: AdminQueueName) => {
   let queue = queues.get(name);
   if (!queue) {
-    queue = new Queue(name, defaultQueueConfig);
+    queue = new Queue(name, queueConfig());
     queues.set(name, queue);
   }
   return queue;

@@ -1,10 +1,26 @@
-import type { QueueOptions } from "bullmq";
+import type { DefaultJobOptions, QueueEventsOptions, QueueOptions, WorkerOptions } from "bullmq";
+import { COMPLETED_JOBS_RETENTION, FAILED_JOBS_RETENTION } from "../config/constants.js";
 import { config } from "../config/index.js";
 
-export const defaultQueueConfig: QueueOptions = {
-  connection: { url: config.redisUrl },
+const connection = { url: config.redisUrl };
+
+type JobOptions = Omit<DefaultJobOptions, "removeOnComplete" | "removeOnFail">;
+type WorkerConfig = Omit<WorkerOptions, "connection" | "removeOnComplete" | "removeOnFail">;
+
+export const queueConfig = (jobOptions: JobOptions = {}): QueueOptions => ({
+  connection,
   defaultJobOptions: {
-    removeOnComplete: { count: 10 },
-    removeOnFail: { count: 10 },
+    ...jobOptions,
+    removeOnComplete: COMPLETED_JOBS_RETENTION,
+    removeOnFail: FAILED_JOBS_RETENTION,
   },
-};
+});
+
+export const workerConfig = (options: WorkerConfig = {}): WorkerOptions => ({
+  ...options,
+  connection,
+  removeOnComplete: COMPLETED_JOBS_RETENTION,
+  removeOnFail: FAILED_JOBS_RETENTION,
+});
+
+export const queueEventsConfig = (): QueueEventsOptions => ({ connection });

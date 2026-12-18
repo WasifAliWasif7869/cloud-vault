@@ -1,11 +1,7 @@
 import { Queue } from "bullmq";
-import { defaultQueueConfig } from "../../../../queues/queue.config.js";
+import { queueConfig } from "../../../../queues/queue.config.js";
 
-export const driveThumbnailQueue = new Queue<{ connectorId: string }>("driveThumbnail", {
-  ...defaultQueueConfig,
-  defaultJobOptions: {
-    ...defaultQueueConfig.defaultJobOptions,
-    attempts: 5,
-    backoff: { type: "custom" },
-  },
-});
+export const driveThumbnailQueue = new Queue<{ connectorId: string }>(
+  "driveThumbnail",
+  queueConfig({ attempts: 5, backoff: { type: "custom" } }),
+);

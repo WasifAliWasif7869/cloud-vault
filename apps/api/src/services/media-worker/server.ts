@@ -25,8 +25,8 @@ const runJob = (data: MediaProcessingJob, onProgress: (percent: number) => void)
 const mediaProcessedQueue = new Queue<MediaProcessedJob>(MEDIA_PROCESSED_QUEUE, {
   connection,
   defaultJobOptions: {
-    removeOnComplete: { count: 10 },
-    removeOnFail: { count: 10 },
+    removeOnComplete: config.completedJobsRetention,
+    removeOnFail: config.failedJobsRetention,
     attempts: 5,
     backoff: { type: "exponential", delay: 1000 },
   },
@@ -60,7 +60,12 @@ const mediaWorker = new Worker<MediaProcessingJob>(
     const meta = await processMedia(job);
     await publishResult(job, { ok: true, meta });
   },
-  { connection, concurrency: config.concurrency },
+  {
+    connection,
+    concurrency: config.concurrency,
+    removeOnComplete: config.completedJobsRetention,
+    removeOnFail: config.failedJobsRetention,
+  },
 );
 
 mediaWorker.on("ready", async () => {

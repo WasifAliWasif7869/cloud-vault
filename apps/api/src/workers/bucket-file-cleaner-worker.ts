@@ -1,6 +1,6 @@
 import { Worker } from "bullmq";
-import { config } from "../config/index.js";
 import { deleteFileFromBucket, deleteFolderFromBucket } from "../lib/storage.js";
+import { workerConfig } from "../queues/queue.config.js";
 
 const bucketFileCleanerWorker = new Worker<{ key?: string; prefix?: string }>(
   "bucketFileCleaner",
@@ -8,7 +8,7 @@ const bucketFileCleanerWorker = new Worker<{ key?: string; prefix?: string }>(
     if (job.data.prefix) await deleteFolderFromBucket(job.data.prefix);
     if (job.data.key) await deleteFileFromBucket(job.data.key);
   },
-  { connection: { url: config.redisUrl } },
+  workerConfig(),
 );
 
 bucketFileCleanerWorker.on("failed", (job) => {

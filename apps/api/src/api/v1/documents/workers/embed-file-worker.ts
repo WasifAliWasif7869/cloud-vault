@@ -1,5 +1,6 @@
 import { Worker } from "bullmq";
 import { config } from "../../../../config/index.js";
+import { workerConfig } from "../../../../queues/queue.config.js";
 import { embedFile } from "../use-cases/embed-file.js";
 
 export const embedFileWorker = new Worker<{ fileId: string }>(
@@ -7,10 +8,7 @@ export const embedFileWorker = new Worker<{ fileId: string }>(
   async (job) => {
     return await embedFile(job.data.fileId);
   },
-  {
-    connection: { url: config.redisUrl },
-    concurrency: config.embedWorkerConcurrency,
-  },
+  workerConfig({ concurrency: config.embedWorkerConcurrency }),
 );
 
 embedFileWorker.on("completed", (job) => {

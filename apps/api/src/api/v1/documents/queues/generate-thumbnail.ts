@@ -1,6 +1,4 @@
 import { Queue } from "bullmq";
-import { config } from "../../../../config/index.js";
+import { queueConfig } from "../../../../queues/queue.config.js";
 
-export const generateThumbnailQueue = new Queue<{ fileId: string }>("generateThumbnail", {
-  connection: { url: config.redisUrl },
-});
+export const generateThumbnailQueue = new Queue<{ fileId: string }>("generateThumbnail", queueConfig());

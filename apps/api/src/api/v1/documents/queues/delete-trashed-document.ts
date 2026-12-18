@@ -2,21 +2,17 @@ import { Queue } from "bullmq";
 import UserModel from "../../../../db/models/user.model.js";
 import { tryFn } from "../../../../lib/global-functions.js";
 import { getUserLimits } from "../../../../lib/limits/index.js";
-import { defaultQueueConfig } from "../../../../queues/queue.config.js";
+import { queueConfig } from "../../../../queues/queue.config.js";
 
 export type DeleteTrashedDocumentPayload = {
   userId: string;
   documentId: string;
 };
 
-const deleteTrashedDocumentQueue = new Queue<DeleteTrashedDocumentPayload>("deleteTrashedDocument", {
-  ...defaultQueueConfig,
-  defaultJobOptions: {
-    ...defaultQueueConfig.defaultJobOptions,
-    attempts: 5,
-    backoff: { type: "exponential", delay: 60_000 },
-  },
-});
+const deleteTrashedDocumentQueue = new Queue<DeleteTrashedDocumentPayload>(
+  "deleteTrashedDocument",
+  queueConfig({ attempts: 5, backoff: { type: "exponential", delay: 60_000 } }),
+);
 
 const deletionJobId = ({ userId, documentId }: DeleteTrashedDocumentPayload) =>
   `delete-trashed:${userId}:${documentId}`;

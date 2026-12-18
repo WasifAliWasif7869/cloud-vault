@@ -1,11 +1,9 @@
 import { QueueEvents } from "bullmq";
-import { config } from "../../../../config/index.js";
+import { queueEventsConfig } from "../../../../queues/queue.config.js";
 import { mediaProcessingQueue } from "../queues/media-processing.js";
 import { broadcastProcessingProgress } from "../use-cases/broadcast-processing-progress.js";
 
-const mediaProcessingEvents = new QueueEvents("mediaProcessing", {
-  connection: { url: config.redisUrl },
-});
+const mediaProcessingEvents = new QueueEvents("mediaProcessing", queueEventsConfig());
 
 const relayProgress = async (jobId: string, progress: number) => {
   const job = await mediaProcessingQueue.getJob(jobId);

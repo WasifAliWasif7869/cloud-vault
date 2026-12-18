@@ -1,7 +1,7 @@
 import { Worker } from "bullmq";
-import { config } from "../../../../config/index.js";
 import type { StripeWebhookEvent } from "../../../../lib/stripe/stripe.types.js";
 import { resolveStripeEvent } from "../../../../lib/stripe/stripe.webhooks.js";
+import { workerConfig } from "../../../../queues/queue.config.js";
 import { syncUserSubscription } from "../payments.shared.js";
 
 const syncSubscriptionWorker = new Worker<{ event: StripeWebhookEvent }>(
@@ -15,9 +15,7 @@ const syncSubscriptionWorker = new Worker<{ event: StripeWebhookEvent }>(
       eventType: job.data.event.type,
     });
   },
-  {
-    connection: { url: config.redisUrl },
-  },
+  workerConfig(),
 );
 
 syncSubscriptionWorker.on("completed", (job) => {

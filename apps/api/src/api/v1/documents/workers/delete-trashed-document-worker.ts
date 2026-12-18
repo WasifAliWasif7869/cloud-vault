@@ -1,5 +1,5 @@
 import { Worker } from "bullmq";
-import { config } from "../../../../config/index.js";
+import { workerConfig } from "../../../../queues/queue.config.js";
 import type { DeleteTrashedDocumentPayload } from "../queues/delete-trashed-document.js";
 import { deleteExpiredTrashedDocument } from "../use-cases/delete-expired-trashed-document.js";
 
@@ -8,9 +8,7 @@ const deleteTrashedDocumentWorker = new Worker<DeleteTrashedDocumentPayload>(
   async (job) => {
     await deleteExpiredTrashedDocument(job.data);
   },
-  {
-    connection: { url: config.redisUrl },
-  },
+  workerConfig(),
 );
 
 deleteTrashedDocumentWorker.on("completed", (job) => {

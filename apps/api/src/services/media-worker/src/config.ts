@@ -18,6 +18,8 @@ const parseComputeBackend = (value: string): ComputeBackend => {
 const computeBackend = parseComputeBackend(process.env.COMPUTE_BACKEND ?? "local");
 
 export const config = {
+  completedJobsRetention: { count: 100, age: 24 * 60 * 60 },
+  failedJobsRetention: { count: 500, age: 7 * 24 * 60 * 60 },
   concurrency: num(process.env.MEDIA_WORKER_CONCURRENCY, 2),
   videoEncoder: process.env.MEDIA_VIDEO_ENCODER ?? "auto",
   r2AccessKeyId: requireEnv("CLOUDFLARE_R2_ACCESS_KEY_ID"),

@@ -1,5 +1,5 @@
 import { Worker } from "bullmq";
-import { config } from "../../../../config/index.js";
+import { workerConfig } from "../../../../queues/queue.config.js";
 import { computeStoredFileCrc32 } from "../zip-plan.shared.js";
 
 const computeChecksumWorker = new Worker<{ fileId: string }>(
@@ -7,10 +7,7 @@ const computeChecksumWorker = new Worker<{ fileId: string }>(
   async (job) => {
     await computeStoredFileCrc32(job.data.fileId);
   },
-  {
-    connection: { url: config.redisUrl },
-    concurrency: 2,
-  },
+  workerConfig({ concurrency: 2 }),
 );
 
 computeChecksumWorker.on("failed", (job, err) => {

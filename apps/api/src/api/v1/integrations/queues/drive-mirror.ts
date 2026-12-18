@@ -1,17 +1,13 @@
 import { Queue } from "bullmq";
 import DocumentsModel from "../../../../db/models/documents.model.js";
-import { defaultQueueConfig } from "../../../../queues/queue.config.js";
+import { queueConfig } from "../../../../queues/queue.config.js";
 
 export type DriveMirrorJob = { connectorId: string; userId: string; documentId: string; revision: string };
 
-export const driveMirrorQueue = new Queue<DriveMirrorJob>("driveMirror", {
-  ...defaultQueueConfig,
-  defaultJobOptions: {
-    ...defaultQueueConfig.defaultJobOptions,
-    attempts: 5,
-    backoff: { type: "custom" },
-  },
-});
+export const driveMirrorQueue = new Queue<DriveMirrorJob>(
+  "driveMirror",
+  queueConfig({ attempts: 5, backoff: { type: "custom" } }),
+);
 
 const driveMirrorJobId = ({ connectorId, documentId, revision }: Omit<DriveMirrorJob, "userId">) =>
   `drive-mirror-${connectorId}-${documentId}-${revision}`;

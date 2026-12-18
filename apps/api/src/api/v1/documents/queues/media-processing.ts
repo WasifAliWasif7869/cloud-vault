@@ -1,6 +1,6 @@
 import { Queue } from "bullmq";
 import { tryFn } from "../../../../lib/global-functions.js";
-import { defaultQueueConfig } from "../../../../queues/queue.config.js";
+import { queueConfig } from "../../../../queues/queue.config.js";
 
 export type MediaTarget = { kind: "file"; fileId: string } | { kind: "document"; userId: string; documentId: string };
 
@@ -37,14 +37,10 @@ export type MediaProcessedJob = MediaProcessingJob & {
   result: { ok: true; meta: VideoMeta | null } | { ok: false; error: string };
 };
 
-export const mediaProcessingQueue = new Queue<MediaProcessingJob>("mediaProcessing", {
-  ...defaultQueueConfig,
-  defaultJobOptions: {
-    ...defaultQueueConfig.defaultJobOptions,
-    attempts: 3,
-    backoff: { type: "exponential", delay: 30_000 },
-  },
-});
+export const mediaProcessingQueue = new Queue<MediaProcessingJob>(
+  "mediaProcessing",
+  queueConfig({ attempts: 3, backoff: { type: "exponential", delay: 30_000 } }),
+);
 
 const videoOutputPrefix = (sourceKey: string) => {
   const withoutExtension = sourceKey.replace(/\.[^./]+$/, "");

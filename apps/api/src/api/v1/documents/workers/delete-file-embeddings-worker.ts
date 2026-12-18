@@ -1,5 +1,5 @@
 import { Worker } from "bullmq";
-import { config } from "../../../../config/index.js";
+import { workerConfig } from "../../../../queues/queue.config.js";
 import { deleteFileEmbeddings } from "../use-cases/delete-file-embeddings.js";
 
 const deleteFileEmbeddingsWorker = new Worker<{ fileId: string }>(
@@ -7,7 +7,7 @@ const deleteFileEmbeddingsWorker = new Worker<{ fileId: string }>(
   async (job) => {
     await deleteFileEmbeddings(job.data.fileId);
   },
-  { connection: { url: config.redisUrl } },
+  workerConfig(),
 );
 
 deleteFileEmbeddingsWorker.on("failed", (job, err) => {

@@ -1,5 +1,5 @@
 import { Worker } from "bullmq";
-import { config } from "../../../../config/index.js";
+import { workerConfig } from "../../../../queues/queue.config.js";
 import { fileDedupQueue } from "../queues/file-dedup.js";
 import { dedupeStoredFiles } from "../use-cases/dedupe-files.js";
 
@@ -12,9 +12,7 @@ const fileDedupWorker = new Worker(
   async () => {
     return await dedupeStoredFiles();
   },
-  {
-    connection: { url: config.redisUrl },
-  },
+  workerConfig(),
 );
 
 fileDedupWorker.on("completed", (job) => {

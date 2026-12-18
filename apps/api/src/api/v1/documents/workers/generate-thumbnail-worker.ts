@@ -1,7 +1,7 @@
 import { Worker } from "bullmq";
-import { config } from "../../../../config/index.js";
 import FileModel from "../../../../db/models/file.model.js";
 import { detectMimeTypeFromKey } from "../../../../lib/storage.js";
+import { workerConfig } from "../../../../queues/queue.config.js";
 import { enqueueFileEmbedding } from "../embeddings.shared.js";
 import { enqueueVideoProcessing, mediaProcessingQueue } from "../queues/media-processing.js";
 import { notifyMediaOwners } from "../use-cases/apply-processed-media.js";
@@ -34,9 +34,7 @@ const generateThumbnailWorker = new Worker<{ fileId: string }>(
       await enqueueFileEmbedding({ ...file, mimeType });
     }
   },
-  {
-    connection: { url: config.redisUrl },
-  },
+  workerConfig(),
 );
 
 generateThumbnailWorker.on("completed", (job) => {
