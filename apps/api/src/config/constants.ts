@@ -1,4 +1,6 @@
 export const SESSION_ID_COOKIE_KEY = "sid";
+export const PENDING_LOGIN_COOKIE_KEY = "pending_login";
+export const PENDING_LOGIN_EXPIRY_TIME = 1000 * 15 * 60;
 export const MAX_SIMPLE_FILES_SIZE = 5 * 1024 * 1024;
 export const SESSION_EXPIRY_TIME = 1000 * 7 * 24 * 60 * 60;
 export const USER_CACHE_EXPIRY_TIME = 1000 * 60 * 60 * 24;
@@ -104,3 +106,20 @@ export const ZIP_ROUTES_PATH = "/api/v1/documents/zip";
 export const ZIP_PLAN_BODY_LIMIT = "5mb";
 export const COMPLETED_JOBS_RETENTION = { count: 100, age: 24 * 60 * 60 };
 export const FAILED_JOBS_RETENTION = { count: 500, age: 7 * 24 * 60 * 60 };
+export const RATE_LIMITS = {
+  api: { limit: 1200, windowSeconds: 60 },
+  session: { limit: 600, windowSeconds: 60 },
+  signInIp: { limit: 20, windowSeconds: 15 * 60 },
+  signInEmail: { limit: 10, windowSeconds: 15 * 60 },
+  signInCode: { limit: 30, windowSeconds: 15 * 60 },
+  signInCodeResend: { limit: 5, windowSeconds: 15 * 60 },
+  signUpIp: { limit: 5, windowSeconds: 60 * 60 },
+  verifyEmail: { limit: 10, windowSeconds: 15 * 60 },
+  googleLoginIp: { limit: 30, windowSeconds: 15 * 60 },
+  accountChange: { limit: 10, windowSeconds: 60 * 60 },
+  adminCode: { limit: 5, windowSeconds: 15 * 60 },
+  chatMessage: { limit: 20, windowSeconds: 60 },
+  dictation: { limit: 20, windowSeconds: 60 },
+  search: { limit: 60, windowSeconds: 60 },
+  browserSession: { limit: 10, windowSeconds: 60 },
+} as const;

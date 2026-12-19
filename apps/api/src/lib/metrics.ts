@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import { collectDefaultMetrics, Gauge, Histogram, Registry } from "@prometheus-io/client";
+import { Counter, collectDefaultMetrics, Gauge, Histogram, Registry } from "@prometheus-io/client";
 import type { NextFunction, Request, Response } from "express";
 import { ADMIN_QUEUES, getAdminQueue } from "../api/v1/admin/admin.shared.js";
 import { tryFn } from "./global-functions.js";
@@ -19,6 +19,13 @@ const httpRequestDuration = new Histogram({
   help: "HTTP request duration in seconds",
   labelNames: ["method", "route", "status_code"] as const,
   buckets: [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30],
+  registers: [registry],
+});
+
+export const rateLimitedRequests = new Counter({
+  name: "http_rate_limited_total",
+  help: "Requests rejected by a rate limiter",
+  labelNames: ["limiter"] as const,
   registers: [registry],
 });
 

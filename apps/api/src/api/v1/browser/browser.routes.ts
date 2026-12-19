@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { browserSessionRateLimit } from "../../../middleware/rate-limit.middleware.js";
 import { validateSchema } from "../../../middleware/validator.middleware.js";
 import * as browserController from "./browser.controller.js";
 import {
@@ -17,7 +18,12 @@ import {
 
 export const browserRouter: Router = Router();
 
-browserRouter.post("/session", validateSchema(startSessionSchema), browserController.startSession);
+browserRouter.post(
+  "/session",
+  browserSessionRateLimit,
+  validateSchema(startSessionSchema),
+  browserController.startSession,
+);
 browserRouter.delete("/session", validateSchema(sessionParamsSchema), browserController.stopSession);
 browserRouter.post("/transport", validateSchema(sessionParamsSchema), browserController.createTransport);
 browserRouter.post("/transport/connect", validateSchema(connectTransportSchema), browserController.connectTransport);

@@ -1,19 +1,26 @@
 import crypto from "node:crypto";
 import type { CookieOptions, Request, Response } from "express";
 import { serializeSessionForClient } from "../api/v1/profile/profile.serializer.js";
-import { OTP_LENGTH, SESSION_ACTIVITY_THROTTLE, SESSION_ID_COOKIE_KEY } from "../config/constants.js";
+import {
+  OTP_LENGTH,
+  PENDING_LOGIN_EXPIRY_TIME,
+  SESSION_ACTIVITY_THROTTLE,
+  SESSION_ID_COOKIE_KEY,
+} from "../config/constants.js";
 import { config } from "../config/index.js";
 import UserModel from "../db/models/user.model.js";
 import {
   createRedisSession,
   getSessionDetails,
+  revokeSessionsOverLimit,
   updateSessionActivity,
   updateSessionExpiry,
 } from "../redis/auth-session.js";
 import { cacheUser, getCachedUser } from "../redis/user-cache.js";
-import { emitSessionAdded } from "../types/socket.js";
+import { emitSessionAdded, emitSessionsRevoked } from "../types/socket.js";
 import { AppError } from "./app-error.js";
 import { formatDevice, formatLocation } from "./emails/email.utils.js";
+import { getUserLimits } from "./limits/index.js";
 import { notifyUser } from "./notifications/notify-user.js";
 import { getSettings } from "./settings/index.js";
 
@@ -37,6 +44,11 @@ export const sessionCookieOptions = (): CookieOptions => ({
   maxAge: getSessionLifetime(),
   domain: config.sessionCookieDomain,
   ...(isLocalhost ? { sameSite: "none", secure: true } : { sameSite: "lax" }),
+});
+
+export const pendingLoginCookieOptions = (): CookieOptions => ({
+  ...sessionCookieOptions(),
+  maxAge: PENDING_LOGIN_EXPIRY_TIME,
 });
 
 export const establishUserSession = async (userId: string, req: Request, res: Response, notifyNewLogin = false) => {
@@ -95,6 +107,12 @@ export const resolveSession = async (hashedSessionId: string, ua: string) => {
     await cacheUser(user);
   }
   if (user.suspendedAt) return null;
+
+  const revokedSessionIds = await revokeSessionsOverLimit(user._id, getUserLimits(user).maxSessions);
+  if (revokedSessionIds.length) {
+    emitSessionsRevoked(user._id, revokedSessionIds);
+    return null;
+  }
 
   const now = Date.now();
   const renewed = now - session.lastActivityAt > SESSION_ACTIVITY_THROTTLE;

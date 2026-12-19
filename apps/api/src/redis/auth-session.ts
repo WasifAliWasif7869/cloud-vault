@@ -89,6 +89,17 @@ export const revokeAllRedisSessions = async (userId: string, currentSessionId: s
   return revokableSessionIds;
 };
 
+export const revokeSessionsOverLimit = async (userId: string, limit: number) => {
+  const [err, count] = await tryFn(() => redisClient.sCard(generateUserSessionsKey(userId)));
+  if (err || count <= limit) return [];
+
+  const sessionIds = await getUserSessionIds(userId);
+  if (sessionIds.length <= limit) return [];
+
+  logger.warn({ userId, sessions: sessionIds.length, limit }, "Signed-in devices over the plan limit, signing out all");
+  return (await revokeAllRedisSessions(userId, "")) ?? [];
+};
+
 export const updateSessionActivity = async (hashedSessionId: string, session: SessionType) => {
   const [err] = await tryFn(async () => {
     return await redisClient.set(generateSessionKey(hashedSessionId), JSON.stringify(session), {

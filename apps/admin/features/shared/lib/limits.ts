@@ -32,6 +32,12 @@ export const LIMIT_FIELDS: LimitField[] = [
     description: "Connected Drive accounts. 0 turns it off.",
   },
   {
+    key: "maxSessions",
+    label: "Signed-in devices",
+    kind: "count",
+    description: "Devices that can stay signed in at once, from 1 to 100.",
+  },
+  {
     key: "aiMessagesPerDay",
     label: "AI messages a day",
     kind: "quota",

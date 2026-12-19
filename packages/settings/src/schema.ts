@@ -12,6 +12,7 @@ export const planLimitsSchema = z.object({
   storageBytes: z.number().int().positive(),
   maxFileBytes: z.number().int().positive(),
   driveConnections: count,
+  maxSessions: z.number().int().min(1).max(100),
   aiMessagesPerDay: dailyQuota,
   imageGenerationsPerDay: dailyQuota,
   smartSearchesPerDay: dailyQuota,

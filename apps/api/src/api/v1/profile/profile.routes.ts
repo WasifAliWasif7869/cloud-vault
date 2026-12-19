@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { accountChangeRateLimit } from "../../../middleware/rate-limit.middleware.js";
 import { validateSchema } from "../../../middleware/validator.middleware.js";
 import {
   completeMyTour,
@@ -28,8 +29,8 @@ export const profileRouter: Router = Router();
 
 profileRouter.get("/info", getUserInfo);
 profileRouter.patch("/info", validateSchema(profileSchema), updateUserProfile);
-profileRouter.patch("/email", validateSchema(changeEmailSchema), updateUserEmail);
-profileRouter.patch("/password", validateSchema(changePasswordSchema), updateUserPassword);
+profileRouter.patch("/email", accountChangeRateLimit, validateSchema(changeEmailSchema), updateUserEmail);
+profileRouter.patch("/password", accountChangeRateLimit, validateSchema(changePasswordSchema), updateUserPassword);
 profileRouter.get("/storage", getUserStorageUsage);
 profileRouter.get("/usage", getMyUsage);
 profileRouter.get("/notifications", getMyNotificationPreferences);

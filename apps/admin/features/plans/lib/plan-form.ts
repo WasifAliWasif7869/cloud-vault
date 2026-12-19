@@ -5,6 +5,7 @@ import type { PlanFormValues } from "../schemas/plan.schema";
 
 const COUNT_KEYS = [
   "driveConnections",
+  "maxSessions",
   "chatAttachmentsPerMessage",
   "trashRetentionDays",
 ] as const;
@@ -25,6 +26,7 @@ export const toPlanFormValues = (plan: PlanSettings): PlanFormValues => ({
     storageBytes: toByteAmount(plan.limits.storageBytes),
     maxFileBytes: toByteAmount(plan.limits.maxFileBytes),
     driveConnections: String(plan.limits.driveConnections),
+    maxSessions: String(plan.limits.maxSessions),
     aiMessagesPerDay: toQuota(plan.limits.aiMessagesPerDay),
     imageGenerationsPerDay: toQuota(plan.limits.imageGenerationsPerDay),
     smartSearchesPerDay: toQuota(plan.limits.smartSearchesPerDay),

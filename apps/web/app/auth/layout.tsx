@@ -3,6 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import Link from "@/components/shared/link";
 import AuthBrandMark from "@/features/auth/components/auth-brand-mark";
 import AuthLeftPanel from "@/features/auth/components/left-panel";
+import SessionLimitModal from "@/features/auth/components/session-limit/session-limit-modal";
 import { ROUTES } from "@/lib/routes";
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
@@ -31,6 +32,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
       </div>
 
       <AuthLeftPanel />
+      <SessionLimitModal />
     </div>
   );
 }

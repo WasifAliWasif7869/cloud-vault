@@ -321,6 +321,34 @@ sequenceDiagram
 - `SESSION_COOKIE_DOMAIN` sets a parent domain in production so the CDN Worker on a sibling subdomain receives the cookie.
 - New-device sign-ins trigger an email + in-app notification.
 
+**Signing in with a password always needs an emailed code.** `POST /auth/sign-in` checks the password, stores a pending sign-in in Redis, emails a 6-digit code, and sets a short-lived `pending_login` cookie (15 minutes). No session exists yet. `POST /auth/sign-in/verify` checks the code (5 wrong attempts lock it until a new code is sent with `POST /auth/sign-in/resend`). `DELETE /auth/sign-in` cancels.
+
+**Each plan caps how many devices can be signed in at once** (`maxSessions`: Free 1, Pro 3, Premium 10, editable per plan and per user in the admin portal). When a verified sign-in, or a Google sign-in by an existing user, would go over the cap, no session is created. The pending sign-in stays open and the web app shows the signed-in devices (`GET /auth/sign-in/sessions`). The user either picks devices to sign out (`POST /auth/sign-in/complete { sessionIds }`, which signs them out and then creates the session) or cancels. Google sign-in skips the code step; new Google sign-ups always get a session.
+
+The cap is also checked on every authenticated request and socket connection, so lowering it (per plan, per user, or by a downgrade) takes effect without waiting for a new sign-in. If an account has more sessions than its current cap, all of its sessions are signed out and every device has to sign in again. Accounts at or under the cap are left alone, and raising the cap never signs anyone out. The admin portal only accepts 1–100.
+
+### 4.5 Rate limiting
+
+`src/middleware/rate-limit.middleware.ts` counts requests per fixed window in Redis (`rate-limit:<name>:<id>` keys). Limits live in `RATE_LIMITS` in `src/config/constants.ts`. A rejected request gets `429` with `Retry-After` and `RateLimit-*` headers, is logged as a warning, and counts toward `http_rate_limited_total`. If Redis is unreachable, requests are allowed through.
+
+| Limit | Keyed by | Applies to |
+|---|---|---|
+| 1200 / min | IP | every `/api/v1` route except `/webhooks` and `/edge` |
+| 600 / min | session | every signed-in route |
+| 20 / 15 min, 10 / 15 min | IP, email | `POST /auth/sign-in` |
+| 30 / 15 min | IP | verifying a sign-in code, listing or signing out devices during sign-in |
+| 5 / 15 min | IP | `POST /auth/sign-in/resend` |
+| 5 / hour | IP | `POST /auth/sign-up` |
+| 10 / 15 min | email | `POST /auth/verify-email` |
+| 30 / 15 min | IP | `POST /auth/google/login` |
+| 10 / hour | user | changing email or password |
+| 5 / 15 min | user | requesting an admin step-up code |
+| 20 / min, 20 / min, 60 / min, 10 / min | session | AI chat messages, dictation, Smart Search, starting a browser session |
+
+Signed-in limits are keyed by session, so each device an account is signed in on gets its own budget. The plan's device cap is what stops one account from multiplying its budget. Changing email or password and requesting admin codes stay per account, because they protect the account itself.
+
+Per-IP limits use `req.ip`, so they are only as trustworthy as `TRUST_PROXY`. The default (`true`) believes any `X-Forwarded-For` header, which lets a client pick its own IP. Behind a proxy, set `TRUST_PROXY` to the number of proxies in front of the API, for example `1`.
+
 ---
 
 ## 5. Background jobs (BullMQ on Redis)
@@ -683,6 +711,8 @@ erDiagram
 |---|---|
 | `session:{sha256}` / `userSessions:{userId}` | Login sessions |
 | `otp:{email}` | Email verification |
+| `pending-login:{sha256}`, `pending-login-code:*`, `pending-login-attempts:*` | Sign-in waiting for its emailed code or for devices to be signed out (15 min) |
+| `rate-limit:{limiter}:{ip, session, user or email hash}` | Rate-limit windows |
 | `user:{id}` | User cache |
 | `admin-otp:*`, `admin-verified:{sessionHash}` | Admin step-up (12 h) |
 | `usage:{userId}:{quota}:{day}` | Daily AI/search quotas |

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { standardSchemaResolver } from "@hookform/resolvers/standard-schema";
 import { Lock, Mail } from "lucide-react";
@@ -10,17 +11,19 @@ import { useIsContinueWithGooglePending } from "../hooks/use-continue-with-googl
 import { useLogin } from "../hooks/use-login";
 import { SignInFormValues, signInSchema } from "../schemas/sign-in.schema";
 import AuthFormError from "./auth-form-error";
+import SignInVerificationModal from "./verification/sign-in-verification-modal";
 
 export default function SignInForm() {
   const { mutate, isPending, error } = useLogin();
   const isGooglePending = useIsContinueWithGooglePending();
+  const [isVerifyOpen, setIsVerifyOpen] = useState(false);
   const form = useForm<SignInFormValues>({
     resolver: standardSchemaResolver(signInSchema),
     defaultValues: { email: "", password: "" },
   });
 
   function onSubmit(values: SignInFormValues) {
-    mutate(values);
+    mutate(values, { onSuccess: () => setIsVerifyOpen(true) });
   }
 
   return (
@@ -59,8 +62,10 @@ export default function SignInForm() {
         className="mt-2 w-full"
         requireDirty={false}
       >
-        Sign in
+        Continue
       </FormButton>
+
+      <SignInVerificationModal open={isVerifyOpen} setOpen={setIsVerifyOpen} />
     </FormProvider>
   );
 }

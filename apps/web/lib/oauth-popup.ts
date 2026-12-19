@@ -2,6 +2,7 @@ import { toast } from "sonner";
 
 export const OAUTH_CALLBACK_OK = "OK";
 export const OAUTH_CALLBACK_ERROR_PREFIX = "ERROR:";
+export const OAUTH_CALLBACK_SESSION_LIMIT = "SESSION_LIMIT";
 
 const POPUP_FEATURES = "popup,width=500,height=650";
 const CLOSED_POLL_MS = 500;
@@ -27,7 +28,7 @@ export function openOAuthPopup({ url, name, provider }: OpenOAuthPopupOptions) {
     );
   }
 
-  return new Promise<void>((resolve, reject) => {
+  return new Promise<string>((resolve, reject) => {
     let settled = false;
 
     const cleanup = () => {
@@ -39,9 +40,12 @@ export function openOAuthPopup({ url, name, provider }: OpenOAuthPopupOptions) {
     const onMessage = (event: MessageEvent<string>) => {
       if (event.origin !== window.location.origin) return;
 
-      if (event.data === OAUTH_CALLBACK_OK) {
+      if (
+        event.data === OAUTH_CALLBACK_OK ||
+        event.data === OAUTH_CALLBACK_SESSION_LIMIT
+      ) {
         cleanup();
-        resolve();
+        resolve(event.data);
         return;
       }
 

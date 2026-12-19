@@ -29,7 +29,7 @@ export const createApp: () => Express = () => {
   app.use(STRIPE_WEBHOOK_PATH, express.raw({ type: "application/json" }));
   app.use(ZIP_ROUTES_PATH, express.json({ limit: ZIP_PLAN_BODY_LIMIT }));
   app.use(express.json());
-  app.set("trust proxy", true);
+  app.set("trust proxy", config.trustProxy);
   app.use(
     fileUpload({
       limits: { fileSize: MAX_SIMPLE_FILES_SIZE },

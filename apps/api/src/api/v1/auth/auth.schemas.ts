@@ -33,8 +33,21 @@ export const signUpSchema = signInSchema.extend({
     .max(OTP_LENGTH, `OTP must be of ${OTP_LENGTH} numbers`),
 });
 
+export const signInCodeSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, { error: "Enter the 6-digit code" }),
+});
+
+export const completeSignInSchema = z.object({
+  sessionIds: z.array(z.string().regex(/^[a-f0-9]{64}$/)).max(100),
+});
+
 export const verifyEmailSchema = signInSchema.omit({ password: true });
 
 export type SignInValues = z.infer<typeof signInSchema>;
 export type SignUpValues = z.infer<typeof signUpSchema>;
+export type SignInCodeValues = z.infer<typeof signInCodeSchema>;
+export type CompleteSignInValues = z.infer<typeof completeSignInSchema>;
 export type VerifyEmailValues = z.infer<typeof verifyEmailSchema>;

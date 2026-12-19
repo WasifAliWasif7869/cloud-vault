@@ -42,6 +42,7 @@ export const describePlan = (plan: PlanSettings, features: FeatureFlags): string
       `Sync ${limits.driveConnections} Google Drive ${limits.driveConnections === 1 ? "account" : "accounts"}`,
     );
   }
+  highlights.push(`Stay signed in on ${limits.maxSessions} ${limits.maxSessions === 1 ? "device" : "devices"} at once`);
   if (features.browser && limits.browser) {
     highlights.push("Secure cloud browser that saves downloads straight to your vault");
   }

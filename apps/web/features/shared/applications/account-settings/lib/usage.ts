@@ -45,6 +45,10 @@ export const getPlanLimitRows = (
     label: "Largest file you can upload",
     value: formatBytes(limits.maxFileBytes),
   },
+  {
+    label: "Signed-in devices",
+    value: plural(limits.maxSessions, "device", "devices"),
+  },
   ...(features.googleDrive
     ? [
         {

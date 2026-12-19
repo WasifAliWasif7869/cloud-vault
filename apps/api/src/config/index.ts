@@ -14,8 +14,16 @@ const parseComputeBackend = (value: string) => {
 
 const computeBackend = parseComputeBackend(process.env.COMPUTE_BACKEND ?? "local");
 
+const parseTrustProxy = (value: string | undefined): boolean | number | string[] => {
+  if (value === undefined || value === "true") return true;
+  if (value === "false") return false;
+  if (/^\d+$/.test(value)) return Number(value);
+  return value.split(",").map((entry) => entry.trim());
+};
+
 export const config = {
   port: process.env.PORT ?? "4000",
+  trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
   metricsPort: Number(process.env.METRICS_PORT ?? "9464"),
   embedMetricsPort: Number(process.env.EMBED_METRICS_PORT ?? "9465"),
   serviceName: process.env.OTEL_SERVICE_NAME || "backend",

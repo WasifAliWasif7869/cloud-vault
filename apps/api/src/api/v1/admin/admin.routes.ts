@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { adminVerifiedMiddleware } from "../../../middleware/admin.middleware.js";
+import { adminCodeRateLimit } from "../../../middleware/rate-limit.middleware.js";
 import { validateSchema } from "../../../middleware/validator.middleware.js";
 import {
   deleteAdminUser,
@@ -44,7 +45,7 @@ import {
 export const adminRouter: Router = Router();
 
 adminRouter.get("/session", getMyAdminSession);
-adminRouter.post("/session/code", sendMyAdminCode);
+adminRouter.post("/session/code", adminCodeRateLimit, sendMyAdminCode);
 adminRouter.post("/session/verify", validateSchema(verifyAdminCodeSchema), verifyMyAdminCode);
 adminRouter.post("/session/lock", lockMyAdminSession);
 

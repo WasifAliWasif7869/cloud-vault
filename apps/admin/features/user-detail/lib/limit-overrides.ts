@@ -15,6 +15,7 @@ import type { LimitOverridesFormValues } from "../schemas/limit-overrides.schema
 const BYTE_KEYS = ["storageBytes", "maxFileBytes"] as const;
 const COUNT_KEYS = [
   "driveConnections",
+  "maxSessions",
   "chatAttachmentsPerMessage",
   "trashRetentionDays",
 ] as const;
@@ -43,6 +44,7 @@ export const toLimitOverridesFormValues = (
     storageBytes: bytes("storageBytes"),
     maxFileBytes: bytes("maxFileBytes"),
     driveConnections: count("driveConnections"),
+    maxSessions: count("maxSessions"),
     aiMessagesPerDay: quota("aiMessagesPerDay"),
     imageGenerationsPerDay: quota("imageGenerationsPerDay"),
     smartSearchesPerDay: quota("smartSearchesPerDay"),

@@ -6,6 +6,15 @@ const optionalWhole = z
   .trim()
   .regex(/^\d*$/, "Use a whole number, or leave it empty");
 
+const optionalDeviceCount = z
+  .string()
+  .trim()
+  .regex(/^([1-9]\d*)?$/, "Allow at least 1 device, or leave it empty")
+  .refine(
+    (value) => value === "" || Number(value) <= 100,
+    "Allow at most 100 devices",
+  );
+
 const optionalAmount = z
   .string()
   .trim()
@@ -18,6 +27,7 @@ export const limitOverridesSchema = z.object({
   storageBytes: bytes,
   maxFileBytes: bytes,
   driveConnections: optionalWhole,
+  maxSessions: optionalDeviceCount,
   aiMessagesPerDay: quota,
   imageGenerationsPerDay: quota,
   smartSearchesPerDay: quota,

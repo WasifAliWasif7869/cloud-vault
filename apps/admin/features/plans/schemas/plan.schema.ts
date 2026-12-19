@@ -3,6 +3,12 @@ import { BYTE_UNITS } from "@/features/shared/lib/bytes";
 
 const wholeNumber = z.string().trim().regex(/^\d+$/, "Enter a whole number");
 
+const deviceCount = z
+  .string()
+  .trim()
+  .regex(/^[1-9]\d*$/, "Allow at least 1 device")
+  .refine((value) => Number(value) <= 100, "Allow at most 100 devices");
+
 const bytes = z.object({
   amount: z
     .string()
@@ -30,6 +36,7 @@ export const planFormSchema = z.object({
     storageBytes: bytes,
     maxFileBytes: bytes,
     driveConnections: wholeNumber,
+    maxSessions: deviceCount,
     aiMessagesPerDay: quota,
     imageGenerationsPerDay: quota,
     smartSearchesPerDay: quota,
