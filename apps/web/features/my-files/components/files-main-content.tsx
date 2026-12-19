@@ -1,4 +1,5 @@
 import ErrorFallback from "@/components/shared/error-fallback";
+import axios from "axios";
 import { useDocumentsSection } from "../hooks/use-documents-section";
 import { useFilesView } from "../hooks/use-files-view";
 import { useFolderHotkeys } from "../hooks/use-folder-hotkeys";
@@ -11,13 +12,15 @@ import { useThumbnailGeneratedEvents } from "../hooks/use-thumbnail-generated-ev
 import { sortDocuments } from "../lib/sort-documents";
 import FilesAreaContextMenu from "./files-area-context-menu";
 import FilesEmptyState from "./files-empty-state";
+import FilesOfflineState from "./files-offline-state";
 import FilesList from "./files-list";
 import FilesSkeletonGrid from "./files-skeleton-grid";
 import FilesTable from "./files-table";
 import FolderBackgroundDropZone from "./folder-background-drop-zone";
 
 export default function FilesMainContent() {
-  const { data, isPending, isError, error, refetch } = useGetDocuments();
+  const { data, isPending, isError, error, refetch, fetchStatus } =
+    useGetDocuments();
   const { isTrashed } = useDocumentsSection();
   const { view, sort, order } = useFilesView();
   const files = data?.data.files;
@@ -29,6 +32,14 @@ export default function FilesMainContent() {
   useDocumentsUpdatedEvents();
   useProcessingProgressEvents();
   useFolderHotkeys();
+
+  const isUnreachable =
+    (isPending && fetchStatus === "paused") ||
+    (isError && axios.isAxiosError(error) && !error.response);
+
+  if (isUnreachable) {
+    return <FilesOfflineState />;
+  }
 
   if (isPending) {
     return <FilesSkeletonGrid />;

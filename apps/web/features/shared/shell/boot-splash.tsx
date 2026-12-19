@@ -5,14 +5,18 @@ import Wallpaper from "@/components/shared/wallpaper";
 import { useGetProfile } from "@/hooks/use-get-profile";
 import { useWindowsHydrated } from "@/hooks/use-windows-hydrated";
 import { TWEEN } from "@/lib/motion";
+import axios from "axios";
 import { AnimatePresence, motion } from "motion/react";
 
 const DOTS = [0, 1, 2, 3, 4];
 
 export default function BootSplash() {
   const hydrated = useWindowsHydrated();
-  const { isPending } = useGetProfile();
-  const booting = !hydrated || isPending;
+  const { isPending, fetchStatus, failureReason } = useGetProfile();
+  const unreachable =
+    fetchStatus === "paused" ||
+    (axios.isAxiosError(failureReason) && !failureReason.response);
+  const booting = !hydrated || (isPending && !unreachable);
 
   return (
     <AnimatePresence>

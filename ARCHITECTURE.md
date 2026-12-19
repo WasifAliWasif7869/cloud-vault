@@ -201,7 +201,8 @@ flowchart TB
 | Web workers | `workers/hash.worker.ts` (SHA-256 via hash-wasm), `workers/spreadsheet.worker.ts` (CSV/XLSX parsing) |
 | Chat rendering | Streamdown + `@streamdown/code` (Shiki) on a streamed `fetch` body |
 | Remote browser | `mediasoup-client` + raw WebSocket for input |
-| PWA | `app/manifest.ts`, minimal `public/sw.js` (offline fallback page, registered in production only) |
+| PWA | `app/manifest.ts`, `public/sw.js` (registered in production only): network-first dashboard pages with a cached fallback, cache-first `/_next/static`, and offline copies of saved files served from Cache Storage (Range/HEAD aware). Unsaved media passes straight to the CDN |
+| Offline files | `features/offline-files`, `stores/use-offline-files.ts`, `/offline` route. "Make available offline" stores the original (videos as one HLS rendition, at most 720p, with all audio tracks, storyboard and captions) in the `cloudvault-offline-files` cache. `app/offline-assets` lists the build's static assets so the whole app shell is precached once per build. Copies stay in sync through socket events and list refetches, and `clearDesktopSession` deletes every `cloudvault-*` cache on sign-out or a 401 |
 
 ### 3.2 `apps/admin` — the portal
 

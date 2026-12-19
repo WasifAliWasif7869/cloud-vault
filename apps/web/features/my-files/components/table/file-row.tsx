@@ -4,6 +4,7 @@ import {
   ContextMenuItem,
   ContextMenuTrigger,
 } from "@cloudvault/ui/components/context-menu";
+import OfflineDocumentItem from "@/features/offline-files/components/offline-document-item";
 import { DocumentItem } from "@/features/shared/types/documents";
 import { PropsWithChildren } from "react";
 import { useDocumentDragSource } from "../../hooks/use-document-drag-source";
@@ -77,6 +78,7 @@ export default function FileRow({
         <RestoreDocumentItem documentId={document.documentId} />
         <RetryProcessingItem document={document} />
         <DownloadDocumentItem document={document} />
+        <OfflineDocumentItem document={document} />
         <MoveDocumentItem onMove={onMove} />
         <ContextMenuItem onClick={onStartEditing}>Rename</ContextMenuItem>
         <ContextMenuItem variant="destructive" onClick={onDelete}>

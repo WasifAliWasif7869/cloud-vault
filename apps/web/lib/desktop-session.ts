@@ -5,6 +5,8 @@ export const WINDOWS_STORAGE_KEY = "cloudvault-windows";
 export const BROWSER_STORAGE_KEY = "cloudvault-browser";
 export const FILES_TABLE_STORAGE_KEY = "cloudvault-files-table";
 export const SHELL_LAYOUT_STORAGE_KEY = "cloudvault-shell-layout";
+export const OFFLINE_FILES_STORAGE_KEY = "cloudvault-offline-files";
+const OFFLINE_CACHE_PREFIX = "cloudvault-";
 
 const DB_NAME = "CloudVaultDesktop";
 const DB_VERSION = 1;
@@ -44,10 +46,21 @@ export const createDesktopStorage = <S>(): PersistStorage<S> => ({
   },
 });
 
+const clearOfflineCaches = async () => {
+  if (!("caches" in window)) return;
+  const names = await caches.keys();
+  await Promise.all(
+    names
+      .filter((name) => name.startsWith(OFFLINE_CACHE_PREFIX))
+      .map((name) => caches.delete(name)),
+  );
+};
+
 export const clearDesktopSession = async () => {
   try {
     const db = await initDB();
     await db.clear(SESSION_STORE);
+    await clearOfflineCaches();
   } catch (error) {
     console.error(error);
   }

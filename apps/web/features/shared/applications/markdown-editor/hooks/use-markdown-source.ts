@@ -9,6 +9,7 @@ export const markdownQueryKey = (documentId: string) => [
 export const useMarkdownSource = (document: DocumentItem) =>
   useQuery({
     queryKey: markdownQueryKey(document.documentId),
+    networkMode: "offlineFirst",
     queryFn: async () => {
       const response = await fetch(document.fileUri!, {
         credentials: "include",

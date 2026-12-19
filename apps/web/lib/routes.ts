@@ -9,6 +9,7 @@ export const ROUTES = {
   ACTIVITY: "/activity",
   TRASHED: "/trashed",
   GOOGLE_DRIVE: "/google-drive",
+  OFFLINE: "/offline",
 } as const satisfies Record<string, Route>;
 
 export const AUTH_PATH_PREFIX = "/auth";

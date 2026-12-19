@@ -3,6 +3,8 @@
 import BackgroundImage from "@/components/shared/background-image";
 import { FloatingWindowsHost } from "@/components/shared/floating-window";
 import AnnouncementBanner from "@/features/shared/announcement/announcement-banner";
+import OfflineFilesSync from "@/features/offline-files/components/offline-files-sync";
+import { warmOfflineShell } from "@/features/offline-files/lib/offline-page";
 import ActivitiesOverlay from "@/features/shared/shell/activities";
 import BootSplash from "@/features/shared/shell/boot-splash";
 import Desktop from "@/features/shared/shell/desktop";
@@ -19,6 +21,7 @@ import { useWindowsHydrated } from "@/hooks/use-windows-hydrated";
 import { useBrowserStore } from "@/stores/use-browser-store";
 import { useFilesTableColumns } from "@/stores/use-files-table-columns";
 import { useShellLayout } from "@/stores/use-shell-layout";
+import { useOfflineFiles } from "@/stores/use-offline-files";
 import { useWindowsStore } from "@/stores/use-windows-store";
 import dynamic from "next/dynamic";
 import React, { useEffect } from "react";
@@ -47,6 +50,9 @@ export default function DashboardShell({
     useBrowserStore.persist.rehydrate();
     useFilesTableColumns.persist.rehydrate();
     useShellLayout.persist.rehydrate();
+    void Promise.resolve(useOfflineFiles.persist.rehydrate()).then(
+      warmOfflineShell,
+    );
   }, []);
 
   return (
@@ -69,6 +75,7 @@ export default function DashboardShell({
             {hydrated && <FloatingWindowsHost registry={registry} />}
             <UploadManager />
             <DownloadManager />
+            <OfflineFilesSync />
           </main>
         </div>
         <FilesOutlet>{children}</FilesOutlet>

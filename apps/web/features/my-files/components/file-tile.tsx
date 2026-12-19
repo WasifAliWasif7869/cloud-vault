@@ -10,6 +10,8 @@ import {
   DocumentName,
 } from "@/features/shared/common/documents/components";
 import { DOCUMENT_STATUS } from "@/features/shared/common/documents/lib/document-status";
+import OfflineBadge from "@/features/offline-files/components/offline-badge";
+import OfflineDocumentItem from "@/features/offline-files/components/offline-document-item";
 import { DocumentItem } from "@/features/shared/types/documents";
 import { formatBytes, formatFolderSummary } from "@/lib/format";
 import { useDocumentDragSource } from "../hooks/use-document-drag-source";
@@ -94,6 +96,10 @@ export default function FileTile({
                 : formatBytes(document.size)}
           </DocumentCount>
         </div>
+        <OfflineBadge
+          documentId={document.documentId}
+          className="pointer-events-none absolute top-1.5 right-1.5"
+        />
       </ContextMenuTrigger>
       <ContextMenuContent>
         <OpenDocumentItem document={document} />
@@ -101,6 +107,7 @@ export default function FileTile({
         <RestoreDocumentItem documentId={document.documentId} />
         <RetryProcessingItem document={document} />
         <DownloadDocumentItem document={document} />
+        <OfflineDocumentItem document={document} />
         <MoveDocumentItem onMove={onMove} />
         <ContextMenuItem onClick={onStartEditing}>Rename</ContextMenuItem>
         <ContextMenuItem variant="destructive" onClick={onDelete}>

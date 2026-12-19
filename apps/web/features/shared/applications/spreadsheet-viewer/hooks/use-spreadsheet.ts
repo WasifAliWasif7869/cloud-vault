@@ -9,6 +9,7 @@ import { parseSpreadsheet } from "../lib/parse-spreadsheet";
 export const useSpreadsheet = (document: DocumentItem) =>
   useQuery({
     queryKey: ["document-sheets", document.documentId],
+    networkMode: "offlineFirst",
     queryFn: async () => {
       const response = await fetch(document.fileUri!, {
         credentials: "include",

@@ -1,4 +1,4 @@
-import { Clock, HardDrive, History, Home, Trash2 } from "lucide-react";
+import { Clock, CloudOff, HardDrive, History, Home, Trash2 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { ROUTES } from "@/lib/routes";
 import { Route } from "next";
@@ -52,6 +52,11 @@ export const SIDEBAR_GROUP: SidebarGroup[] = [
         href: ROUTES.GOOGLE_DRIVE,
         icon: HardDrive,
         indicator: DriveStatusIndicator,
+      },
+      {
+        title: "Offline",
+        href: ROUTES.OFFLINE,
+        icon: CloudOff,
       },
     ],
   },

@@ -6,6 +6,7 @@ import { DocumentItem } from "../../types/documents";
 export default function TextViewer({ document }: { document: DocumentItem }) {
   const { data, isPending, isError } = useQuery({
     queryKey: ["document-text", document.documentId],
+    networkMode: "offlineFirst",
     queryFn: () =>
       fetch(document.fileUri!, {
         credentials: "include",

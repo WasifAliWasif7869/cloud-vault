@@ -4,6 +4,7 @@ import {
   DocumentName,
   DocumentStatusBadge,
 } from "@/features/shared/common/documents/components";
+import OfflineBadge from "@/features/offline-files/components/offline-badge";
 import { DocumentItem } from "@/features/shared/types/documents";
 
 export default function FileNameCell({
@@ -26,6 +27,7 @@ export default function FileNameCell({
         className="min-w-0 text-left"
       />
       <DocumentStatusBadge document={document} />
+      <OfflineBadge documentId={document.documentId} className="shrink-0" />
       {document.type === "folder" && (
         <DocumentCount>{document.childCount ?? 0}</DocumentCount>
       )}

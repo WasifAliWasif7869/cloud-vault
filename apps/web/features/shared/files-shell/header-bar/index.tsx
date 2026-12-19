@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import ActivityPathBar from "./activity-path-bar";
 import CreateFolderButton from "./create-folder-button";
 import NavigationButtons from "./navigation-buttons";
+import OfflinePathBar from "./offline-path-bar";
 import PathBar from "./path-bar";
 import RefreshButton from "./refresh-button";
 import SearchToggle from "./search-toggle";
@@ -15,9 +16,22 @@ import UploadFilesButton from "./upload-files-button";
 import ViewToggle from "./view-toggle";
 
 export default function FilesHeaderBar() {
-  const isActivity = usePathname() === ROUTES.ACTIVITY;
+  const pathname = usePathname();
 
-  if (isActivity) {
+  if (pathname === ROUTES.OFFLINE) {
+    return (
+      <div
+        data-tour="files-headerbar"
+        className="headerbar h-12 p-2 flex gap-2 items-center border-b"
+      >
+        <NavigationButtons />
+        <OfflinePathBar />
+        <ShortcutsButton />
+      </div>
+    );
+  }
+
+  if (pathname === ROUTES.ACTIVITY) {
     return (
       <div
         data-tour="files-headerbar"

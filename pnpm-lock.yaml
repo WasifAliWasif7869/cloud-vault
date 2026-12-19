@@ -150,7 +150,7 @@ importers:
         specifier: ^0.303.0
         version: 0.303.0(@opentelemetry/api@1.10.0)
       '@opentelemetry/sdk-trace':
-        specifier: 3.2.0
+        specifier: ^3.2.0
         version: 3.2.0(@opentelemetry/api@1.10.0)
       '@prometheus-io/client':
         specifier: ^0.16.1
@@ -306,6 +306,9 @@ importers:
       '@cloudvault/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      '@embedpdf/pdfium':
+        specifier: ^2.15.1
+        version: 2.15.1
       '@embedpdf/react-pdf-viewer':
         specifier: ^2.15.1
         version: 2.15.1(react-dom@19.2.4(react@19.2.8))(react@19.2.8)(svelte@5.57.1(@typescript-eslint/types@8.63.0))(vue@3.5.43(typescript@5.9.3))

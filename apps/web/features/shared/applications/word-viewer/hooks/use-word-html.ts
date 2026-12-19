@@ -7,6 +7,7 @@ import { sanitizeHtml } from "../lib/sanitize-html";
 export const useWordHtml = (document: DocumentItem) =>
   useQuery({
     queryKey: ["document-html", document.documentId],
+    networkMode: "offlineFirst",
     queryFn: async () => {
       const response = await fetch(document.fileUri!, {
         credentials: "include",
