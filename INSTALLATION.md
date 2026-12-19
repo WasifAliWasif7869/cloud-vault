@@ -312,13 +312,16 @@ docker ps --filter label=cloudvault.rbi   # running remote-browser containers
 
 ### B.6 Observability (optional)
 
+Set a Grafana admin password in `apps/api/.env` first (Grafana won't start without one), then start the stack:
+
 ```sh
+echo "GRAFANA_ADMIN_PASSWORD=$(openssl rand -base64 24)" >> .env
 docker compose --profile monitoring up -d
 ```
 
 | URL | What |
 |---|---|
-| http://localhost:3002 | Grafana (`admin` / `admin` unless `GRAFANA_ADMIN_*` is set). Dashboards: **CloudVault overview**, **CloudVault databases**, **CloudVault frontend** |
+| http://localhost:3002 | Grafana (user `GRAFANA_ADMIN_USER`, default `admin`, with `GRAFANA_ADMIN_PASSWORD`). Dashboards: **CloudVault overview**, **CloudVault databases**, **CloudVault frontend** |
 | http://localhost:9091 | Prometheus |
 
 What is collected:
@@ -330,7 +333,9 @@ What is collected:
 | Traces | backend, embed worker and media worker over OTLP (HTTP, Express, MongoDB, Mongoose, Redis, BullMQ, gRPC, R2/S3, outgoing HTTP). A media job's spans join the trace of the request that queued it | Tempo (7 days) |
 | Browser | Grafana Faro in web and admin: errors, console logs, Web Vitals, sessions, and `fetch`/XHR traces that continue into the backend | Loki + Tempo |
 
-Grafana links them: a log line's `trace_id` opens the trace, and a trace opens its logs. Tempo also turns spans into request-rate and latency metrics and a service graph.
+Grafana links them: a log line's `trace_id` opens the trace, and a trace opens its logs.
+
+Before traces are stored, query strings are removed from URLs and Redis commands are cut to the command name, because BullMQ job data (email addresses, OTP codes) would otherwise land in Tempo. The apps redact this themselves, and Alloy redacts it again for every source, browsers included. Browser data is only accepted for the `web` and `admin` app names, at most 1 MiB per request and 50 requests per second. Tempo also turns spans into request-rate and latency metrics and a service graph.
 
 To turn on browser telemetry, set `NEXT_PUBLIC_FARO_URL=http://localhost:12347/collect` in `apps/web/.env` and `apps/admin/.env` (or `FARO_URL` in `apps/api/.env` for the Docker frontends), and rebuild. Browsers send it to Alloy, which only accepts the origins in `FARO_ALLOWED_ORIGINS`. In production, put the collector behind your reverse proxy and set `FARO_PUBLISH_HOST=0.0.0.0` if the proxy runs on another host.
 

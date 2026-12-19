@@ -54,12 +54,31 @@ faro.receiver "frontend" {
   server {
     listen_address       = "0.0.0.0"
     listen_port          = 12347
-    cors_allowed_origins = string.split(coalesce(sys.env("FARO_ALLOWED_ORIGINS"), "http://localhost:3000,http://localhost:3001"), ",")
+    cors_allowed_origins     = string.split(coalesce(sys.env("FARO_ALLOWED_ORIGINS"), "http://localhost:3000,http://localhost:3001"), ",")
+    max_allowed_payload_size = "1MiB"
+
+    rate_limiting {
+      enabled    = true
+      rate       = 50
+      burst_size = 100
+    }
   }
 
   output {
     logs   = [loki.process.frontend.receiver]
-    traces = [otelcol.processor.batch.default.input]
+    traces = [otelcol.processor.filter.frontend.input]
+  }
+}
+
+otelcol.processor.filter "frontend" {
+  error_mode = "ignore"
+
+  traces {
+    span = [`resource.attributes["service.name"] != "web" and resource.attributes["service.name"] != "admin"`]
+  }
+
+  output {
+    traces = [otelcol.processor.transform.redact.input]
   }
 }
 
@@ -70,6 +89,11 @@ loki.process "frontend" {
 
   stage.labels {
     values = { service = "app_name", kind = "" }
+  }
+
+  stage.match {
+    selector = "{service!~\"web|admin\"}"
+    action   = "drop"
   }
 
   forward_to = [loki.write.local.receiver]
@@ -88,6 +112,26 @@ otelcol.receiver.otlp "default" {
 
   http {
     endpoint = "0.0.0.0:4318"
+  }
+
+  output {
+    traces = [otelcol.processor.transform.redact.input]
+  }
+}
+
+otelcol.processor.transform "redact" {
+  error_mode = "ignore"
+
+  trace_statements {
+    context    = "span"
+    statements = [
+      `delete_key(span.attributes, "url.query")`,
+      `replace_pattern(span.attributes["url.full"], "\\?.*", "")`,
+      `replace_pattern(span.attributes["http.url"], "\\?.*", "")`,
+      `replace_pattern(span.attributes["http.target"], "\\?.*", "")`,
+      `replace_pattern(span.attributes["db.query.text"], "(?s)^(\\S+).*", "${1}") where span.attributes["db.system.name"] == "redis" or span.attributes["db.system"] == "redis"`,
+      `replace_pattern(span.attributes["db.statement"], "(?s)^(\\S+).*", "${1}") where span.attributes["db.system.name"] == "redis" or span.attributes["db.system"] == "redis"`,
+    ]
   }
 
   output {

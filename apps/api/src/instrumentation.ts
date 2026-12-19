@@ -1,3 +1,4 @@
+import { ClientRequest } from "node:http";
 import { register } from "node:module";
 import { getNodeAutoInstrumentations } from "@opentelemetry/auto-instrumentations-node";
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-proto";
@@ -31,7 +32,16 @@ if (config.otlpEndpoint) {
         "@opentelemetry/instrumentation-router": { enabled: false },
         "@opentelemetry/instrumentation-http": {
           ignoreIncomingRequestHook: (req) => req.url === "/" || req.url === "/metrics",
+          requestHook: (span, request) => {
+            if (request instanceof ClientRequest) {
+              span.setAttribute("url.full", `${request.protocol}//${request.host}${request.path.split("?")[0]}`);
+              return;
+            }
+            if (request.url?.includes("?")) span.setAttribute("url.query", "[hidden]");
+          },
         },
+        "@opentelemetry/instrumentation-ioredis": { dbStatementSerializer: (command) => command },
+        "@opentelemetry/instrumentation-redis": { dbStatementSerializer: (command) => command },
       }),
     ],
   });
