@@ -6,6 +6,7 @@ import DocumentsModel from "../../../../db/models/documents.model.js";
 import FileModel from "../../../../db/models/file.model.js";
 import { AppError } from "../../../../lib/app-error.js";
 import { generateUUID, tryFn } from "../../../../lib/global-functions.js";
+import { logger } from "../../../../lib/logger.js";
 import { checkStorageAlert } from "../../../../lib/notifications/storage-alert.js";
 import * as storage from "../../../../lib/storage.js";
 import { getContainer } from "../../../../services/rbi-engine/container-manager.js";
@@ -149,7 +150,7 @@ const runTransfer = async (context: TransferContext) => {
       emit({ loaded, status: "cancelled" });
       return;
     }
-    console.error("browser transfer failed", { transferId, error });
+    logger.error({ err: error, transferId }, "Browser transfer failed");
     emit({
       loaded,
       status: "failed",

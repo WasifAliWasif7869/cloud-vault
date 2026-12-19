@@ -19,6 +19,7 @@ import {
   VISION_MODEL,
 } from "../config/constants.js";
 import { config } from "../config/index.js";
+import { logger } from "../lib/logger.js";
 
 if (config.modelCacheDir) env.cacheDir = config.modelCacheDir;
 
@@ -35,8 +36,10 @@ const lazyModel = <T extends Disposable>(name: string, load: () => Promise<T>) =
     const loaded = model;
     model = null;
     if (!loaded) return;
-    await (await loaded).dispose().catch((error) => console.error(`Failed to unload ${name}:`, error));
-    console.info(`Unloaded ${name} after ${MODEL_IDLE_TIMEOUT / 1000}s idle`);
+    await (await loaded)
+      .dispose()
+      .catch((error) => logger.error({ err: error, model: name }, "Failed to unload model"));
+    logger.info({ model: name, idleSeconds: MODEL_IDLE_TIMEOUT / 1000 }, "Unloaded idle model");
   };
 
   return async <R>(task: (model: T) => Promise<R>) => {

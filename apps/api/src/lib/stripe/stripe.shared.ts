@@ -1,6 +1,7 @@
 import Stripe from "stripe";
 import { config } from "../../config/index.js";
 import type { UserCardType } from "../../db/models/user.model.js";
+import { logger } from "../../lib/logger.js";
 import { tryFn } from "../global-functions.js";
 import type { StripeSubscriptionEvent } from "./stripe.types.js";
 
@@ -18,7 +19,7 @@ export const toSubscriptionEvent = async (
 
     if (typeof defaultPaymentMethod === "string") {
       const [error, retrievedPaymentMethod] = await tryFn(() => stripe.paymentMethods.retrieve(defaultPaymentMethod));
-      if (error || !retrievedPaymentMethod) console.error(error);
+      if (error || !retrievedPaymentMethod) logger.error({ err: error }, "Failed to retrieve payment method");
       paymentMethod = retrievedPaymentMethod ?? null;
     } else {
       paymentMethod = defaultPaymentMethod;

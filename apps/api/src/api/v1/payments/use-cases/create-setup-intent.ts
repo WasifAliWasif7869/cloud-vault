@@ -1,5 +1,6 @@
 import { AppError } from "../../../../lib/app-error.js";
 import { tryFn } from "../../../../lib/global-functions.js";
+import { logger } from "../../../../lib/logger.js";
 import { createStripeSetupIntent } from "../../../../lib/stripe/stripe.payment-methods.js";
 
 export const createSetupIntent = async (user: AuthUserType) => {
@@ -10,7 +11,7 @@ export const createSetupIntent = async (user: AuthUserType) => {
 
   const [error, setupIntent] = await tryFn(() => createStripeSetupIntent(customerId));
   if (error || !setupIntent?.client_secret) {
-    console.error(error);
+    logger.error({ err: error, customerId }, "Failed to create setup intent");
     throw AppError.internal("Unable to start the payment method update");
   }
 

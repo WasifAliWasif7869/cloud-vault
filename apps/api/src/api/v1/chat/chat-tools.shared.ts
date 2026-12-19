@@ -1,6 +1,7 @@
 import z from "zod";
 import type { ChatBlock } from "../../../db/models/chat-message.model.js";
 import type { ChatToolCall, ChatToolkit } from "../../../lib/chat/chat.types.js";
+import { logger } from "../../../lib/logger.js";
 import { type ClientChatBlock, resolveChatBlocks } from "./chat-blocks.shared.js";
 
 export type ChatToolContext = {
@@ -75,7 +76,7 @@ export const createChatToolkit = (
         return content;
       } catch (error) {
         if (signal.aborted) throw error;
-        console.error(`Chat tool ${tool.name} failed:`, error);
+        logger.error({ err: error, tool: tool.name }, "Chat tool failed");
         return `The ${tool.name} tool failed: ${error instanceof Error ? error.message : "unknown error"}. Tell the user it didn't work.`;
       }
     },

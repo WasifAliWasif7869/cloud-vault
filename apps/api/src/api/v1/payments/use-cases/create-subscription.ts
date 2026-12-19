@@ -3,6 +3,7 @@ import { getPurchasablePlan, type PaidPlanKey } from "../../../../config/plans.j
 import UserModel from "../../../../db/models/user.model.js";
 import { AppError } from "../../../../lib/app-error.js";
 import { tryFn } from "../../../../lib/global-functions.js";
+import { logger } from "../../../../lib/logger.js";
 import { createStripeCustomer } from "../../../../lib/stripe/stripe.customers.js";
 import { toSubscriptionEvent } from "../../../../lib/stripe/stripe.shared.js";
 import {
@@ -41,7 +42,7 @@ export const createSubscription = async ({ user, plan }: { user: AuthUserType; p
       }),
     );
     if (customerError || !customer) {
-      console.error(customerError);
+      logger.error({ err: customerError }, "Failed to create Stripe customer");
       throw AppError.internal("Unable to create the payment customer");
     }
     customerId = customer.id;
@@ -55,7 +56,7 @@ export const createSubscription = async ({ user, plan }: { user: AuthUserType; p
 
   if (existingSubscriptionId) {
     const [retrieveError, existingSubscription] = await tryFn(() => retrieveStripeSubscription(existingSubscriptionId));
-    if (retrieveError) console.error(retrieveError);
+    if (retrieveError) logger.error({ err: retrieveError }, "Failed to retrieve existing subscription");
 
     if (existingSubscription && REUSABLE_SUBSCRIPTION_STATUSES.includes(existingSubscription.status)) {
       const isSamePlan = existingSubscription.items.data[0]?.price.id === selectedPlan.priceId;
@@ -76,14 +77,14 @@ export const createSubscription = async ({ user, plan }: { user: AuthUserType; p
           }),
         );
         if (changeError || !changedSubscription) {
-          console.error(changeError);
+          logger.error({ err: changeError }, "Failed to change subscription plan");
           throw AppError.internal("Unable to change your subscription plan");
         }
         subscription = changedSubscription;
         isPlanChange = true;
       } else {
         const [cancelError] = await tryFn(() => cancelStripeSubscription(existingSubscription.id));
-        if (cancelError) console.error(cancelError);
+        if (cancelError) logger.error({ err: cancelError }, "Failed to cancel previous subscription");
       }
     }
   }
@@ -97,7 +98,7 @@ export const createSubscription = async ({ user, plan }: { user: AuthUserType; p
       }),
     );
     if (error || !createdSubscription) {
-      console.error(error);
+      logger.error({ err: error }, "Failed to create subscription");
       throw AppError.internal("Unable to start the subscription");
     }
     subscription = createdSubscription;
@@ -105,7 +106,7 @@ export const createSubscription = async ({ user, plan }: { user: AuthUserType; p
 
   let [paymentError, payment] = await tryFn(() => resolveSubscriptionPayment(subscription!));
   if (paymentError || !payment) {
-    console.error(paymentError);
+    logger.error({ err: paymentError }, "Failed to resolve subscription payment");
     throw AppError.internal("Unable to start the subscription");
   }
 
@@ -113,7 +114,7 @@ export const createSubscription = async ({ user, plan }: { user: AuthUserType; p
     subscription = await payStripeSubscriptionInvoice(subscription);
 
     const [chargedPaymentError, chargedPayment] = await tryFn(() => resolveSubscriptionPayment(subscription!));
-    if (chargedPaymentError) console.error(chargedPaymentError);
+    if (chargedPaymentError) logger.error({ err: chargedPaymentError }, "Failed to resolve charged payment");
     if (chargedPayment) payment = chargedPayment;
   }
 

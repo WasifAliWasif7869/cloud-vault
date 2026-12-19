@@ -1,4 +1,5 @@
 import type Stripe from "stripe";
+import { logger } from "../../lib/logger.js";
 import { tryFn } from "../global-functions.js";
 import { detachCustomerPaymentMethods, setDefaultCustomerPaymentMethod } from "./stripe.customers.js";
 import { stripe } from "./stripe.shared.js";
@@ -49,7 +50,7 @@ export const applySetupIntentPaymentMethod = async (
 
       const [payError] = await tryFn(() => payStripeInvoice({ invoiceId, paymentMethodId }));
       if (payError) {
-        console.error(payError);
+        logger.error({ err: payError, invoiceId }, "Failed to pay Stripe invoice");
         return event;
       }
 
@@ -58,7 +59,7 @@ export const applySetupIntentPaymentMethod = async (
   );
 
   const [detachError] = await tryFn(() => detachCustomerPaymentMethods(customerId, paymentMethodId));
-  if (detachError) console.error(detachError);
+  if (detachError) logger.error({ err: detachError, customerId }, "Failed to detach payment methods");
 
   return events[0] ?? null;
 };

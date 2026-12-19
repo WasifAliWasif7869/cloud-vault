@@ -102,6 +102,8 @@ QDRANT_URL=http://127.0.0.1:6334
 NEXT_PUBLIC_BASE_BACKEND_URL=http://localhost:4000
 NEXT_PUBLIC_ADMIN_APP_URL=http://localhost:3001
 NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_...
+# Optional: browser telemetry, see B.6
+# NEXT_PUBLIC_FARO_URL=http://localhost:12347/collect
 ```
 
 `apps/admin/.env`
@@ -109,6 +111,8 @@ NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_...
 ```dotenv
 NEXT_PUBLIC_BASE_BACKEND_URL=http://localhost:4000
 NEXT_PUBLIC_WEB_APP_URL=http://localhost:3000
+# Optional: browser telemetry, see B.6
+# NEXT_PUBLIC_FARO_URL=http://localhost:12347/collect
 ```
 
 ### 3.4 Media CDN worker (Cloudflare Worker)
@@ -269,6 +273,15 @@ pnpm --filter web start          # :3000
 pnpm --filter admin start        # :3001
 ```
 
+Or run both in Docker, next to the backend:
+
+```sh
+cd apps/api
+docker compose --profile frontend up -d --build   # web :3000, admin :3001
+```
+
+The images take their URLs from `apps/api/.env`: `BASE_URL` for the API, `FRONTEND_BASE_URL` for the web app, plus the optional `ADMIN_APP_URL`, `STRIPE_PUBLISHABLE_KEY` and `FARO_URL`. They are baked in at build time, so add `--build` after changing them. Running them in compose also gets their server logs collected (see B.6).
+
 Run the CDN worker as in [§3.4](#34-media-cdn-worker-cloudflare-worker).
 
 ### B.3 GPU video encoding (optional)
@@ -296,6 +309,32 @@ docker compose down               # stop (data kept)
 docker compose down -v            # stop and DELETE all data volumes
 docker ps --filter label=cloudvault.rbi   # running remote-browser containers
 ```
+
+### B.6 Observability (optional)
+
+```sh
+docker compose --profile monitoring up -d
+```
+
+| URL | What |
+|---|---|
+| http://localhost:3002 | Grafana (`admin` / `admin` unless `GRAFANA_ADMIN_*` is set). Dashboards: **CloudVault overview**, **CloudVault databases**, **CloudVault frontend** |
+| http://localhost:9091 | Prometheus |
+
+What is collected:
+
+| Signal | Source | Stored in |
+|---|---|---|
+| Metrics | backend, embed worker and media worker (`METRICS_PORT` 9464, `EMBED_METRICS_PORT` 9465, `MEDIA_METRICS_PORT` 9466; every scaled media worker is found by DNS), MongoDB and Redis exporters, Qdrant's own `/metrics` | Prometheus (`PROMETHEUS_RETENTION`, 15 days) |
+| Logs | stdout/stderr of every container, read by Alloy, including the Next.js servers when they run with `--profile frontend`. The backend, embed worker and media worker log JSON (pino) with a `level` label and the request's `trace_id` | Loki (7 days) |
+| Traces | backend, embed worker and media worker over OTLP (HTTP, Express, MongoDB, Mongoose, Redis, BullMQ, gRPC, R2/S3, outgoing HTTP). A media job's spans join the trace of the request that queued it | Tempo (7 days) |
+| Browser | Grafana Faro in web and admin: errors, console logs, Web Vitals, sessions, and `fetch`/XHR traces that continue into the backend | Loki + Tempo |
+
+Grafana links them: a log line's `trace_id` opens the trace, and a trace opens its logs. Tempo also turns spans into request-rate and latency metrics and a service graph.
+
+To turn on browser telemetry, set `NEXT_PUBLIC_FARO_URL=http://localhost:12347/collect` in `apps/web/.env` and `apps/admin/.env` (or `FARO_URL` in `apps/api/.env` for the Docker frontends), and rebuild. Browsers send it to Alloy, which only accepts the origins in `FARO_ALLOWED_ORIGINS`. In production, put the collector behind your reverse proxy and set `FARO_PUBLISH_HOST=0.0.0.0` if the proxy runs on another host.
+
+When the backend runs on the host (`pnpm dev`) instead of in compose, set `OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318` in `apps/api/.env` to send its traces to the stack. Its logs then only go to the terminal, and Prometheus can't reach its metrics port.
 
 ---
 

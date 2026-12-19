@@ -4,6 +4,7 @@ import type { AnyBulkWriteOperation } from "mongoose";
 import ConnectorModel from "../../../../db/models/connector.model.js";
 import DocumentsModel, { type DocumentsModelType } from "../../../../db/models/documents.model.js";
 import { tryFn } from "../../../../lib/global-functions.js";
+import { logger } from "../../../../lib/logger.js";
 import {
   emitDocumentsAdded,
   emitDocumentsDeleted,
@@ -34,7 +35,7 @@ import { listDriveFilesIntoVault } from "./run-full-sync.js";
 export const runGoogleDriveDeltaSync = async (connectorId: string) => {
   const connector = await ConnectorModel.findById(connectorId);
   if (!connector) {
-    console.error(`Drive connector ${connectorId} not found`);
+    logger.warn({ connectorId }, "Drive connector not found");
     return;
   }
   const userId = connector.userId.toString();

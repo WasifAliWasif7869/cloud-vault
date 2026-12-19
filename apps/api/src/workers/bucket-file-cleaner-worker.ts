@@ -1,4 +1,5 @@
 import { Worker } from "bullmq";
+import { logger } from "../lib/logger.js";
 import { deleteFileFromBucket, deleteFolderFromBucket } from "../lib/storage.js";
 import { workerConfig } from "../queues/queue.config.js";
 
@@ -11,6 +12,6 @@ const bucketFileCleanerWorker = new Worker<{ key?: string; prefix?: string }>(
   workerConfig(),
 );
 
-bucketFileCleanerWorker.on("failed", (job) => {
-  console.error(`failed to delete image of key ${job?.data.key ?? job?.data.prefix}`);
+bucketFileCleanerWorker.on("failed", (job, err) => {
+  logger.error({ err, key: job?.data.key, prefix: job?.data.prefix }, "Failed to delete bucket object");
 });

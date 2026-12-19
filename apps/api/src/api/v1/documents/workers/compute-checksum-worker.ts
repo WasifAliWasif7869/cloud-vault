@@ -1,4 +1,5 @@
 import { Worker } from "bullmq";
+import { logger } from "../../../../lib/logger.js";
 import { workerConfig } from "../../../../queues/queue.config.js";
 import { computeStoredFileCrc32 } from "../zip-plan.shared.js";
 
@@ -11,5 +12,5 @@ const computeChecksumWorker = new Worker<{ fileId: string }>(
 );
 
 computeChecksumWorker.on("failed", (job, err) => {
-  console.error(`Checksum job ${job?.id} failed with error: ${err.message}`);
+  logger.error({ err, jobId: job?.id, fileId: job?.data.fileId }, "Checksum job failed");
 });

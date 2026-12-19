@@ -1,4 +1,5 @@
 import { Worker } from "bullmq";
+import { logger } from "../../../../lib/logger.js";
 import { driveWebhookRenewalQueue } from "../queues/drive-webhook-renewal.js";
 import { renewAllDriveWebhooks } from "../use-cases/renew-webhooks.js";
 import { driveWorkerOptions } from "./drive-worker.utils.js";
@@ -7,7 +8,7 @@ const SIX_DAYS_MS = 6 * 24 * 60 * 60 * 1000;
 
 driveWebhookRenewalQueue
   .add("renewWebhooks", {}, { repeat: { every: SIX_DAYS_MS }, jobId: "drive-webhook-renewal" })
-  .catch(console.error);
+  .catch((err) => logger.error({ err }, "Failed to schedule Drive webhook renewal"));
 
 const driveWebhookRenewalWorker = new Worker(
   "driveWebhookRenewal",
@@ -18,9 +19,9 @@ const driveWebhookRenewalWorker = new Worker(
 );
 
 driveWebhookRenewalWorker.on("completed", () => {
-  console.info("Drive webhook renewal completed");
+  logger.info("Drive webhook renewal completed");
 });
 
 driveWebhookRenewalWorker.on("failed", (_job, error) => {
-  console.error("Drive webhook renewal failed:", error);
+  logger.error({ err: error }, "Drive webhook renewal failed");
 });

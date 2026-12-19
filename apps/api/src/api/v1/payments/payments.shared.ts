@@ -2,6 +2,7 @@ import type Stripe from "stripe";
 import { getPlanDefaults, getPlanKeyByPriceId } from "../../../config/plans.js";
 import UserModel, { type UserSubscriptionType } from "../../../db/models/user.model.js";
 import { tryFn } from "../../../lib/global-functions.js";
+import { logger } from "../../../lib/logger.js";
 import { checkStorageAlert } from "../../../lib/notifications/storage-alert.js";
 import { detachCustomerPaymentMethods } from "../../../lib/stripe/stripe.customers.js";
 import type { StripeSubscriptionEvent } from "../../../lib/stripe/stripe.types.js";
@@ -57,7 +58,8 @@ export const syncUserSubscription = async (
 
   if (event.isDeleted) {
     const [detachError] = await tryFn(() => detachCustomerPaymentMethods(event.customerId));
-    if (detachError) console.error(detachError);
+    if (detachError)
+      logger.error({ err: detachError, customerId: event.customerId }, "Failed to detach payment methods");
   }
 
   emitSubscriptionUpdated(userId, updatedSubscription);

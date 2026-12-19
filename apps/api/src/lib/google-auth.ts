@@ -2,6 +2,7 @@ import { drive } from "@googleapis/drive";
 import type { Credentials, OAuth2Client, OAuth2ClientOptions } from "google-auth-library";
 import { google } from "googleapis";
 import { config } from "../config/index.js";
+import { logger } from "../lib/logger.js";
 
 const REDIRECT_URIS = {
   auth: `${config.baseUrl}/api/v1/auth/google/callback`,
@@ -44,7 +45,7 @@ export const getGoogleAuthTokens = async (code: string) => {
     });
     return tokens;
   } catch (err) {
-    console.error("Failed to get Google token", err);
+    logger.error({ err }, "Failed to get Google token");
     return null;
   }
 };
@@ -85,7 +86,7 @@ export const getGoogleDriveTokens = async (code: string) => {
     });
     return tokens;
   } catch (err) {
-    console.error("Failed to get Google Drive tokens", err);
+    logger.error({ err }, "Failed to get Google Drive tokens");
     return null;
   }
 };
@@ -138,7 +139,7 @@ export const verifyAndGetDetails = async (idToken: string) => {
     });
     return userDetails;
   } catch (err) {
-    console.error("Failed to user details", err);
+    logger.error({ err }, "Failed to get Google user details");
     return null;
   }
 };

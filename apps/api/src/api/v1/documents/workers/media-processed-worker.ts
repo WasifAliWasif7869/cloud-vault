@@ -1,4 +1,5 @@
 import { Worker } from "bullmq";
+import { logger } from "../../../../lib/logger.js";
 import { workerConfig } from "../../../../queues/queue.config.js";
 import type { MediaProcessedJob } from "../queues/media-processing.js";
 import { applyProcessedMedia } from "../use-cases/apply-processed-media.js";
@@ -12,6 +13,5 @@ const mediaProcessedWorker = new Worker<MediaProcessedJob>(
 );
 
 mediaProcessedWorker.on("failed", (job, err) => {
-  console.error(err);
-  console.error(`Media result ${job?.id} failed with error: ${err.message}`);
+  logger.error({ err, jobId: job?.id }, "Media result job failed");
 });

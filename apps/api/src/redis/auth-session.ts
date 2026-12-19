@@ -1,6 +1,7 @@
 import { OTP_EXPIRY_TIME } from "../config/constants.js";
 import { getGeoLocation } from "../lib/geo-location.js";
 import { tryFn } from "../lib/global-functions.js";
+import { logger } from "../lib/logger.js";
 import { getSessionLifetime } from "../lib/session.js";
 import { redisClient } from "./index.js";
 
@@ -24,7 +25,7 @@ const getUserSessionIds = async (userId: string) => {
     return sessionIds.filter((_, index) => existsFlags[index] !== 0);
   });
   if (err) {
-    console.error(err);
+    logger.error({ err }, "Failed to list live sessions");
     return [];
   }
   return liveSessionIds;
@@ -50,7 +51,7 @@ export const createRedisSession = async ({
       .exec();
   });
   if (err) {
-    console.error(err);
+    logger.error({ err }, "Failed to create session");
     return null;
   }
   await getUserSessionIds(userId);
@@ -63,7 +64,7 @@ export const revokeRedisSession = async ({ hashedSessionId, userId }: { hashedSe
   const [error, result] = await tryFn(async () => {
     return await redisClient.multi().del(key).sRem(userSessionsKey, hashedSessionId).exec();
   });
-  if (error) console.error(error);
+  if (error) logger.error({ err: error, userId }, "Failed to revoke session");
   await getUserSessionIds(userId);
   return result;
 };
@@ -82,7 +83,7 @@ export const revokeAllRedisSessions = async (userId: string, currentSessionId: s
     return await multi.sRem(userSessionsKey, revokableSessionIds).exec();
   });
   if (error) {
-    console.error(error);
+    logger.error({ err: error, userId }, "Failed to revoke sessions");
     return null;
   }
   return revokableSessionIds;
@@ -94,14 +95,14 @@ export const updateSessionActivity = async (hashedSessionId: string, session: Se
       expiration: "KEEPTTL",
     });
   });
-  if (err) console.error(err);
+  if (err) logger.error({ err }, "Failed to update session activity");
 };
 
 export const updateSessionExpiry = async (hashedSessionId: string) => {
   const [err] = await tryFn(() =>
     redisClient.expire(generateSessionKey(hashedSessionId), Math.round(getSessionLifetime() / 1000)),
   );
-  if (err) console.error(err);
+  if (err) logger.error({ err }, "Failed to update session expiry");
 };
 export const getUserSessions = async (userId: string) => {
   const sessionIds = await getUserSessionIds(userId);
@@ -116,7 +117,7 @@ export const getUserSessions = async (userId: string) => {
     });
   });
   if (err) {
-    console.error(err);
+    logger.error({ err, userId }, "Failed to get user sessions");
     return [];
   }
   return sessions;

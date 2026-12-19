@@ -7,6 +7,7 @@ import { AppError } from "../../../../lib/app-error.js";
 import { tryFn } from "../../../../lib/global-functions.js";
 import { getGoogleAuthTokens, verifyAndGetDetails } from "../../../../lib/google-auth.js";
 import { assertFeatureEnabled } from "../../../../lib/limits/index.js";
+import { logger } from "../../../../lib/logger.js";
 import { queueEmail } from "../../../../queues/send-email.js";
 import { assertNotSuspended } from "../auth.shared.js";
 
@@ -60,7 +61,7 @@ export const resolveGoogleUser = async (code?: string) => {
     return user;
   });
   if (error) {
-    console.error(error);
+    logger.error({ err: error }, "Failed to resolve Google user");
     await session.abortTransaction();
     await session.endSession();
     throw AppError.internal("Something went wrong while creating your account");

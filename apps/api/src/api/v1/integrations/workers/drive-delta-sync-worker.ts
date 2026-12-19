@@ -1,4 +1,5 @@
 import { Worker } from "bullmq";
+import { logger } from "../../../../lib/logger.js";
 import { runGoogleDriveDeltaSync } from "../use-cases/run-delta-sync.js";
 import { driveWorkerOptions, reportDriveSyncFailure } from "./drive-worker.utils.js";
 
@@ -11,7 +12,7 @@ const driveDeltaSyncWorker = new Worker<{ connectorId: string }>(
 );
 
 driveDeltaSyncWorker.on("completed", () => {
-  console.info("Delta Sync Successful");
+  logger.info("Drive delta sync completed");
 });
 
 driveDeltaSyncWorker.on("failed", (job, error) => {

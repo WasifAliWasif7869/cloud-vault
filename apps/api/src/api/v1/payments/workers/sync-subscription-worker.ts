@@ -1,4 +1,5 @@
 import { Worker } from "bullmq";
+import { logger } from "../../../../lib/logger.js";
 import type { StripeWebhookEvent } from "../../../../lib/stripe/stripe.types.js";
 import { resolveStripeEvent } from "../../../../lib/stripe/stripe.webhooks.js";
 import { workerConfig } from "../../../../queues/queue.config.js";
@@ -19,9 +20,9 @@ const syncSubscriptionWorker = new Worker<{ event: StripeWebhookEvent }>(
 );
 
 syncSubscriptionWorker.on("completed", (job) => {
-  console.info(`Stripe event ${job.data.event.type} processed`);
+  logger.info({ jobId: job.id, eventType: job.data.event.type }, "Stripe event processed");
 });
 
-syncSubscriptionWorker.on("failed", (_job, error) => {
-  console.error(error);
+syncSubscriptionWorker.on("failed", (job, error) => {
+  logger.error({ err: error, jobId: job?.id }, "Stripe event sync failed");
 });

@@ -9,6 +9,8 @@ import {
   ZIP_PLAN_BODY_LIMIT,
   ZIP_ROUTES_PATH,
 } from "./config/constants.js";
+import { httpLogger } from "./lib/logger.js";
+import { metricsMiddleware } from "./lib/metrics.js";
 import { deviceMiddleware } from "./middleware/device.middleware.js";
 import { errorMiddleware } from "./middleware/error.middleware.js";
 import { AttachHandlers } from "./middleware/handlers.js";
@@ -19,6 +21,8 @@ import { config } from "./config/index.js";
 
 export const createApp: () => Express = () => {
   const app = express();
+  app.use(metricsMiddleware);
+  app.use(httpLogger);
   app.use(cookieParser());
   app.use(cors({ origin: config.allowedOrigins, credentials: true }));
   app.use(AttachHandlers);

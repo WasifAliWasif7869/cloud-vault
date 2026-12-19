@@ -1,4 +1,5 @@
 import { config } from "../config/index.js";
+import { logger } from "../lib/logger.js";
 import { AppError } from "./app-error.js";
 
 export const frontendCallbackUrl = (error?: string) =>
@@ -8,6 +9,6 @@ export const frontendCallbackUrl = (error?: string) =>
 
 export const oauthFailureMessage = (error: unknown, fallback: string) => {
   if (error instanceof AppError) return error.message;
-  console.error(error);
+  logger.error({ err: error }, "OAuth callback failed");
   return fallback;
 };

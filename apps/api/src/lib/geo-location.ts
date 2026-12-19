@@ -1,3 +1,4 @@
+import { logger } from "../lib/logger.js";
 import { tryFn } from "./global-functions.js";
 
 export interface GeoLocation {
@@ -43,11 +44,11 @@ export const getGeoLocation = async (ip: string | null): Promise<GeoLocation | n
   });
 
   if (err) {
-    console.error("Geo lookup failed:", err);
+    logger.warn({ err }, "Geo lookup failed");
     return null;
   }
   if (!data || data.error) {
-    if (data?.error) console.error("Geo lookup rejected:", data.reason);
+    if (data?.error) logger.warn({ reason: data.reason }, "Geo lookup rejected");
     return null;
   }
 

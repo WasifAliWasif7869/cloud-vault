@@ -1,6 +1,7 @@
 import { getStorageUsage } from "../../api/v1/profile/use-cases/get-storage-usage.js";
 import { STORAGE_ALERT_THRESHOLD } from "../../config/notifications.js";
 import UserModel from "../../db/models/user.model.js";
+import { logger } from "../../lib/logger.js";
 import { formatBytes, tryFn } from "../global-functions.js";
 import { notifyUser } from "./notify-user.js";
 
@@ -43,5 +44,5 @@ export const checkStorageAlert = async (userId: string) => {
       },
     });
   });
-  if (error) console.error(`Failed to check storage alert for user ${userId}:`, error);
+  if (error) logger.error({ err: error, userId }, "Failed to check storage alert");
 };

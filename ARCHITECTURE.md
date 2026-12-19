@@ -745,7 +745,28 @@ flowchart TB
 | `cloudvault/media-worker` | `src/services/media-worker/Dockerfile` | node:24-slim + ffmpeg; NVIDIA reservation when `IS_GPU_MACHINE=true` |
 | `cloudvault/rbi-worker` | `src/services/rbi-engine/mediasoup-worker/Dockerfile` | Playwright noble + Chrome, ffmpeg, Xvfb, PulseAudio; build-only (`profiles: [worker-image]`) |
 
-The web and admin apps are not in the compose file — deploy them as Next.js apps (`next build && next start`) on any Node host.
+The web and admin apps can run anywhere as Next.js apps (`next build && next start`), or from the same compose file with `docker compose --profile frontend up -d --build` (`apps/web/Dockerfile`, `apps/admin/Dockerfile`). Their `NEXT_PUBLIC_*` values are build arguments taken from `apps/api/.env`.
+
+### Observability
+
+`docker compose --profile monitoring up -d` adds Prometheus, Loki, Tempo, Alloy and Grafana, plus MongoDB and Redis exporters. Configs live in `apps/api/monitoring/`.
+
+```mermaid
+flowchart LR
+  browser["web / admin<br/>(Grafana Faro)"] -- "logs, errors, Web Vitals, traces" --> alloy
+  backend["backend / embed-worker"] -- "OTLP traces" --> alloy
+  containers["every container's<br/>stdout/stderr"] -- "docker socket" --> alloy
+  alloy["Alloy"] --> loki[(Loki)] & tempo[(Tempo)]
+  prom[(Prometheus)] -- "scrape /metrics" --> backend & exporters["mongodb / redis exporters,<br/>qdrant"]
+  tempo -- "span metrics,<br/>service graph" --> prom
+  grafana["Grafana"] --> prom & loki & tempo
+```
+
+- **Logs:** `src/lib/logger.ts` (pino). `httpLogger` writes one access-log line per request (method, path without the query string, status, duration, user id). Use `logger` everywhere else, or `req.log` inside a request.
+- **Traces:** `src/instrumentation.ts` is loaded with `node --import` before the app. It starts OpenTelemetry only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set. BullMQ jobs join the trace of the request that enqueued them through `bullmq-otel` (`src/queues/queue.config.ts`). The pino instrumentation adds `trace_id`/`span_id` to every log line written inside a span.
+- **Metrics:** `src/lib/metrics.ts`: Node.js runtime, `http_request_duration_seconds` by route, `bullmq_queue_jobs` by queue and state.
+- **Media worker:** has its own `instrumentation.ts`, `src/logger.ts` and `src/metrics.ts` (`media_job_duration_seconds` by type, compute and status), because it is a separate npm package. On Modal, `run-job.ts` logs JSON lines that Modal prints; tracing stays off there.
+- **Browser:** `providers/faro-instrumentation.tsx` in each Next.js app loads Faro lazily when `NEXT_PUBLIC_FARO_URL` is set, and adds `traceparent` to requests to the API.
 
 ---
 

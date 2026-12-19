@@ -3,6 +3,7 @@ import UserModel from "../../../../db/models/user.model.js";
 import { AppError } from "../../../../lib/app-error.js";
 import { tryFn } from "../../../../lib/global-functions.js";
 import { resetDailyUsage } from "../../../../lib/limits/index.js";
+import { logger } from "../../../../lib/logger.js";
 import { checkStorageAlert } from "../../../../lib/notifications/storage-alert.js";
 import { revokeAllRedisSessions } from "../../../../redis/auth-session.js";
 import { invalidateCachedUser } from "../../../../redis/user-cache.js";
@@ -60,7 +61,7 @@ export const suspendUser = async (adminId: string, userId: string, reason: strin
   await UserModel.updateOne({ _id: userId }, { $set: { suspendedAt: new Date(), suspendedReason: reason } });
   await invalidateCachedUser(userId);
   const [browserError] = await tryFn(() => releaseContainer(userId));
-  if (browserError) console.error(`Failed to stop browser for suspended user ${userId}:`, browserError);
+  if (browserError) logger.error({ err: browserError, userId }, "Failed to stop browser for suspended user");
   const sessions = await signOutEverywhere(userId);
   return { user, sessions };
 };

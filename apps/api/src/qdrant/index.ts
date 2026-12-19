@@ -6,6 +6,7 @@ import {
   VISION_EMBEDDING_DIMENSIONS,
 } from "../config/constants.js";
 import { config } from "../config/index.js";
+import { logger } from "../lib/logger.js";
 
 export const qdrantClient = new QdrantClient({
   url: config.qdrantUrl,
@@ -51,9 +52,9 @@ async function connectToQdrant() {
   try {
     const { version } = await qdrantClient.api("service").healthCheck({});
     await ensureEmbeddingCollections();
-    console.log(`Successfully Connected to Qdrant (v${version})`);
+    logger.info({ version }, "Connected to Qdrant");
   } catch (err) {
-    console.error("Qdrant Connect Failed", err);
+    logger.fatal({ err }, "Qdrant connection failed");
     process.exit(1);
   }
 }

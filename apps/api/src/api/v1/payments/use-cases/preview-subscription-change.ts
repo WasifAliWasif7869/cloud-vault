@@ -2,6 +2,7 @@ import type Stripe from "stripe";
 import { getPlan, getPlanKeyByPriceId, getPurchasablePlan, type PaidPlanKey } from "../../../../config/plans.js";
 import { AppError } from "../../../../lib/app-error.js";
 import { tryFn } from "../../../../lib/global-functions.js";
+import { logger } from "../../../../lib/logger.js";
 import {
   previewStripeSubscriptionChange,
   retrieveStripeSubscription,
@@ -19,7 +20,7 @@ export const previewSubscriptionChange = async ({ user, plan }: { user: AuthUser
   }
 
   const [retrieveError, currentSubscription] = await tryFn(() => retrieveStripeSubscription(existingSubscriptionId));
-  if (retrieveError) console.error(retrieveError);
+  if (retrieveError) logger.error({ err: retrieveError }, "Failed to retrieve current subscription");
   if (currentSubscription?.status !== "active") {
     throw AppError.badRequest("You do not have an active plan to upgrade");
   }
@@ -39,7 +40,7 @@ export const previewSubscriptionChange = async ({ user, plan }: { user: AuthUser
     }),
   );
   if (previewError || !invoice) {
-    console.error(previewError);
+    logger.error({ err: previewError }, "Failed to preview subscription change");
     throw AppError.internal("Unable to preview the plan change");
   }
 

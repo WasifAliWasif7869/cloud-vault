@@ -10,6 +10,7 @@ import UploadingDocuments from "../../../../db/models/uploading-documents.js";
 import UserModel from "../../../../db/models/user.model.js";
 import { AppError } from "../../../../lib/app-error.js";
 import { tryFn } from "../../../../lib/global-functions.js";
+import { logger } from "../../../../lib/logger.js";
 import { abortMultiPartUpload, BUCKET_PATHS, deleteFolderFromBucket } from "../../../../lib/storage.js";
 import { detachCustomerPaymentMethods } from "../../../../lib/stripe/stripe.customers.js";
 import { cancelStripeSubscription } from "../../../../lib/stripe/stripe.subscriptions.js";
@@ -51,13 +52,13 @@ const stopBilling = async ({
   if (subscriptionId && !CANCELED_STATUSES.includes(status ?? "")) {
     const [error] = await tryFn(() => cancelStripeSubscription(subscriptionId));
     if (error && !isMissingStripeResource(error)) {
-      console.error(error);
+      logger.error({ err: error, subscriptionId }, "Failed to cancel subscription on account deletion");
       throw AppError.internal("Unable to cancel your subscription. Your account was not deleted.");
     }
   }
   if (customerId) {
     const [error] = await tryFn(() => detachCustomerPaymentMethods(customerId));
-    if (error) console.error(`Failed to detach payment methods for customer ${customerId}:`, error);
+    if (error) logger.error({ err: error, customerId }, "Failed to detach payment methods");
   }
 };
 
@@ -82,7 +83,7 @@ const abortPendingUploads = async (userId: string) => {
     const [error] = await tryFn(() =>
       abortMultiPartUpload({ bucketKey: upload.bucketKey!, uploadId: upload.uploadId! }),
     );
-    if (error) console.error(`Failed to abort upload ${upload._id}:`, error);
+    if (error) logger.error({ err: error, uploadId: upload._id.toString() }, "Failed to abort upload");
   }
   await UploadingDocuments.deleteMany({ userId });
 };
@@ -91,7 +92,7 @@ const deleteChats = async (userId: string) => {
   const chats = await ChatModel.find({ userId }).select("_id").lean();
   for (const chat of chats) {
     const [error] = await tryFn(() => deleteFolderFromBucket(chatImageKey(userId, chat._id.toString())));
-    if (error) console.error(`Failed to delete images for chat ${chat._id}:`, error);
+    if (error) logger.error({ err: error, chatId: chat._id.toString() }, "Failed to delete chat images");
   }
   await ChatMessageModel.deleteMany({ userId });
   await ChatModel.deleteMany({ userId });
@@ -106,7 +107,7 @@ export const purgeUserAccount = async (userId: string) => {
   await stopBilling(user.subscription);
 
   const [browserError] = await tryFn(() => releaseContainer(userId));
-  if (browserError) console.error(`Failed to stop browser for user ${userId}:`, browserError);
+  if (browserError) logger.error({ err: browserError, userId }, "Failed to stop browser");
 
   for (const connector of await findDriveConnectors(userId)) {
     await deleteDriveConnectorAndFiles(userId, connector._id.toString());

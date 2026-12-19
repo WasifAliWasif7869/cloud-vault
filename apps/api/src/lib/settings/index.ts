@@ -1,5 +1,6 @@
 import { type AppSettings, appSettingsSchema, DEFAULT_SETTINGS, toPublicSettings } from "@cloudvault/settings";
 import SettingsModel, { APP_SETTINGS_ID } from "../../db/models/settings.model.js";
+import { logger } from "../../lib/logger.js";
 import { redisClient } from "../../redis/index.js";
 import { socketEmitter } from "../../types/socket.js";
 import { mergeDefaults } from "./merge-defaults.js";
@@ -15,7 +16,7 @@ export const getPublicSettings = () => toPublicSettings(current.settings, curren
 const parseStoredSettings = (data: unknown) => {
   const result = appSettingsSchema.safeParse(mergeDefaults(DEFAULT_SETTINGS, data));
   if (result.success) return result.data;
-  console.error("Stored settings are invalid, using defaults", result.error.issues);
+  logger.error({ issues: result.error.issues }, "Stored settings are invalid, using defaults");
   return DEFAULT_SETTINGS;
 };
 
@@ -32,9 +33,9 @@ export const startSettingsSync = async () => {
   const subscriber = redisClient.duplicate();
   await subscriber.connect();
   await subscriber.subscribe(SETTINGS_CHANNEL, () => {
-    loadSettings().catch((error) => console.error("Failed to reload settings", error));
+    loadSettings().catch((error) => logger.error({ err: error }, "Failed to reload settings"));
   });
-  console.info(`Settings loaded (version ${current.version})`);
+  logger.info({ version: current.version }, "Settings loaded");
 };
 
 export const saveSettings = async (settings: AppSettings, updatedBy: string) => {

@@ -1,5 +1,6 @@
 import { Worker } from "bullmq";
 import type { SendEmailPayload } from "../lib/emails/email-templates.js";
+import { logger } from "../lib/logger.js";
 import { sendMail } from "../lib/resend-mail.js";
 import { workerConfig } from "../queues/queue.config.js";
 
@@ -12,9 +13,9 @@ const sendEmailWorker = new Worker<SendEmailPayload>(
 );
 
 sendEmailWorker.on("completed", (job) => {
-  console.info(`Sent "${job.data.name}" email to ${job.data.to}`);
+  logger.info({ template: job.data.name, to: job.data.to }, "Email sent");
 });
 
 sendEmailWorker.on("failed", (job, error) => {
-  console.error(`Failed to send "${job?.data.name}" email to ${job?.data.to}:`, error);
+  logger.error({ err: error, template: job?.data.name, to: job?.data.to }, "Failed to send email");
 });

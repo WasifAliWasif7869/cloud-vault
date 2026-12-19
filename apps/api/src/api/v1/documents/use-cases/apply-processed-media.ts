@@ -1,5 +1,6 @@
 import DocumentsModel from "../../../../db/models/documents.model.js";
 import FileModel from "../../../../db/models/file.model.js";
+import { logger } from "../../../../lib/logger.js";
 import { notifyUser } from "../../../../lib/notifications/notify-user.js";
 import { bucketFileCleaner } from "../../../../queues/bucket-file-cleaner.js";
 import { emitDocumentsUpdated } from "../../../../types/socket.js";
@@ -86,7 +87,7 @@ export const applyProcessedMedia = async (job: MediaProcessedJob) => {
   if (job.deleteSource) await bucketFileCleaner.add("bucketFileCleaner", { key: job.sourceKey });
 
   const { target, thumbnailKey, result } = job;
-  if (!result.ok) console.error(`Media processing failed for ${job.sourceKey}: ${result.error}`);
+  if (!result.ok) logger.error({ sourceKey: job.sourceKey, error: result.error }, "Media processing failed");
 
   if (target.kind === "document") {
     if (!result.ok) return;

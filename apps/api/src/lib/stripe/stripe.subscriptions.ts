@@ -1,4 +1,5 @@
 import type Stripe from "stripe";
+import { logger } from "../../lib/logger.js";
 import { tryFn } from "../global-functions.js";
 import { stripe, toSubscriptionEvent } from "./stripe.shared.js";
 import type { SubscriptionPayment } from "./stripe.types.js";
@@ -56,10 +57,11 @@ export const payStripeSubscriptionInvoice = async (subscription: Stripe.Subscrip
   if (!invoiceId || !paymentMethodId) return subscription;
 
   const [payError] = await tryFn(() => payStripeInvoice({ invoiceId, paymentMethodId }));
-  if (payError) console.error(payError);
+  if (payError) logger.error({ err: payError, invoiceId }, "Failed to pay Stripe invoice");
 
   const [retrieveError, paidSubscription] = await tryFn(() => retrieveStripeSubscription(subscription.id));
-  if (retrieveError) console.error(retrieveError);
+  if (retrieveError)
+    logger.error({ err: retrieveError, subscriptionId: subscription.id }, "Failed to retrieve subscription");
 
   return paidSubscription ?? subscription;
 };

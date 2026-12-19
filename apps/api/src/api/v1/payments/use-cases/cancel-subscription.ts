@@ -1,5 +1,6 @@
 import { AppError } from "../../../../lib/app-error.js";
 import { tryFn } from "../../../../lib/global-functions.js";
+import { logger } from "../../../../lib/logger.js";
 import {
   cancelStripeSubscription,
   cancelStripeSubscriptionAtPeriodEnd,
@@ -17,7 +18,7 @@ export const cancelSubscription = async ({ user, expireOn }: { user: AuthUserTyp
     expireOn === "now" ? cancelStripeSubscription(subscriptionId) : cancelStripeSubscriptionAtPeriodEnd(subscriptionId),
   );
   if (error || !event) {
-    console.error(error);
+    logger.error({ err: error, subscriptionId }, "Failed to cancel subscription");
     throw AppError.internal("Unable to cancel the subscription");
   }
 

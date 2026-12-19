@@ -1,5 +1,6 @@
 import { Queue } from "bullmq";
 import { tryFn } from "../../../../lib/global-functions.js";
+import { logger } from "../../../../lib/logger.js";
 import { queueConfig } from "../../../../queues/queue.config.js";
 
 export type MediaTarget = { kind: "file"; fileId: string } | { kind: "document"; userId: string; documentId: string };
@@ -57,7 +58,7 @@ export const removeMediaJobs = async (fileId: string) => {
   const job = await mediaProcessingQueue.getJob(jobId);
   if (!job || (await job.isActive())) return;
   const [error] = await tryFn(() => job.remove());
-  if (error) console.error(`Failed to remove media job ${jobId}:`, error);
+  if (error) logger.error({ err: error, jobId }, "Failed to remove media job");
 };
 
 export const enqueueVideoProcessing = async (fileId: string, sourceKey: string) => {

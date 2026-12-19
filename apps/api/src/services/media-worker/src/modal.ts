@@ -3,6 +3,7 @@ import { UnrecoverableError } from "bullmq";
 import { type Function_, type FunctionCall, ModalClient, type Queue } from "modal";
 import { config } from "./config.ts";
 import type { MediaProcessingJob, RemoteEvent, VideoMeta } from "./jobs.ts";
+import { logger } from "./logger.ts";
 
 const PROGRESS_QUEUE = "cloudvault-media-progress";
 const PROGRESS_POLL_MS = 5000;
@@ -63,7 +64,9 @@ export const closeModal = async () => {
     [...activeCalls].map((call) =>
       call
         .cancel()
-        .catch((error: Error) => console.error(`Failed to cancel Modal call ${call.functionCallId}: ${error.message}`)),
+        .catch((error: Error) =>
+          logger.error({ err: error, callId: call.functionCallId }, "Failed to cancel Modal call"),
+        ),
     ),
   );
   runtime?.client.close();

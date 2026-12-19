@@ -2,6 +2,7 @@ import { Queue } from "bullmq";
 import UserModel from "../../../../db/models/user.model.js";
 import { tryFn } from "../../../../lib/global-functions.js";
 import { getUserLimits } from "../../../../lib/limits/index.js";
+import { logger } from "../../../../lib/logger.js";
 import { queueConfig } from "../../../../queues/queue.config.js";
 
 export type DeleteTrashedDocumentPayload = {
@@ -21,7 +22,7 @@ export const cancelScheduledDeletion = async (payload: DeleteTrashedDocumentPayl
   const job = await deleteTrashedDocumentQueue.getJob(deletionJobId(payload));
   if (!job) return;
   const [error] = await tryFn(() => job.remove());
-  if (error) console.error(`Failed to cancel scheduled deletion for document ${payload.documentId}:`, error);
+  if (error) logger.error({ err: error, documentId: payload.documentId }, "Failed to cancel scheduled deletion");
 };
 
 const DAY = 24 * 60 * 60 * 1000;

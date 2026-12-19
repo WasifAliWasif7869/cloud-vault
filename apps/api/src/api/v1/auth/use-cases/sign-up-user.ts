@@ -5,6 +5,7 @@ import UserModel from "../../../../db/models/user.model.js";
 import { AppError } from "../../../../lib/app-error.js";
 import { tryFn } from "../../../../lib/global-functions.js";
 import { assertFeatureEnabled } from "../../../../lib/limits/index.js";
+import { logger } from "../../../../lib/logger.js";
 import { queueEmail } from "../../../../queues/send-email.js";
 import { verifyEmailOTP } from "../../../../redis/auth-session.js";
 import type { SignUpValues } from "../auth.schemas.js";
@@ -46,7 +47,7 @@ export const signUpUser = async (values: SignUpValues) => {
     return user;
   });
   if (error) {
-    console.error(error);
+    logger.error({ err: error }, "Failed to sign up user");
     await session.abortTransaction();
     await session.endSession();
     throw AppError.internal("Something went wrong while creating your account");

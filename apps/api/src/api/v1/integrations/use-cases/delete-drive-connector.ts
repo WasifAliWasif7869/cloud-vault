@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import DocumentsModel from "../../../../db/models/documents.model.js";
 import UploadingDocuments from "../../../../db/models/uploading-documents.js";
 import { tryFn } from "../../../../lib/global-functions.js";
+import { logger } from "../../../../lib/logger.js";
 import { bucketFileCleaner } from "../../../../queues/bucket-file-cleaner.js";
 import { emitDocumentsDeleted } from "../../../../types/socket.js";
 import { releaseFileReferences } from "../../documents/files.shared.js";
@@ -44,7 +45,7 @@ export const deleteDriveConnectorAndFiles = async (userId: string, connectorId: 
         },
       }),
     );
-    if (stopErr) console.error(`Failed to stop webhook channel on connector delete:`, stopErr);
+    if (stopErr) logger.error({ err: stopErr }, "Failed to stop webhook channel on connector delete");
   }
   return driveConnector;
 };

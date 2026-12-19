@@ -4,6 +4,7 @@ import { WEB_HOOK_EXPIRY_TIME } from "../../../../config/constants.js";
 import ConnectorModel from "../../../../db/models/connector.model.js";
 import DocumentsModel, { type DocumentsModelType } from "../../../../db/models/documents.model.js";
 import { tryFn } from "../../../../lib/global-functions.js";
+import { logger } from "../../../../lib/logger.js";
 import { emitDocumentsAdded, emitDriveSyncUpdated } from "../../../../types/socket.js";
 import { recordSystemActivity } from "../../activity/activity.shared.js";
 import {
@@ -96,7 +97,7 @@ const registerDriveChangeWatch = async (drive: DriveClient, connector: Connector
 export const runGoogleDriveFullSync = async (connectorId: string) => {
   const connector = await ConnectorModel.findById(connectorId);
   if (!connector) {
-    console.error(`Drive connector ${connectorId} not found`);
+    logger.warn({ connectorId }, "Drive connector not found");
     return;
   }
 

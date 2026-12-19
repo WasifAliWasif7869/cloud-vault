@@ -4,6 +4,7 @@ import ConnectorModel from "../../../../db/models/connector.model.js";
 import DocumentsModel from "../../../../db/models/documents.model.js";
 import { tryFn } from "../../../../lib/global-functions.js";
 import { batchGetDriveThumbnailLinks, getUserDriveOAuthClient } from "../../../../lib/google-auth.js";
+import { logger } from "../../../../lib/logger.js";
 import { uploadDriveThumbnail } from "../../../../lib/thumbnail/drive-thumbnail.js";
 import {
   CONNECTOR_ERROR_MESSAGES,
@@ -17,7 +18,7 @@ const DRIVE_THUMBNAIL_BATCH_SIZE = 2;
 export const runGoogleDriveThumbnailSync = async (connectorId: string) => {
   const connector = await ConnectorModel.findById(connectorId);
   if (!connector) {
-    console.error(`Drive connector ${connectorId} not found`);
+    logger.warn({ connectorId }, "Drive connector not found");
     return;
   }
   const userId = connector.userId.toString();
@@ -50,7 +51,7 @@ export const runGoogleDriveThumbnailSync = async (connectorId: string) => {
 
   const saveThumbnail = async (documentId: string, buffer: Buffer) => {
     const [uploadError] = await tryFn(() => uploadDriveThumbnail(userId, documentId, buffer));
-    if (uploadError) console.error(`Failed to upload Drive thumbnail for document ${documentId}:`, uploadError);
+    if (uploadError) logger.error({ err: uploadError, documentId }, "Failed to upload Drive thumbnail");
   };
 
   const staleFileIds: string[] = [];
@@ -70,7 +71,7 @@ export const runGoogleDriveThumbnailSync = async (connectorId: string) => {
     const [batchError, freshLinks] = await tryFn(() => batchGetDriveThumbnailLinks(authClient, chunk));
     if (batchError) {
       await rethrowIfFatal(batchError);
-      console.error(`Failed to batch-fetch Drive thumbnail links for ${chunk.join(", ")}:`, batchError);
+      logger.error({ err: batchError, documentIds: chunk }, "Failed to batch-fetch Drive thumbnail links");
       continue;
     }
     for (const documentId of chunk) {
@@ -79,7 +80,7 @@ export const runGoogleDriveThumbnailSync = async (connectorId: string) => {
       const [error, buffer] = await tryFn(() => downloadThumbnail(link));
       if (error) {
         await rethrowIfFatal(error);
-        console.error(`Failed to download refreshed Drive thumbnail for document ${documentId}:`, error);
+        logger.error({ err: error, documentId }, "Failed to download refreshed Drive thumbnail");
         continue;
       }
       if (buffer) await saveThumbnail(documentId, buffer);

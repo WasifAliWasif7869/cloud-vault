@@ -18,6 +18,7 @@ import type { UploadedFile } from "express-fileupload";
 import { fileTypeFromBuffer } from "file-type";
 import { SIGNED_URL_MAX_DURATION } from "../config/constants.js";
 import { config } from "../config/index.js";
+import { logger } from "../lib/logger.js";
 import { generateUUID, tryFn } from "./global-functions.js";
 
 export const BUCKET_PATHS = ["profile_pics"] as const;
@@ -221,7 +222,7 @@ export const detectMimeTypeFromKey = async (key: string) => {
     return detected?.mime ?? null;
   });
   if (error) {
-    console.error(`Failed to detect mime type for ${key}:`, error);
+    logger.error({ err: error, key }, "Failed to detect mime type");
     return null;
   }
   return mimeType;

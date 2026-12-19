@@ -12,6 +12,7 @@ import DocumentsModel, { type DocumentsModelType } from "../../../db/models/docu
 import { AppError } from "../../../lib/app-error.js";
 import { generateUUID, isGoogleDriveFolder, tryFn } from "../../../lib/global-functions.js";
 import { getUserDriveClient } from "../../../lib/google-auth.js";
+import { logger } from "../../../lib/logger.js";
 import { notifyUser } from "../../../lib/notifications/notify-user.js";
 import { bucketFileCleaner } from "../../../queues/bucket-file-cleaner.js";
 import { cancelScheduledDeletion, scheduleDeletion } from "../documents/queues/delete-trashed-document.js";
@@ -301,6 +302,6 @@ export const renewDriveWatch = async (drive: DriveClient, connector: ConnectorDo
     const [stopErr] = await tryFn(() =>
       drive.channels.stop({ requestBody: { id: oldWebhook.id!, resourceId: oldWebhook.resourceId! } }),
     );
-    if (stopErr) console.error(`Failed to stop old watch channel ${oldWebhook.id}:`, stopErr);
+    if (stopErr) logger.error({ err: stopErr, channelId: oldWebhook.id }, "Failed to stop old watch channel");
   }
 };

@@ -5,6 +5,7 @@ import {
   CHAT_DEFAULT_CONTEXT_TOKENS,
   CHAT_PROMPT_TOKEN_CAP,
 } from "../../config/constants.js";
+import { logger } from "../../lib/logger.js";
 import { tryFn } from "../global-functions.js";
 import { getSettings } from "../settings/index.js";
 import type { ChatProvider } from "./chat.types.js";
@@ -15,9 +16,9 @@ const lookupContextWindow = async (provider: ChatProvider) => {
   const key = `${provider.id}:${provider.model}`;
   const [error, tokens] = await tryFn(provider.fetchContextWindow);
   if (tokens) return tokens;
-  console.warn(
-    `Couldn't read the context window for ${provider.label} (${provider.model}), using ${CHAT_DEFAULT_CONTEXT_TOKENS} tokens`,
-    error ?? "",
+  logger.warn(
+    { err: error, provider: provider.label, model: provider.model, fallbackTokens: CHAT_DEFAULT_CONTEXT_TOKENS },
+    "Couldn't read the context window, using the default",
   );
   windows.set(key, {
     tokens: Promise.resolve(CHAT_DEFAULT_CONTEXT_TOKENS),

@@ -1,11 +1,14 @@
 import { Worker } from "bullmq";
+import { logger } from "../../../../lib/logger.js";
 import { workerConfig } from "../../../../queues/queue.config.js";
 import { fileDedupQueue } from "../queues/file-dedup.js";
 import { dedupeStoredFiles } from "../use-cases/dedupe-files.js";
 
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
-fileDedupQueue.add("dedupeFiles", {}, { repeat: { every: ONE_DAY_MS }, jobId: "file-dedup" }).catch(console.error);
+fileDedupQueue
+  .add("dedupeFiles", {}, { repeat: { every: ONE_DAY_MS }, jobId: "file-dedup" })
+  .catch((err) => logger.error({ err }, "Failed to schedule file dedup"));
 
 const fileDedupWorker = new Worker(
   "fileDedup",
@@ -16,9 +19,9 @@ const fileDedupWorker = new Worker(
 );
 
 fileDedupWorker.on("completed", (job) => {
-  console.info(`File dedup completed:`, job.returnvalue);
+  logger.info(job.returnvalue, "File dedup completed");
 });
 
 fileDedupWorker.on("failed", (_job, error) => {
-  console.error("File dedup failed:", error);
+  logger.error({ err: error }, "File dedup failed");
 });

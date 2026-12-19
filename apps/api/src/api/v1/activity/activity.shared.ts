@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import ActivityModel, { type ActivityAction, type ActivityCategory } from "../../../db/models/activity.model.js";
 import DocumentsModel from "../../../db/models/documents.model.js";
 import { tryFn } from "../../../lib/global-functions.js";
+import { logger } from "../../../lib/logger.js";
 import { emitActivityAdded } from "../../../types/socket.js";
 import { serializeActivityForClient } from "./activity.serializer.js";
 
@@ -116,7 +117,7 @@ const insertActivity = async (
     }),
   );
   if (error) {
-    console.error(`Failed to record activity ${action} for user ${userId}:`, error);
+    logger.error({ err: error, userId, action }, "Failed to record activity");
     return;
   }
 

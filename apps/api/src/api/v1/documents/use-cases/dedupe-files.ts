@@ -2,6 +2,7 @@ import type mongoose from "mongoose";
 import DocumentsModel from "../../../../db/models/documents.model.js";
 import FileModel, { type FilesModelType } from "../../../../db/models/file.model.js";
 import { tryFn } from "../../../../lib/global-functions.js";
+import { logger } from "../../../../lib/logger.js";
 import { bucketFileCleaner } from "../../../../queues/bucket-file-cleaner.js";
 import { enqueueEmbeddingDeletion, enqueueFileEmbedding } from "../embeddings.shared.js";
 import { fileBucketKeys, purgeFileFromBucket, syncFileCounts } from "../files.shared.js";
@@ -61,13 +62,11 @@ export const dedupeStoredFiles = async () => {
 
     const [error, result] = await tryFn(() => mergeGroup(survivor, duplicates));
     if (error) {
-      console.error(`Failed to dedupe files for hash ${group._id}:`, error);
+      logger.error({ err: error, hash: group._id }, "Failed to dedupe files");
       continue;
     }
     mergedFiles += result?.merged ?? 0;
-    console.info(
-      `Deduped hash ${group._id}: merged ${result?.merged} file(s) into ${result?.survivorId} (refCount ${result?.refCount}, userCount ${result?.userCount})`,
-    );
+    logger.info({ hash: group._id, ...result }, "Deduped files");
   }
 
   const orphans = (await FileModel.find({

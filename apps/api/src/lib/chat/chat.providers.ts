@@ -1,5 +1,6 @@
 import { CHAT_FIRST_TOKEN_TIMEOUT } from "../../config/constants.js";
 import { config } from "../../config/index.js";
+import { logger } from "../../lib/logger.js";
 import { getSettings } from "../settings/index.js";
 import { createGroqProvider } from "./chat.groq.js";
 import { createOpenRouterProvider } from "./chat.openrouter.js";
@@ -118,7 +119,10 @@ export const runChatCompletion = async (
       return result("complete");
     } catch (error) {
       if (signal.aborted) return result("stopped");
-      console.error(`Chat provider ${provider.id} (${provider.model}) failed:`, attempt.signal.reason ?? error);
+      logger.warn(
+        { err: attempt.signal.reason ?? error, provider: provider.id, model: provider.model },
+        "Chat provider failed",
+      );
       failedProviders.push(provider.id);
       if (text) emit({ type: "reset" });
     } finally {

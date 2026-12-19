@@ -1,4 +1,5 @@
 import { config } from "../config/index.js";
+import { logger } from "../lib/logger.js";
 import { AppError } from "./app-error.js";
 
 export type SpeechAudio = { data: Buffer; mimeType: string; name: string };
@@ -72,7 +73,7 @@ export const transcribeSpeech = async (audio: SpeechAudio, signal: AbortSignal) 
       return { text: (await provider.transcribe(audio, signal)).trim(), provider: provider.id };
     } catch (error) {
       signal.throwIfAborted();
-      console.error(`Speech provider ${provider.id} failed:`, error);
+      logger.warn({ err: error, provider: provider.id }, "Speech provider failed");
     }
   }
   throw AppError.internal("Couldn't transcribe that recording. Try again.");

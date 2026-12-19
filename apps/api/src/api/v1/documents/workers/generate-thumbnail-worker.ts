@@ -1,5 +1,6 @@
 import { Worker } from "bullmq";
 import FileModel from "../../../../db/models/file.model.js";
+import { logger } from "../../../../lib/logger.js";
 import { detectMimeTypeFromKey } from "../../../../lib/storage.js";
 import { workerConfig } from "../../../../queues/queue.config.js";
 import { enqueueFileEmbedding } from "../embeddings.shared.js";
@@ -12,7 +13,7 @@ const generateThumbnailWorker = new Worker<{ fileId: string }>(
     const { fileId } = job.data;
     const file = await FileModel.findById(fileId).lean();
     if (!file) {
-      console.info(`File ${fileId} no longer exists. Skipping thumbnail generation.`);
+      logger.info({ fileId }, "File no longer exists, skipping thumbnail generation");
       return;
     }
 
@@ -30,7 +31,7 @@ const generateThumbnailWorker = new Worker<{ fileId: string }>(
       await enqueueVideoProcessing(fileId, file.bucketKey);
       await notifyMediaOwners(fileId, "processing");
     } else {
-      console.info(`File ${file._id} is of type ${mimeType}. Thumbnail generation not supported for this type.`);
+      logger.info({ fileId: file._id.toString(), mimeType }, "Thumbnail generation not supported for this type");
       await enqueueFileEmbedding({ ...file, mimeType });
     }
   },
@@ -38,10 +39,9 @@ const generateThumbnailWorker = new Worker<{ fileId: string }>(
 );
 
 generateThumbnailWorker.on("completed", (job) => {
-  console.info(`Job ${job.id} completed!`);
+  logger.info({ jobId: job.id, fileId: job.data.fileId }, "Thumbnail job completed");
 });
 
 generateThumbnailWorker.on("failed", (job, err) => {
-  console.error(err);
-  console.error(`Job ${job?.id} failed with error: ${err.message}`);
+  logger.error({ err, jobId: job?.id, fileId: job?.data.fileId }, "Thumbnail job failed");
 });

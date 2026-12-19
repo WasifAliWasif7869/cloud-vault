@@ -82,6 +82,8 @@ services:
       - .env
     environment:
       REDIS_URL: redis://redis:6379
+      OTEL_SERVICE_NAME: media-worker
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://alloy:4318}
     depends_on:
       redis:
         condition: service_healthy
@@ -124,6 +126,8 @@ services:
       RBI_PUBLISH_HOST: 0.0.0.0
       # Address handed to the browser for media/input; the client resolves it.
       MEDIASOUP_ANNOUNCED_IP: ${MEDIASOUP_ANNOUNCED_IP:-127.0.0.1}
+      OTEL_SERVICE_NAME: backend
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://alloy:4318}
     volumes:
       # Root-equivalent: lets the backend create and destroy sibling containers.
       - /var/run/docker.sock:/var/run/docker.sock
@@ -151,7 +155,11 @@ services:
       context: ../..
       dockerfile: apps/api/Dockerfile
       target: runner
-    command: ["node", "dist/embed-worker.js"]
+    command:
+      - node
+      - --import
+      - ./dist/instrumentation.js
+      - dist/embed-worker.js
     restart: unless-stopped
     init: true
     cpus: "4"
@@ -162,6 +170,8 @@ services:
       MONGODB_URI: mongodb://mongo:27017/CloudVault?replicaSet=rs0
       REDIS_URL: redis://redis:6379
       QDRANT_URL: http://qdrant:6334
+      OTEL_SERVICE_NAME: embed-worker
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-http://alloy:4318}
     volumes:
       - model-cache:/app/.models
     healthcheck:
@@ -174,8 +184,150 @@ services:
       qdrant:
         condition: service_healthy
 
+  web:
+    profiles: ["frontend"]
+    build:
+      context: ../..
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_BASE_BACKEND_URL: ${BASE_URL}
+        NEXT_PUBLIC_ADMIN_APP_URL: ${ADMIN_APP_URL:-http://localhost:3001}
+        NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: ${STRIPE_PUBLISHABLE_KEY:-}
+        NEXT_PUBLIC_FARO_URL: ${FARO_URL:-}
+    restart: unless-stopped
+    init: true
+    environment:
+      NEXT_PUBLIC_BASE_BACKEND_URL: ${BASE_URL}
+    ports:
+      - "3000:3000"
+
+  admin:
+    profiles: ["frontend"]
+    build:
+      context: ../..
+      dockerfile: apps/admin/Dockerfile
+      args:
+        NEXT_PUBLIC_BASE_BACKEND_URL: ${BASE_URL}
+        NEXT_PUBLIC_WEB_APP_URL: ${FRONTEND_BASE_URL}
+        NEXT_PUBLIC_FARO_URL: ${FARO_URL:-}
+    restart: unless-stopped
+    init: true
+    environment:
+      NEXT_PUBLIC_BASE_BACKEND_URL: ${BASE_URL}
+    ports:
+      - "3001:3001"
+
+  prometheus:
+    profiles: ["monitoring"]
+    image: prom/prometheus:v3.17.0
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=${PROMETHEUS_RETENTION:-15d}
+      - --web.enable-remote-write-receiver
+      - --enable-feature=exemplar-storage
+    ports:
+      - "127.0.0.1:9091:9090"
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+
+  loki:
+    profiles: ["monitoring"]
+    image: grafana/loki:3.7.11
+    restart: unless-stopped
+    command: ["-config.file=/etc/loki/loki.yml"]
+    ports:
+      - "127.0.0.1:3100:3100"
+    volumes:
+      - ./monitoring/loki/loki.yml:/etc/loki/loki.yml:ro
+      - loki-data:/loki
+
+  alloy:
+    profiles: ["monitoring"]
+    image: grafana/alloy:v1.23.0
+    restart: unless-stopped
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+    environment:
+      FARO_ALLOWED_ORIGINS: ${FARO_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:3001}
+    ports:
+      - "127.0.0.1:12345:12345"
+      - "127.0.0.1:4317:4317"
+      - "127.0.0.1:4318:4318"
+      - "${FARO_PUBLISH_HOST:-127.0.0.1}:12347:12347"
+    volumes:
+      - ./monitoring/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - alloy-data:/var/lib/alloy/data
+    depends_on:
+      - loki
+      - tempo
+
+  tempo:
+    profiles: ["monitoring"]
+    image: grafana/tempo:2.10.11
+    restart: unless-stopped
+    command: ["-config.file=/etc/tempo/tempo.yml"]
+    ports:
+      - "127.0.0.1:3200:3200"
+    volumes:
+      - ./monitoring/tempo/tempo.yml:/etc/tempo/tempo.yml:ro
+      - tempo-data:/var/tempo
+
+  mongodb-exporter:
+    profiles: ["monitoring"]
+    image: percona/mongodb_exporter:0.56.0
+    restart: unless-stopped
+    command:
+      - --mongodb.uri=mongodb://mongo:27017/?directConnection=true
+      - --collect-all
+      - --compatible-mode
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  redis-exporter:
+    profiles: ["monitoring"]
+    image: oliver006/redis_exporter:v1.100.0
+    restart: unless-stopped
+    environment:
+      REDIS_ADDR: redis://redis:6379
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  grafana:
+    profiles: ["monitoring"]
+    image: grafana/grafana:13.3.3
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+    ports:
+      - "127.0.0.1:3002:3000"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      - prometheus
+      - loki
+      - tempo
+
 volumes:
   mongo-data:
   redis-data:
   qdrant-data:
   model-cache:
+  prometheus-data:
+  loki-data:
+  alloy-data:
+  grafana-data:
+  tempo-data:

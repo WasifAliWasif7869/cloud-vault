@@ -6,6 +6,7 @@ import { UnrecoverableError } from "bullmq";
 import sharp from "sharp";
 import { decoderArgs, detectVideoEncoder, encoderTuningArgs, type VideoEncoder, videoCodecArgs } from "./encoder.ts";
 import type { CaptionTrack, VideoMeta } from "./jobs.ts";
+import { logger } from "./logger.ts";
 import { generateSignedUrl, uploadDirectory } from "./storage.ts";
 
 const RENDITIONS = [
@@ -160,21 +161,24 @@ const probeVideo = async (url: string) => {
     audioTracks: toMediaTracks(audioStreams),
     subtitleTracks: toSubtitleTracks(subtitleStreams),
   };
-  console.info("video probed", {
-    videoCodec: video.codec_name,
-    width: result.width,
-    height: result.height,
-    rotated,
-    duration,
-    audioTracks: result.audioTracks.map((track, index) => ({ ...track, codec: audioStreams[index]?.codec_name })),
-    subtitleTracks: result.subtitleTracks.map(({ subtitleIndex, ...track }) => ({
-      ...track,
-      codec: subtitleStreams[subtitleIndex]?.codec_name,
-    })),
-    skippedSubtitleCodecs: subtitleStreams
-      .filter((stream) => !TEXT_SUBTITLE_CODECS.has(stream.codec_name ?? ""))
-      .map((stream) => stream.codec_name ?? "unknown"),
-  });
+  logger.info(
+    {
+      videoCodec: video.codec_name,
+      width: result.width,
+      height: result.height,
+      rotated,
+      duration,
+      audioTracks: result.audioTracks.map((track, index) => ({ ...track, codec: audioStreams[index]?.codec_name })),
+      subtitleTracks: result.subtitleTracks.map(({ subtitleIndex, ...track }) => ({
+        ...track,
+        codec: subtitleStreams[subtitleIndex]?.codec_name,
+      })),
+      skippedSubtitleCodecs: subtitleStreams
+        .filter((stream) => !TEXT_SUBTITLE_CODECS.has(stream.codec_name ?? ""))
+        .map((stream) => stream.codec_name ?? "unknown"),
+    },
+    "Video probed",
+  );
   return result;
 };
 
@@ -244,9 +248,10 @@ const extractCaptions = async (url: string, outputDir: string, tracks: SubtitleT
       ]),
     ]);
   } catch (error) {
-    console.warn("caption extraction failed, continuing without captions", {
-      error: (error as Error).message.slice(0, 300),
-    });
+    logger.warn(
+      { error: (error as Error).message.slice(0, 300) },
+      "Caption extraction failed, continuing without captions",
+    );
     await fs.rm(captionsDir, { recursive: true, force: true });
     return [];
   }
@@ -262,11 +267,14 @@ const extractCaptions = async (url: string, outputDir: string, tracks: SubtitleT
     const { label, language, isDefault, isForced } = track;
     captions.push({ file: `${CAPTIONS_DIR}/${files[index]}`, label, language, isDefault, isForced });
   }
-  console.info("captions extracted", {
-    requested: tracks.length,
-    extracted: captions.map(({ file, label, language }) => ({ file, label, language })),
-    empty: tracks.length - captions.length,
-  });
+  logger.info(
+    {
+      requested: tracks.length,
+      extracted: captions.map(({ file, label, language }) => ({ file, label, language })),
+      empty: tracks.length - captions.length,
+    },
+    "Captions extracted",
+  );
   return captions;
 };
 
@@ -421,7 +429,7 @@ export const processVideo = async ({
       const { args, renditions } = buildTranscodeArgs(url, outputDir, source, interval, encoder);
       const transcodeStartedAt = Date.now();
       await runProcess("ffmpeg", args, trackTranscodeProgress(source.duration, onProgress));
-      console.info("video transcoded", { encoder, renditions, seconds: (Date.now() - transcodeStartedAt) / 1000 });
+      logger.info({ encoder, renditions, seconds: (Date.now() - transcodeStartedAt) / 1000 }, "Video transcoded");
       return renditions;
     };
 
@@ -430,7 +438,7 @@ export const processVideo = async ({
         const encoder = await detectVideoEncoder();
         return transcode(encoder).catch(async (error: Error) => {
           if (encoder === "cpu") throw error;
-          console.warn("NVENC transcode failed, retrying on CPU", { error: error.message.slice(0, 300) });
+          logger.warn({ error: error.message.slice(0, 300) }, "NVENC transcode failed, retrying on CPU");
           for (const entry of await fs.readdir(outputDir)) {
             if (entry !== "thumbnail.jpg") await fs.rm(path.join(outputDir, entry), { recursive: true, force: true });
           }
@@ -468,7 +476,7 @@ export const processVideo = async ({
     );
 
     await timed("upload", () => uploadDirectory(outputDir, outputPrefix));
-    console.info("video processed", { ...timings, total: (Date.now() - startedAt) / 1000 });
+    logger.info({ ...timings, total: (Date.now() - startedAt) / 1000 }, "Video processed");
 
     return {
       hlsPrefix: outputPrefix,

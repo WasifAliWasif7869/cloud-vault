@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import { logger } from "../../../lib/logger.js";
 import { checkStorageAlert } from "../../../lib/notifications/storage-alert.js";
 import { documentTarget, recordActivity } from "../activity/activity.shared.js";
 import type { ChatParams, RenameChatParams, SaveChatImageParams, SendMessageParams } from "./chat.schema.js";
@@ -46,7 +47,7 @@ export const sendMessage = async (req: Request, res: Response) => {
     );
     stream.send("done", { message: reply });
   } catch (error) {
-    console.error("Chat reply failed:", error);
+    logger.error({ err: error }, "Chat reply failed");
     stream.send("error", { message: "The reply couldn't be saved. Please try again." });
   } finally {
     stream.close();

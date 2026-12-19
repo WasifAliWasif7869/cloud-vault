@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import Docker from "dockerode";
 import { config } from "../../config/index.js";
 import { AppError } from "../../lib/app-error.js";
+import { logger } from "../../lib/logger.js";
 
 const docker = new Docker();
 
@@ -172,7 +173,7 @@ const stopContainer = async (managed: ManagedContainer): Promise<void> => {
     .catch((error: unknown) => {
       const message = error instanceof Error ? error.message : String(error);
       if (!/304|404|no such container/i.test(message)) {
-        console.error("rbi: failed to stop container", { container: managed.containerId, error: message });
+        logger.error({ container: managed.containerId, error: message }, "RBI: failed to stop container");
       }
     });
 };
@@ -209,7 +210,7 @@ const sweepIdle = async (): Promise<void> => {
     }
 
     if (now - managed.lastActiveAt > config.rbi.idleTimeoutMs) {
-      console.info("rbi: reaping idle container", { user: managed.userId, container: managed.containerId });
+      logger.info({ userId: managed.userId, container: managed.containerId }, "RBI: reaping idle container");
       await stopContainer(managed);
     }
   }
@@ -231,7 +232,7 @@ const reapOrphans = async (): Promise<void> => {
     );
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    console.error("rbi: failed to reap orphan containers", { error: message });
+    logger.error({ error: message }, "RBI: failed to reap orphan containers");
   }
 };
 

@@ -1,4 +1,5 @@
 import { UnrecoverableError, Worker } from "bullmq";
+import { logger } from "../../../../lib/logger.js";
 import type { DriveMirrorJob } from "../queues/drive-mirror.js";
 import { markDriveMirrorFailed, mirrorDriveFile } from "../use-cases/mirror-drive-file.js";
 import { driveWorkerOptions } from "./drive-worker.utils.js";
@@ -12,8 +13,11 @@ const driveMirrorWorker = new Worker<DriveMirrorJob>(
 );
 
 driveMirrorWorker.on("failed", (job, error) => {
-  console.error(`Drive mirror job ${job?.id} failed with error: ${error.message}`);
+  logger.error({ err: error, jobId: job?.id }, "Drive mirror job failed");
   if (!job) return;
   const exhausted = error instanceof UnrecoverableError || job.attemptsMade >= (job.opts.attempts ?? 1);
-  if (exhausted) markDriveMirrorFailed(job.data).catch(console.error);
+  if (exhausted)
+    markDriveMirrorFailed(job.data).catch((err) =>
+      logger.error({ err, jobId: job.id }, "Failed to mark Drive mirror failed"),
+    );
 });

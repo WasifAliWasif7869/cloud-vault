@@ -19,3 +19,4 @@ allowBuilds:
 overrides:
   "@types/react": 19.2.18
   "@types/react-dom": 19.2.4
+  "@grafana/faro-core>@opentelemetry/api": 1.9.1

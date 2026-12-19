@@ -1,5 +1,6 @@
 import ConnectorModel, { DRIVE_CONNECTOR_TYPE } from "../../../../db/models/connector.model.js";
 import { tryFn } from "../../../../lib/global-functions.js";
+import { logger } from "../../../../lib/logger.js";
 import { createDriveClientForConnector, renewDriveWatch } from "../drive.shared.js";
 
 export const renewAllDriveWebhooks = async () => {
@@ -11,6 +12,6 @@ export const renewAllDriveWebhooks = async () => {
   for (const connector of connectors) {
     const drive = createDriveClientForConnector(connector);
     const [err] = await tryFn(() => renewDriveWatch(drive, connector));
-    if (err) console.error(`Failed to renew webhook for connector ${connector.id}:`, err);
+    if (err) logger.error({ err, connectorId: connector.id }, "Failed to renew webhook");
   }
 };

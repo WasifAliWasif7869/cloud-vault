@@ -215,7 +215,7 @@ export const streamMedia = async (req: Request, res: Response) => {
   res.writeHead(statusCode, headers);
   res.on("close", () => stream.destroy());
   stream.on("error", (err) => {
-    console.error(`Stream error for document ${documentId}:`, err);
+    req.log.error({ err, documentId }, "Stream error");
     res.destroy(err);
   });
   stream.pipe(res);
@@ -242,7 +242,7 @@ export const downloadMyDocument = async (req: Request, res: Response) => {
   res.writeHead(statusCode, headers);
   res.on("close", () => stream.destroy());
   stream.on("error", (err) => {
-    console.error(`Download error for document ${documentId}:`, err);
+    req.log.error({ err, documentId }, "Download error");
     res.destroy(err);
   });
   stream.pipe(res);
@@ -284,7 +284,7 @@ export const downloadDocumentsZipRange = async (req: Request, res: Response) => 
     await writeZipRange({ layout, start, end, out: res, signal: controller.signal, openFileRange });
     res.end();
   } catch (err) {
-    if (!controller.signal.aborted) console.error("ZIP range failed:", err);
+    if (!controller.signal.aborted) req.log.error({ err }, "ZIP range failed");
     res.destroy(err instanceof Error ? err : undefined);
   }
 };

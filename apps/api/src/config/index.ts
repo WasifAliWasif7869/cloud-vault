@@ -16,6 +16,12 @@ const computeBackend = parseComputeBackend(process.env.COMPUTE_BACKEND ?? "local
 
 export const config = {
   port: process.env.PORT ?? "4000",
+  metricsPort: Number(process.env.METRICS_PORT ?? "9464"),
+  embedMetricsPort: Number(process.env.EMBED_METRICS_PORT ?? "9465"),
+  serviceName: process.env.OTEL_SERVICE_NAME || "backend",
+  logLevel: process.env.LOG_LEVEL || "info",
+  logPretty: process.env.NODE_ENV !== "production",
+  otlpEndpoint: process.env.OTEL_EXPORTER_OTLP_ENDPOINT?.replace(/\/$/, "") || null,
   mongodbUri: requireEnv("MONGODB_URI"),
   bcryptRounds: Number(process.env.BCRYPT_ROUNDS ?? "10"),
   redisUrl: requireEnv("REDIS_URL"),

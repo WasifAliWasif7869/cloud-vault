@@ -10,6 +10,7 @@ import GlobalSocketEvents from "@/providers/global-socket-events";
 import MotionProvider from "@/providers/motion-provider";
 import { Suspense } from "react";
 import ServiceWorkerRegistration from "@/providers/service-worker-registration";
+import FaroInstrumentation from "@/providers/faro-instrumentation";
 import { APP_BACKGROUND_COLOR } from "@/lib/constants";
 
 export const metadata: Metadata = {
@@ -73,6 +74,7 @@ export default function RootLayout({
           <NuqsProvider>
             <ToasterProvider />
             <ServiceWorkerRegistration />
+            <FaroInstrumentation />
             <Suspense fallback={null}>
               <NavigationStack />
             </Suspense>

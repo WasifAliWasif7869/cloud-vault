@@ -1,4 +1,5 @@
 import { Worker } from "bullmq";
+import { logger } from "../../../../lib/logger.js";
 import { workerConfig } from "../../../../queues/queue.config.js";
 import { deleteFileEmbeddings } from "../use-cases/delete-file-embeddings.js";
 
@@ -11,5 +12,5 @@ const deleteFileEmbeddingsWorker = new Worker<{ fileId: string }>(
 );
 
 deleteFileEmbeddingsWorker.on("failed", (job, err) => {
-  console.error(`Failed to delete embeddings of file ${job?.data.fileId}: ${err.message}`);
+  logger.error({ err, jobId: job?.id, fileId: job?.data.fileId }, "Failed to delete file embeddings");
 });

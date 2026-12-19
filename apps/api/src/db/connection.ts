@@ -1,9 +1,10 @@
 import mongoose from "mongoose";
 import { config } from "../config/index.js";
+import { logger } from "../lib/logger.js";
 
 export const connectToDB = async (): Promise<void> => {
   if (mongoose.connection.readyState === mongoose.ConnectionStates.connected) {
-    console.log("Already connected to DB");
+    logger.debug("Already connected to MongoDB");
     return;
   }
   try {
@@ -14,15 +15,15 @@ export const connectToDB = async (): Promise<void> => {
 
     const { setName } = await admin.command({ hello: 1 });
     if (!setName) {
-      console.error(
-        "Failed to connect to DB: this is a standalone server, but transactions require a replica set. Start mongod with --replSet and run rs.initiate(), or use the mongo service in docker-compose.yml.",
+      logger.fatal(
+        "Failed to connect to MongoDB: this is a standalone server, but transactions require a replica set. Start mongod with --replSet and run rs.initiate(), or use the mongo service in docker-compose.yml.",
       );
       process.exit(1);
     }
 
-    console.log(`Successfully connected to DB (replica set "${setName}")`);
+    logger.info({ replicaSet: setName }, "Connected to MongoDB");
   } catch (err) {
-    console.error("Failed to connect to DB", err);
+    logger.fatal({ err }, "Failed to connect to MongoDB");
     process.exit(1);
   }
 };
