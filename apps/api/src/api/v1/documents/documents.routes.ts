@@ -50,11 +50,6 @@ documentsRouter.delete("/trash/:documentId", documentsController.trashDocument);
 documentsRouter.delete("/hard-delete/:documentId", documentsController.hardDeleteDocument);
 documentsRouter.patch("/restore/:documentId", documentsController.restoreDocument);
 documentsRouter.post("/retry-processing/:documentId", documentsController.retryProcessing);
-documentsRouter.post(
-  "/upload",
-  validateSchema(documentsSchema.uploadDocumentSchema),
-  documentsController.uploadDocument,
-);
 documentsRouter.get("/:documentId/storyboard.vtt", documentsController.getStoryboard);
 documentsRouter.get("/:documentId/captions/:index.vtt", documentsController.getCaption);
 documentsRouter.get("/:documentId/hls/:playlist", documentsController.getHlsPlaylistFile);

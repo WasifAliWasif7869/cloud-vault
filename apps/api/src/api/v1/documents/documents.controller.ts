@@ -10,12 +10,10 @@ import type {
   RenameDocumentParams,
   SignUploadPartsPayload,
   StitchDocumentPayload,
-  UploadDocumentPayload,
   ZipDocumentsParams,
   ZipRangeParams,
 } from "./documents.schema.js";
 import { createNewFolder } from "./use-cases/create-folder.js";
-import { createUploadUrls } from "./use-cases/create-upload-urls.js";
 import { createZipPlan } from "./use-cases/create-zip-plan.js";
 import { downloadDocument } from "./use-cases/download-document.js";
 import { getCaptionVtt } from "./use-cases/get-caption-vtt.js";
@@ -128,13 +126,6 @@ export const retryProcessing = async (req: Request, res: Response) => {
   const document = await retryDocumentProcessing({ userId, documentId });
   await recordActivity(req, { action: "file.processing_retried", target: documentTarget(document) });
   return res.ok({ message: "Processing restarted" });
-};
-
-export const uploadDocument = async (req: Request, res: Response) => {
-  const payload = req.body as UploadDocumentPayload;
-  const userId = req.user._id;
-  const urls = await createUploadUrls(payload, userId);
-  return res.ok({ message: "Signed Urls generated Successfully", urls });
 };
 
 export const initiateUpload = async (req: Request, res: Response) => {

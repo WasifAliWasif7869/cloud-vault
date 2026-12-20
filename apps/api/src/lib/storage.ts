@@ -93,33 +93,6 @@ export const getFileText = async (key: string) => {
   return await object.Body.transformToString();
 };
 
-export const createMultipartUpload = async (key: string, contentType?: string) => {
-  const createCommand = new CreateMultipartUploadCommand({
-    Bucket: config.r2BucketName,
-    Key: key,
-    ContentType: contentType,
-  });
-  const [error, result] = await tryFn(async () => {
-    return await s3Client.send(createCommand);
-  });
-  if (error || !result?.UploadId) return null;
-  return result.UploadId;
-};
-
-export const generateUploadPartUrl = async (key: string, uploadId: string, partNumber: number) => {
-  const uploadPart = new UploadPartCommand({
-    Bucket: config.r2BucketName,
-    Key: key,
-    UploadId: uploadId,
-    PartNumber: partNumber,
-  });
-  const [error, result] = await tryFn(async () => {
-    return await getSignedUrl(s3Client, uploadPart);
-  });
-  if (error) return null;
-  return result;
-};
-
 export const generateSignedUrl = async (key?: string | null, expiresIn?: number) => {
   if (!key) return null;
   const getObject = new GetObjectCommand({
