@@ -1,9 +1,9 @@
-import { createHash } from "node:crypto";
 import { Readable } from "node:stream";
 import z from "zod";
 import { CHAT_IMAGE_PROMPT_MAX_LENGTH, CHAT_IMAGE_SIZES } from "../../../../config/constants.js";
 import { config } from "../../../../config/index.js";
 import { AppError } from "../../../../lib/app-error.js";
+import { contentHashOf } from "../../../../lib/content-hash.js";
 import { generateUUID } from "../../../../lib/global-functions.js";
 import { generateImage } from "../../../../lib/image-generation.js";
 import { consumeDailyQuota, isFeatureEnabled, releaseDailyQuota } from "../../../../lib/limits/index.js";
@@ -59,7 +59,7 @@ export const generateImageTool = defineChatTool({
         size: image.data.length,
         width,
         height,
-        hash: createHash("sha256").update(image.data).digest("hex"),
+        hash: contentHashOf(image.data),
         documentId: null,
       },
     };

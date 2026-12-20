@@ -31,6 +31,7 @@ export interface UploadJobRecord {
   id: string;
   handler: FileSystemFileHandle;
   hash: string;
+  partHashes?: string[];
   parentId?: string;
   source?: string;
   connectorId?: string;
@@ -58,11 +59,18 @@ export interface StoreFile {
 
 export interface HashWorkerReturnMessage {
   hash?: string;
+  partHashes?: string[];
   progress?: number;
+}
+
+export interface FileHashes {
+  hash: string;
+  partHashes: string[];
 }
 
 export interface UploadFileApiParams {
   hash: string;
+  partHashes: string[];
   file: File;
   parentId?: string;
   source?: string;
@@ -73,7 +81,6 @@ interface UploadFileApiNewFile {
   id: string;
   source: "uploaded";
   status: "new";
-  signedUrls: string[];
   uploadId: string;
 }
 
@@ -81,7 +88,6 @@ interface UploadFileApiProgressingFile {
   id: string;
   source: "uploaded";
   status: "progress";
-  signedUrls: string[];
   uploadedParts: { partNumber: string; eTag: string }[];
   uploadId: string;
 }
@@ -108,6 +114,16 @@ interface UploadFileApiDriveExistingFile {
   source: "drive";
   status: "exist";
 }
+
+export interface SignedUploadPart {
+  partNumber: number;
+  url: string;
+  headers: Record<string, string>;
+}
+
+export type SignUploadPartsApiResponse = BaseApiResponse & {
+  parts: SignedUploadPart[];
+};
 
 export type UploadFileApiResponse = BaseApiResponse & {
   result:

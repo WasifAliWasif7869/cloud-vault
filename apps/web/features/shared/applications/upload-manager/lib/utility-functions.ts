@@ -15,10 +15,9 @@ export function* getFileChunks({
   file: File;
   missingChunks: number[];
 }) {
-  let i = 0;
   for (const partNumber of missingChunks) {
     const startByte = partNumber * UPLOAD_CHUNK_SIZE - UPLOAD_CHUNK_SIZE;
     const endByte = startByte + UPLOAD_CHUNK_SIZE;
-    yield { blob: file.slice(startByte, endByte), index: i++ };
+    yield { blob: file.slice(startByte, endByte), partNumber };
   }
 }

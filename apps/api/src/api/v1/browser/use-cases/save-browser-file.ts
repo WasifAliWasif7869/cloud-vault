@@ -1,10 +1,10 @@
-import { createHash } from "node:crypto";
 import { PassThrough, Readable } from "node:stream";
 import type { ReadableStream as WebReadableStream } from "node:stream/web";
 import mongoose from "mongoose";
 import DocumentsModel from "../../../../db/models/documents.model.js";
 import FileModel from "../../../../db/models/file.model.js";
 import { AppError } from "../../../../lib/app-error.js";
+import { createContentHasher } from "../../../../lib/content-hash.js";
 import { generateUUID, tryFn } from "../../../../lib/global-functions.js";
 import { logger } from "../../../../lib/logger.js";
 import { checkStorageAlert } from "../../../../lib/notifications/storage-alert.js";
@@ -112,7 +112,7 @@ const runTransfer = async (context: TransferContext) => {
 
   const extension = extensionOf(name);
   const bucketKey = `documents/${userId}/${generateUUID()}${extension ? `.${extension}` : ""}`;
-  const hasher = createHash("sha256");
+  const hasher = createContentHasher();
   const body = new PassThrough();
   let loaded = 0;
   let lastEmit = 0;
@@ -141,7 +141,7 @@ const runTransfer = async (context: TransferContext) => {
     await storage.uploadFileWithStream(bucketKey, body);
     if (signal.aborted) throw new Error("cancelled");
     if (sourceError) throw sourceError;
-    const result = await createDocument(context, bucketKey, hasher.digest("hex"));
+    const result = await createDocument(context, bucketKey, hasher.digest());
     emit({ loaded: size, ...result });
   } catch (uploadError) {
     const error = sourceError ?? uploadError;

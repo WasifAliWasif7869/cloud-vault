@@ -15,6 +15,11 @@ const uploadingDocuments = new mongoose.Schema(
       type: String,
       required: true,
     },
+    partHashes: {
+      type: [String],
+      default: undefined,
+      select: false,
+    },
     bucketKey: {
       type: String,
       required: function (this: { sessionUrl?: string | null }) {

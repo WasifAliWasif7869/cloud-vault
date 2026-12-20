@@ -89,7 +89,7 @@ flowchart TB
     web -- "REST + cookie sid" --> api
     web <-- "Socket.IO events" --> api
     admin -- "REST + cookie sid" --> api
-    web -- "presigned PUT (multipart)" --> r2
+    web -- "signed PUT (multipart, SHA-256 checked)" --> r2
     web -- "GET /d/:id/… (cookie sid)" --> cdn
     web <-- "WebRTC media + input WS" --> rbi
 
@@ -198,7 +198,7 @@ flowchart TB
 | Server state | React Query; axios in `lib/axios.ts` → `${NEXT_PUBLIC_BASE_BACKEND_URL}/api/v1`, `withCredentials`, `X-Timezone` header, 401 → sign-in |
 | Client state | zustand stores in `stores/` (windows, uploads, downloads, chat, browser, selection, …), nuqs for URL state, IndexedDB via `idb` |
 | Realtime | `providers/socket-provider.tsx` — listen-only Socket.IO client |
-| Web workers | `workers/hash.worker.ts` (SHA-256 via hash-wasm), `workers/spreadsheet.worker.ts` (CSV/XLSX parsing) |
+| Web workers | `workers/hash.worker.ts` (per-part SHA-256 plus SHA-256 of the part digests, via hash-wasm), `workers/spreadsheet.worker.ts` (CSV/XLSX parsing) |
 | Chat rendering | Streamdown + `@streamdown/code` (Shiki) on a streamed `fetch` body |
 | Remote browser | `mediasoup-client` + raw WebSocket for input |
 | PWA | `app/manifest.ts`, `public/sw.js` (registered in production only): network-first dashboard pages with a cached fallback, cache-first `/_next/static`, and offline copies of saved files served from Cache Storage (Range/HEAD aware). Unsaved media passes straight to the CDN |
@@ -389,14 +389,17 @@ sequenceDiagram
     participant EW as embed-worker
     participant QD as Qdrant
 
-    W->>HW: SHA-256 of file
-    W->>API: POST /documents/initiate { hash, size, mime }
-    API-->>W: presigned part URLs (only missing parts → resumable)
-    loop 5 MB chunks
-        W->>R2: PUT part (direct, no API hop)
+    W->>HW: SHA-256 of every 5 MB part · hash = SHA-256(part digests)
+    W->>API: POST /documents/initiate { hash, partHashes, size, mime }
+    API->>API: recompute hash from partHashes, store partHashes
+    API-->>W: upload id (only missing parts → resumable)
+    loop batches of 4 parts
+        W->>API: POST /documents/sign-parts/:id { partNumbers }
+        API-->>W: header-signed PUTs with x-amz-content-sha256 = stored part hash
+        W->>R2: PUT part (direct; R2 rejects bytes that don't match the signed hash)
     end
     W->>API: POST /documents/stitch/:id
-    API->>R2: complete multipart
+    API->>R2: list parts, check count and sizes, complete multipart
     API->>Q: generateThumbnail + computeChecksum
     API-->>W: socket documents-added
 

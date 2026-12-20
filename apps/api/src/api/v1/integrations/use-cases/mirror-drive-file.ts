@@ -1,10 +1,10 @@
-import { createHash } from "node:crypto";
 import { PassThrough, type Readable } from "node:stream";
 import { UnrecoverableError } from "bullmq";
 import { gaxios } from "google-auth-library";
 import ConnectorModel from "../../../../db/models/connector.model.js";
 import DocumentsModel from "../../../../db/models/documents.model.js";
 import FileModel from "../../../../db/models/file.model.js";
+import { createContentHasher } from "../../../../lib/content-hash.js";
 import { generateUUID, tryFn } from "../../../../lib/global-functions.js";
 import { notifyUser } from "../../../../lib/notifications/notify-user.js";
 import * as storage from "../../../../lib/storage.js";
@@ -30,7 +30,7 @@ import {
 import type { DriveMirrorJob } from "../queues/drive-mirror.js";
 
 const uploadHashed = async (source: Readable, bucketKey: string, contentType: string | undefined) => {
-  const hasher = createHash("sha256");
+  const hasher = createContentHasher();
   const body = new PassThrough();
   let size = 0;
   body.on("data", (chunk: Buffer) => {
@@ -45,7 +45,7 @@ const uploadHashed = async (source: Readable, bucketKey: string, contentType: st
   source.pipe(body);
   await storage.uploadFileWithStream(bucketKey, body, contentType);
   if (sourceError) throw sourceError;
-  return { hash: hasher.digest("hex"), size };
+  return { hash: hasher.digest(), size };
 };
 
 const resolveStoredFile = async ({

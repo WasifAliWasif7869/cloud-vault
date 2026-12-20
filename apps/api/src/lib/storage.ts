@@ -1,4 +1,5 @@
 import type { Readable } from "node:stream";
+import { Sha256 } from "@aws-crypto/sha256-js";
 import {
   AbortMultipartUploadCommand,
   CompleteMultipartUploadCommand,
@@ -8,15 +9,16 @@ import {
   GetObjectCommand,
   ListObjectsV2Command,
   ListPartsCommand,
+  type Part,
   PutObjectCommand,
   S3Client,
   UploadPartCommand,
 } from "@aws-sdk/client-s3";
 import { Upload } from "@aws-sdk/lib-storage";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { SignatureV4 } from "@smithy/signature-v4";
 import type { UploadedFile } from "express-fileupload";
 import { fileTypeFromBuffer } from "file-type";
-import { SIGNED_URL_MAX_DURATION } from "../config/constants.js";
 import { config } from "../config/index.js";
 import { logger } from "../lib/logger.js";
 import { generateUUID, tryFn } from "./global-functions.js";
@@ -32,6 +34,18 @@ export const s3Client = new S3Client({
     secretAccessKey: config.r2SecretAccessKey,
   },
 });
+const partSigner = new SignatureV4({
+  service: "s3",
+  region: "auto",
+  credentials: {
+    accessKeyId: config.r2AccessKeyId,
+    secretAccessKey: config.r2SecretAccessKey,
+  },
+  sha256: Sha256,
+  uriEscapePath: false,
+  applyChecksum: false,
+});
+
 export const uploadFileToBucket = async (file: UploadedFile, path: (typeof BUCKET_PATHS)[number] = "profile_pics") => {
   const key = `${path}/${generateUUID()}-${file.name}`;
   const putObject = new PutObjectCommand({
@@ -139,58 +153,80 @@ export const generateMultiPartUpload = async ({
   return await s3Client.send(multiPartUpload);
 };
 
-export const generateMultipartSignedUrls = async ({
+export const signUploadPart = async ({
   bucketKey,
-  partNumbers,
   uploadId,
+  partNumber,
+  sha256,
 }: {
   bucketKey: string;
-  partNumbers: number[];
   uploadId: string;
+  partNumber: number;
+  sha256: string;
 }) => {
-  const urlPromises = [];
-  for (const partNumber of partNumbers) {
-    const command = new UploadPartCommand({
-      Bucket: config.r2BucketName,
-      Key: bucketKey,
-      PartNumber: partNumber,
-      UploadId: uploadId,
-    });
-
-    urlPromises.push(getSignedUrl(s3Client, command, { expiresIn: SIGNED_URL_MAX_DURATION }));
-  }
-  return await Promise.all(urlPromises);
+  const presigned = new URL(
+    await getSignedUrl(
+      s3Client,
+      new UploadPartCommand({
+        Bucket: config.r2BucketName,
+        Key: bucketKey,
+        UploadId: uploadId,
+        PartNumber: partNumber,
+      }),
+    ),
+  );
+  const query = { partNumber: String(partNumber), uploadId };
+  const signed = await partSigner.sign({
+    method: "PUT",
+    protocol: presigned.protocol,
+    hostname: presigned.hostname,
+    path: presigned.pathname,
+    query,
+    headers: { host: presigned.host, "x-amz-content-sha256": sha256 },
+  });
+  const url = new URL(presigned.pathname, presigned.origin);
+  url.search = new URLSearchParams(query).toString();
+  const headers = Object.fromEntries(Object.entries(signed.headers).filter(([name]) => name !== "host"));
+  return { partNumber, url: url.toString(), headers };
 };
 
 export const getUploadedParts = async ({ bucketKey, uploadId }: { uploadId: string; bucketKey: string }) => {
-  const command = new ListPartsCommand({ Bucket: config.r2BucketName, UploadId: uploadId, Key: bucketKey });
-  const list = await s3Client.send(command);
-  return list.Parts;
+  const parts: Part[] = [];
+  let marker: string | undefined;
+  do {
+    const page = await s3Client.send(
+      new ListPartsCommand({
+        Bucket: config.r2BucketName,
+        UploadId: uploadId,
+        Key: bucketKey,
+        PartNumberMarker: marker,
+      }),
+    );
+    parts.push(...(page.Parts ?? []));
+    marker = page.IsTruncated ? page.NextPartNumberMarker : undefined;
+  } while (marker);
+  return parts.sort((a, b) => (a.PartNumber ?? 0) - (b.PartNumber ?? 0));
 };
 
 export const completeMultiPartUpload = async ({
   bucketKey,
   uploadId,
-  hash,
+  parts,
 }: {
   uploadId: string;
   bucketKey: string;
-  hash: string;
+  parts: Part[];
 }) => {
-  const parts = await getUploadedParts({ bucketKey, uploadId });
-  if (!parts || parts.length === 0) return null;
-  const sortedParts = parts?.sort((a, b) => a.PartNumber! - b.PartNumber!);
-  const res = await s3Client.send(
+  return await s3Client.send(
     new CompleteMultipartUploadCommand({
       Bucket: config.r2BucketName,
       Key: bucketKey,
       UploadId: uploadId,
       MultipartUpload: {
-        Parts: sortedParts,
+        Parts: parts.map(({ PartNumber, ETag }) => ({ PartNumber, ETag })),
       },
     }),
   );
-  return res;
 };
 
 export const abortMultiPartUpload = async ({ bucketKey, uploadId }: { bucketKey: string; uploadId: string }) => {

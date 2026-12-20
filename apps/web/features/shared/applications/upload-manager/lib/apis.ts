@@ -1,12 +1,17 @@
 import { del, post, put } from "@/lib/axios";
 import type { AxiosProgressEvent } from "axios";
-import { UploadFileApiParams, UploadFileApiResponse } from "../types";
+import {
+  SignUploadPartsApiResponse,
+  UploadFileApiParams,
+  UploadFileApiResponse,
+} from "../types";
 import { getMimeType } from "./utility-functions";
 
 export const apiEvents = new EventTarget();
 
 export const initiateFileUpload = async ({
   hash,
+  partHashes,
   file,
   parentId,
   source,
@@ -17,6 +22,7 @@ export const initiateFileUpload = async ({
       name: file.name,
       size: file.size,
       hash,
+      partHashes,
       mimeType: await getMimeType(file),
       parentId,
       source,
@@ -25,19 +31,36 @@ export const initiateFileUpload = async ({
   ).data.result;
 };
 
+export const signUploadParts = async (
+  documentId: string,
+  partNumbers: number[],
+) =>
+  (
+    await post<SignUploadPartsApiResponse>(`/documents/sign-parts/${documentId}`, {
+      partNumbers,
+    })
+  ).data.parts;
+
 export const uploadChunk = async ({
   url,
+  headers,
   blob,
   signal,
   onUploadProgress,
 }: {
   url: string;
+  headers: Record<string, string>;
   blob: Blob;
   signal: AbortSignal;
   onUploadProgress?: (event: AxiosProgressEvent) => void;
 }) => {
   const res = (
-    await put(url, blob, { withCredentials: false, signal, onUploadProgress })
+    await put(url, blob, {
+      withCredentials: false,
+      headers,
+      signal,
+      onUploadProgress,
+    })
   ).headers;
   console.log(res);
   return res;

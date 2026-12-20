@@ -3,10 +3,16 @@ import { useUploadStore } from "@/stores/use-upload-store";
 import { isAxiosError, isCancel } from "axios";
 import pLimit from "p-limit";
 import { toast } from "sonner";
-import { HashWorkerReturnMessage, StatusEnum, UploadJobRecord } from "../types";
+import {
+  FileHashes,
+  HashWorkerReturnMessage,
+  StatusEnum,
+  UploadJobRecord,
+} from "../types";
 import {
   getDriveUploadedBytes,
   initiateFileUpload,
+  signUploadParts,
   stitchFile,
   terminateUpload,
   uploadChunk,
@@ -25,6 +31,7 @@ import { getFileChunks } from "./utility-functions";
 const hashLimit = pLimit(3);
 const uploadLimit = pLimit(2);
 const CHUNKS_PER_FILE = 2;
+const SIGNED_PARTS_PER_BATCH = 4;
 
 const activeControllers = new Map<string, AbortController>();
 const sessionJobs = new Map<
@@ -63,6 +70,11 @@ const discardNewEntry = (id: string) => {
   sessionJobs.delete(id);
   useUploadStore.getState().removeFile(id);
 };
+
+const storedHashes = (job?: UploadJobRecord): FileHashes | undefined =>
+  job?.hash && job.partHashes
+    ? { hash: job.hash, partHashes: job.partHashes }
+    : undefined;
 
 const continueExistingJob = (
   job: UploadJobRecord,
@@ -110,7 +122,7 @@ const continueExistingJob = (
     job.parentId,
     job.source,
     job.connectorId,
-    job.hash,
+    storedHashes(job),
   );
 };
 
@@ -226,17 +238,17 @@ const startProcessing = (
   parentId?: string,
   source?: string,
   connectorId?: string,
-  existingHash?: string,
+  existingHashes?: FileHashes,
 ) => {
   const controller = new AbortController();
   activeControllers.set(id, controller);
 
-  if (existingHash) {
+  if (existingHashes) {
     uploadLimit(() =>
       processUpload(
         id,
         handler,
-        existingHash,
+        existingHashes,
         parentId,
         source,
         connectorId,
@@ -274,9 +286,9 @@ const processHash = (
     worker.postMessage({ handler });
 
     worker.onmessage = async (e: MessageEvent<HashWorkerReturnMessage>) => {
-      const { hash, progress } = e.data;
+      const { hash, partHashes, progress } = e.data;
 
-      if (hash) {
+      if (hash && partHashes) {
         worker.terminate();
         if (signal.aborted) return resolve();
 
@@ -317,6 +329,7 @@ const processHash = (
           id,
           handler,
           hash,
+          partHashes,
           parentId,
           source,
           connectorId,
@@ -331,7 +344,7 @@ const processHash = (
           processUpload(
             id,
             handler,
-            hash,
+            { hash, partHashes },
             parentId,
             source,
             connectorId,
@@ -356,7 +369,7 @@ const processHash = (
 const processUpload = async (
   id: string,
   handler: FileSystemFileHandle,
-  hash: string,
+  { hash, partHashes }: FileHashes,
   parentId: string | undefined,
   source: string | undefined,
   connectorId: string | undefined,
@@ -371,6 +384,7 @@ const processUpload = async (
     const file = await handler.getFile();
     const result = await initiateFileUpload({
       hash,
+      partHashes,
       file,
       parentId,
       source,
@@ -421,21 +435,16 @@ const processUpload = async (
     const status = result.status;
 
     if (status === "new" || status === "progress") {
-      let missingParts: number[] = [];
+      const allParts = new Set(
+        Array.from({ length: totalChunks }, (_, i) => i + 1),
+      );
+      const uploadedParts = new Set(
+        status === "progress"
+          ? result.uploadedParts.map((p) => Number(p.partNumber))
+          : [],
+      );
+      const missingParts = Array.from(allParts.difference(uploadedParts));
 
-      if (status === "new") {
-        missingParts = result.signedUrls.map((_, i) => i + 1);
-      } else if (status === "progress") {
-        const uploadedPartsSet = new Set(
-          result.uploadedParts.map((p) => Number(p.partNumber)),
-        );
-        const parts = new Set(
-          Array.from({ length: totalChunks }, (_, i) => i + 1),
-        );
-        missingParts = Array.from(parts.difference(uploadedPartsSet));
-      }
-
-      const chunks = getFileChunks({ file, missingChunks: missingParts });
       const chunkLimit = pLimit(CHUNKS_PER_FILE);
 
       const alreadyUploadedBytes =
@@ -462,29 +471,45 @@ const processUpload = async (
         });
       };
 
-      const uploadPromises = chunks.map(({ blob, index }) => {
-        const url = result.signedUrls[index];
+      for (
+        let start = 0;
+        start < missingParts.length && !signal.aborted;
+        start += SIGNED_PARTS_PER_BATCH
+      ) {
+        const batch = missingParts.slice(start, start + SIGNED_PARTS_PER_BATCH);
+        const signedParts = new Map(
+          (await signUploadParts(result.id, batch)).map((part) => [
+            part.partNumber,
+            part,
+          ]),
+        );
+        const chunks = getFileChunks({ file, missingChunks: batch });
 
-        return chunkLimit(async () => {
-          if (signal.aborted) return;
-          try {
-            await uploadChunk({
-              url,
-              blob,
-              signal,
-              onUploadProgress: (event) => {
-                chunkLoadedBytes.set(index, event.loaded);
-                reportProgress();
-              },
-            });
-          } catch (error) {
-            if (isAbortError(error)) return;
-            throw error;
-          }
-        });
-      });
+        const uploadPromises = chunks.map(({ blob, partNumber }) =>
+          chunkLimit(async () => {
+            if (signal.aborted) return;
+            const signed = signedParts.get(partNumber);
+            if (!signed) throw new Error(`Part ${partNumber} was not signed`);
+            try {
+              await uploadChunk({
+                url: signed.url,
+                headers: signed.headers,
+                blob,
+                signal,
+                onUploadProgress: (event) => {
+                  chunkLoadedBytes.set(partNumber, event.loaded);
+                  reportProgress();
+                },
+              });
+            } catch (error) {
+              if (isAbortError(error)) return;
+              throw error;
+            }
+          }),
+        );
 
-      await Promise.all(uploadPromises);
+        await Promise.all(uploadPromises);
+      }
     }
 
     if (!signal.aborted) {
@@ -615,16 +640,17 @@ export const resumeUpload = async (id: string) => {
   const documentId = job?.documentId ?? sessionJobs.get(id)?.documentId;
   if (!handler || !(await ensureReadPermission(handler))) return;
 
+  const hashes = storedHashes(job);
   sessionJobs.set(id, { handler, parentId, source, connectorId, documentId });
   useUploadStore.getState().updateFile({
     id,
-    status: job?.hash ? "uploading" : "hashing",
-    progress: job?.progress ?? 0,
-    hash: job?.hash,
-    tag: job?.hash ? "waiting" : undefined,
+    status: hashes ? "uploading" : "hashing",
+    progress: hashes ? (job?.progress ?? 0) : 0,
+    hash: hashes?.hash,
+    tag: hashes ? "waiting" : undefined,
   });
 
-  startProcessing(id, handler, parentId, source, connectorId, job?.hash);
+  startProcessing(id, handler, parentId, source, connectorId, hashes);
 };
 
 export const cancelUpload = async (id: string) => {

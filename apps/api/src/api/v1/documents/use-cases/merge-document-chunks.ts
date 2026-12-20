@@ -1,4 +1,6 @@
+import type { Part } from "@aws-sdk/client-s3";
 import mongoose from "mongoose";
+import { DOCUMENT_CHUNK_SIZE } from "../../../../config/constants.js";
 import DocumentsModel from "../../../../db/models/documents.model.js";
 import FileModel from "../../../../db/models/file.model.js";
 import UploadingDocuments from "../../../../db/models/uploading-documents.js";
@@ -7,9 +9,17 @@ import { tryFn } from "../../../../lib/global-functions.js";
 import * as storage from "../../../../lib/storage.js";
 import { createDriveDocumentFromUpload } from "../../integrations/use-cases/create-drive-document-from-upload.js";
 import type { StitchDocumentPayload } from "../documents.schema.js";
-import { initialFileStatus, syncFileCounts } from "../files.shared.js";
+import { initialFileStatus, syncFileCounts, UNVERIFIABLE_UPLOAD_MESSAGE } from "../files.shared.js";
 import { computeChecksumQueue } from "../queues/compute-checksum.js";
 import { generateThumbnailQueue } from "../queues/generate-thumbnail.js";
+
+const partsMatchFile = (parts: Part[], size: number, partCount: number) => {
+  if (parts.length !== partCount) return false;
+  return parts.every((part, index) => {
+    const expectedSize = index === partCount - 1 ? size - index * DOCUMENT_CHUNK_SIZE : DOCUMENT_CHUNK_SIZE;
+    return part.PartNumber === index + 1 && part.Size === expectedSize;
+  });
+};
 
 export const mergeDocumentChunks = async ({
   id,
@@ -20,7 +30,7 @@ export const mergeDocumentChunks = async ({
   userId: string;
   driveFileId?: StitchDocumentPayload["driveFileId"];
 }) => {
-  const file = await UploadingDocuments.findOne({ _id: id, userId });
+  const file = await UploadingDocuments.findOne({ _id: id, userId }).select("+partHashes");
   if (!file) {
     throw AppError.notFound();
   }
@@ -50,8 +60,13 @@ export const mergeDocumentChunks = async ({
   }
 
   const uploadId = file.uploadId!;
-  const res = await storage.completeMultiPartUpload({ bucketKey: file.bucketKey!, uploadId, hash: file.hash });
-  if (!res) throw AppError.badRequest("Invalid Upload Id");
+  const bucketKey = file.bucketKey!;
+  if (!file.partHashes?.length) throw AppError.badRequest(UNVERIFIABLE_UPLOAD_MESSAGE);
+  const parts = await storage.getUploadedParts({ bucketKey, uploadId });
+  if (!partsMatchFile(parts, file.size, file.partHashes.length)) {
+    throw AppError.badRequest("The upload is incomplete or does not match the file");
+  }
+  await storage.completeMultiPartUpload({ bucketKey, uploadId, parts });
 
   const mimeType = file.mimeType || (await storage.detectMimeTypeFromKey(file.bucketKey!));
 

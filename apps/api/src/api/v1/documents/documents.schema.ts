@@ -1,4 +1,5 @@
 import z from "zod";
+import { MAX_UPLOAD_PARTS, PART_SIGN_BATCH_LIMIT } from "../../../config/constants.js";
 
 export const uploadDocumentSchema = z.object({
   hash: z.string({ error: "hash is required" }).min(1, { error: "hash cannot be empty" }),
@@ -74,9 +75,21 @@ export const initiateUploadSchema = z.object({
   name: z.string().min(1),
   size: z.coerce.number(),
   hash: z.string().min(1),
+  partHashes: z
+    .array(z.string().regex(/^[0-9a-f]{64}$/, { error: "partHashes must be SHA-256 hex digests" }))
+    .max(MAX_UPLOAD_PARTS, { error: `Files can have at most ${MAX_UPLOAD_PARTS} parts` })
+    .optional(),
   mimeType: z.string().nullable(),
   parentId: z.string().nullable().optional(),
   source: z.enum(["uploaded", "drive"], { error: "source must be one of uploaded, drive" }),
   connectorId: z.string("connectorId must be a string").optional(),
 });
 export type InitiateUploadPayload = z.infer<typeof initiateUploadSchema>;
+
+export const signUploadPartsSchema = z.object({
+  partNumbers: z
+    .array(z.number().int().min(1, { error: "partNumbers must start at 1" }))
+    .min(1, { error: "partNumbers cannot be empty" })
+    .max(PART_SIGN_BATCH_LIMIT, { error: `At most ${PART_SIGN_BATCH_LIMIT} parts can be signed at once` }),
+});
+export type SignUploadPartsPayload = z.infer<typeof signUploadPartsSchema>;

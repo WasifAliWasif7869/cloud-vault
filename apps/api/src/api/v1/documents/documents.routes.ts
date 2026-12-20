@@ -11,6 +11,11 @@ documentsRouter.post(
   documentsController.initiateUpload,
 );
 documentsRouter.post(
+  "/sign-parts/:id",
+  validateSchema(documentsSchema.signUploadPartsSchema),
+  documentsController.signUploadParts,
+);
+documentsRouter.post(
   "/stitch/:id",
   validateSchema(documentsSchema.stitchDocumentSchema),
   documentsController.stitchDocument,

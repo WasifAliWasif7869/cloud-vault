@@ -2,6 +2,7 @@ import { DOCUMENT_CHUNK_SIZE } from "../../../../config/constants.js";
 import DocumentsModel from "../../../../db/models/documents.model.js";
 import UploadingDocuments from "../../../../db/models/uploading-documents.js";
 import { AppError } from "../../../../lib/app-error.js";
+import { contentHashFromPartHashes } from "../../../../lib/content-hash.js";
 import { generateUUID } from "../../../../lib/global-functions.js";
 import { assertFeatureEnabled, assertFileSizeAllowed } from "../../../../lib/limits/index.js";
 import * as storage from "../../../../lib/storage.js";
@@ -13,7 +14,7 @@ import { assertStorageQuota, findOwnDocumentByHash } from "../files.shared.js";
 export const initiateFileUpload = async (
   data: InitiateUploadPayload & { user: AuthUserType; userId: string; userParentId: string },
 ) => {
-  const { hash, user, userId, name, size, mimeType, parentId, userParentId, source, connectorId } = data;
+  const { hash, partHashes, user, userId, name, size, mimeType, parentId, userParentId, source, connectorId } = data;
   assertFileSizeAllowed(user, size);
 
   if (source === "drive") {
@@ -60,6 +61,17 @@ export const initiateFileUpload = async (
     return { status: "new", id: uploadingDoc._id, sessionUrl, source };
   }
 
+  const totalChunks = Math.ceil(size / DOCUMENT_CHUNK_SIZE);
+  if (!partHashes) {
+    throw AppError.badRequest("partHashes is required for uploads");
+  }
+  if (partHashes.length !== totalChunks) {
+    throw AppError.badRequest("partHashes does not match the file size");
+  }
+  if (contentHashFromPartHashes(partHashes) !== hash) {
+    throw AppError.badRequest("hash does not match partHashes");
+  }
+
   const existingDoc = await findOwnDocumentByHash(userId, hash);
   if (existingDoc) {
     return {
@@ -68,7 +80,6 @@ export const initiateFileUpload = async (
       source,
     };
   }
-  const totalChunks = Math.ceil(size / DOCUMENT_CHUNK_SIZE);
   const allPartNumbers = Array.from({ length: totalChunks }, (_, i) => {
     return i + 1;
   });
@@ -84,15 +95,9 @@ export const initiateFileUpload = async (
     if (remainingParts.length <= 0) {
       return { status: "completed", id: uploadingDoc._id, uploadId, source };
     }
-    const signedUrls = await storage.generateMultipartSignedUrls({
-      bucketKey,
-      partNumbers: remainingParts,
-      uploadId,
-    });
     return {
       status: "progress",
       id: uploadingDoc._id,
-      signedUrls,
       uploadedParts: alreadyUploadedParts?.map((p) => ({ partNumber: p.PartNumber, eTag: p.ETag })) || [],
       uploadId,
       source,
@@ -107,17 +112,12 @@ export const initiateFileUpload = async (
       uploadId,
       bucketKey,
       hash,
+      partHashes,
       size,
       parentId: parentId ?? userParentId,
       mimeType,
       source,
     });
-
-    const signedUrls = await storage.generateMultipartSignedUrls({
-      bucketKey,
-      partNumbers: allPartNumbers,
-      uploadId,
-    });
-    return { status: "new", id: newUpload._id, signedUrls, uploadId, source };
+    return { status: "new", id: newUpload._id, uploadId, source };
   }
 };

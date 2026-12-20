@@ -8,6 +8,9 @@ import { formatBytes } from "../../../lib/global-functions.js";
 import { bucketFileCleaner } from "../../../queues/bucket-file-cleaner.js";
 import { getStorageUsage } from "../profile/use-cases/get-storage-usage.js";
 import { enqueueEmbeddingDeletion } from "./embeddings.shared.js";
+
+export const UNVERIFIABLE_UPLOAD_MESSAGE = "This upload can't be verified. Cancel it and upload the file again.";
+
 import { type CaptionTrack, removeMediaJobs } from "./queues/media-processing.js";
 
 export type FileIdLike = mongoose.Types.ObjectId | string;

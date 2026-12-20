@@ -28,6 +28,7 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "@aws-crypto/sha256-js": "^5.2.0",
     "@aws-sdk/client-s3": "^3.1056.0",
     "@aws-sdk/lib-storage": "^3.1079.0",
     "@aws-sdk/s3-request-presigner": "^3.1057.0",
@@ -42,6 +43,7 @@
     "@opentelemetry/sdk-trace": "^3.2.0",
     "@prometheus-io/client": "^0.16.1",
     "@qdrant/js-client-grpc": "^1.19.0",
+    "@smithy/signature-v4": "^5.4.5",
     "@socket.io/redis-adapter": "^8.3.0",
     "@socket.io/redis-emitter": "^5.1.0",
     "bcrypt": "^6.0.0",

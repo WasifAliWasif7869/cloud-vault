@@ -6,6 +6,8 @@ import { v1Router } from "./api/v1/index.js";
 import {
   MAX_SIMPLE_FILES_SIZE,
   STRIPE_WEBHOOK_PATH,
+  UPLOAD_INITIATE_BODY_LIMIT,
+  UPLOAD_INITIATE_PATH,
   ZIP_PLAN_BODY_LIMIT,
   ZIP_ROUTES_PATH,
 } from "./config/constants.js";
@@ -28,6 +30,7 @@ export const createApp: () => Express = () => {
   app.use(AttachHandlers);
   app.use(STRIPE_WEBHOOK_PATH, express.raw({ type: "application/json" }));
   app.use(ZIP_ROUTES_PATH, express.json({ limit: ZIP_PLAN_BODY_LIMIT }));
+  app.use(UPLOAD_INITIATE_PATH, express.json({ limit: UPLOAD_INITIATE_BODY_LIMIT }));
   app.use(express.json());
   app.set("trust proxy", config.trustProxy);
   app.use(

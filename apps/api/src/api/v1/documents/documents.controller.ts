@@ -8,6 +8,7 @@ import type {
   MoveDocumentsParams,
   NewFolderParams,
   RenameDocumentParams,
+  SignUploadPartsPayload,
   StitchDocumentPayload,
   UploadDocumentPayload,
   ZipDocumentsParams,
@@ -30,6 +31,7 @@ import { prepareZipRange } from "./use-cases/prepare-zip-range.js";
 import { renameExistingDocument } from "./use-cases/rename-document.js";
 import { restoreExistingDocument } from "./use-cases/restore-document.js";
 import { retryDocumentProcessing } from "./use-cases/retry-processing.js";
+import { signFileUploadParts } from "./use-cases/sign-upload-parts.js";
 import { streamDocument } from "./use-cases/stream-document.js";
 import { terminateFileUpload } from "./use-cases/terminate-upload.js";
 import { trashExistingDocument } from "./use-cases/trash-document.js";
@@ -144,6 +146,13 @@ export const initiateUpload = async (req: Request, res: Response) => {
     userParentId: req.user.rootFolderId.toString(),
   });
   return res.ok({ message: "Upload Initiated", result });
+};
+
+export const signUploadParts = async (req: Request, res: Response) => {
+  const id = req.params.id as string;
+  const { partNumbers } = req.body as SignUploadPartsPayload;
+  const parts = await signFileUploadParts({ id, userId: req.user._id, partNumbers });
+  return res.ok({ message: "Upload parts signed", parts });
 };
 
 export const terminateUpload = async (req: Request, res: Response) => {
