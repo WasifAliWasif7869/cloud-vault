@@ -12,7 +12,7 @@ For what each service does, see [ARCHITECTURE.md](ARCHITECTURE.md). For local de
 flowchart LR
     users(("Users"))
     subgraph Relay["Relay VM (public IP)"]
-        fw["iptables port forwarding<br/>TCP 80, 443, 2222, 4200–4209<br/>TCP+UDP 40000–40049"]
+        fw["iptables port forwarding<br/>TCP 80, 443, 4200–4209<br/>TCP+UDP 40000–40049"]
     end
     subgraph Home["Home PC (behind CGNAT)"]
         caddy["Caddy :443<br/>HTTPS"]
@@ -35,7 +35,7 @@ flowchart LR
     workers --> data
     users --> cf
     api --> cf & modal
-    gh -- "SSH :2222 (deploy key)" --> fw
+    gh -- "SSH via relay (deploy key)" --> fw
 ```
 
 **Why a relay?** A home connection behind CGNAT can't accept incoming connections: the ISP shares one public IP between many customers, so nothing from outside can reach your PC. The home PC instead _dials out_ to the relay VM over WireGuard and keeps that tunnel open. The relay forwards public traffic down the tunnel.
@@ -165,8 +165,6 @@ sudo iptables -t nat -A PREROUTING -i ens3 -p tcp -m multiport \
   --dports 80,443,4200:4209,40000:40049 -j DNAT --to-destination 10.8.0.2
 sudo iptables -t nat -A PREROUTING -i ens3 -p udp --dport 40000:40049 \
   -j DNAT --to-destination 10.8.0.2
-sudo iptables -t nat -A PREROUTING -i ens3 -p tcp --dport 2222 \
-  -j DNAT --to-destination 10.8.0.2:22
 
 sudo netfilter-persistent save
 sudo systemctl enable --now wg-quick@wg0
@@ -181,17 +179,16 @@ What these do:
 | `DNAT 80,443`              | Website, API and Let's Encrypt certificate checks                                                                                                       |
 | `DNAT 4200:4209`           | Remote-browser input sockets (one port per container)                                                                                                   |
 | `DNAT 40000:40049` TCP+UDP | Remote-browser video (WebRTC), 10 ports per container                                                                                                   |
-| `DNAT 2222 → :22`          | SSH to the home PC, used by the CI/CD deploy job                                                                                                        |
 
 There is deliberately **no MASQUERADE** rule, so the home PC sees each visitor's real IP (rate limiting and location lookups keep working).
 
 **Cloud firewall:** in the VM provider's firewall (Oracle: _VCN → Security List → Ingress rules_), allow:
 
-| Protocol | Ports                                 |
-| -------- | ------------------------------------- |
-| UDP      | 51820                                 |
-| TCP      | 80, 443, 2222, 4200–4209, 40000–40049 |
-| UDP      | 40000–40049                           |
+| Protocol | Ports                           |
+| -------- | ------------------------------- |
+| UDP      | 51820                           |
+| TCP      | 80, 443, 4200–4209, 40000–40049 |
+| UDP      | 40000–40049                     |
 
 ### 3.3 Home PC
 
@@ -527,46 +524,76 @@ Latency: every request goes user → relay → home PC → relay → user. With 
 
 ```mermaid
 flowchart LR
-    push["git push / merge to main"] --> ci["CI (GitHub-hosted)<br/>install · typecheck · lint · build"]
-    ci -- "pass" --> deploy["Deploy job<br/>SSH :2222 via relay"]
+    push["git push to main"] --> ci["CI (GitHub-hosted)<br/>install · typecheck · lint · build"]
+    ci -- "pass" --> deploy["Deploy job<br/>SSH to relay → tunnel → home PC"]
     ci -- "fail" --> stop["Nothing deployed"]
-    deploy --> script["deploy.sh on home PC<br/>pull · build · up · health check"]
+    deploy --> script["cloudvault-deploy on home PC<br/>fetch · build · up · health check"]
     script -- "healthy" --> done["Live"]
     script -- "unhealthy" --> rollback["Rebuild previous commit<br/>job fails → email"]
 ```
 
 ### 12.1 Design choices
 
-- **CI runs on GitHub's machines**, so building and testing never compete with the live site for RAM.
-- **Deployment uses SSH, not a self-hosted runner.** The repository is public; GitHub advises against self-hosted runners on public repos because a pull request from a fork could run code on your machine. SSH with a locked-down key avoids that.
-- **The deploy key can do exactly one thing.** In `authorized_keys` it is bound to a forced command (`deploy.sh`), so even if the key leaked, it could only trigger a deploy of a commit that is already on `main` — not open a shell.
-- **Builds happen while the old version keeps serving.** Containers are only swapped at the end, so downtime is a few seconds.
-- **Automatic rollback.** If the new version isn't healthy within the time limit, the script redeploys the previous commit (fast, because its image layers are cached) and fails the job, which emails you.
+- **CI runs on GitHub's machines**, so testing never competes with the live site for RAM. Images are still built on the home PC, so the deployed build matches its `.env`.
+- **No self-hosted runner.** The repository is public; GitHub advises against self-hosted runners on public repos because a pull request from a fork could run code on your machine.
+- **No extra open port.** GitHub connects to the relay's existing SSH as `ghdeploy`, a user with no shell and no sudo whose key may only open a tunnel to `10.66.66.3:22`. The home PC's SSH is never exposed to the internet.
+- **The deploy key can do exactly one thing.** On the home PC it only works from the relay's tunnel address and is bound to a forced command, so even a leaked key could only redeploy a commit that is already on `main`.
+- **Deploys survive a dropped connection.** The forced command starts the real deploy in the background and streams its log; if GitHub's SSH session drops, the deploy still finishes.
+- **The old version keeps serving while images build.** Containers are only swapped at the end, so downtime is a few seconds.
+- **Automatic rollback.** If the new version fails to build or isn't healthy within 3 minutes, the previous commit is redeployed (fast, because its image layers are cached) and the job fails, which emails you.
 
-### 12.2 Deploy script on the home PC
+### 12.2 Deploy scripts on the home PC
 
-`/usr/local/bin/cloudvault-deploy` (owned by root, so a commit to the repo can't change the script that deploys it):
+Both live outside the repository, so a commit can't change the scripts that deploy it.
 
-```sh
+`~/.local/bin/cloudvault-deploy` — the forced command. It validates the commit ID, starts the runner in the background and streams its log:
+
+```bash
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO="$HOME/cloud-vault"
-COMPOSE_DIR="$REPO/apps/api"
 SHA="${SSH_ORIGINAL_COMMAND:-${1:-}}"
-
 if [[ ! "$SHA" =~ ^[0-9a-f]{40}$ ]]; then
-  echo "usage: cloudvault-deploy <40-char commit sha>" >&2
+  echo "usage: cloudvault-deploy <40-character commit sha>" >&2
   exit 2
 fi
 
-exec 9>/tmp/cloudvault-deploy.lock
-flock -n 9 || { echo "another deploy is running" >&2; exit 1; }
+STATE="$HOME/.cloudvault-deploy"
+LOG="$STATE/$SHA.log"
+RESULT="$STATE/$SHA.result"
+mkdir -p "$STATE"
+rm -f "$RESULT"
+: > "$LOG"
+
+setsid nohup "$HOME/.local/bin/cloudvault-deploy-run" "$SHA" "$RESULT" >> "$LOG" 2>&1 < /dev/null &
+RUNNER=$!
+
+tail -n +1 -f --pid="$RUNNER" "$LOG"
+
+[[ -f "$RESULT" ]] || { echo "deploy runner exited without a result" >&2; exit 1; }
+exit "$(cat "$RESULT")"
+```
+
+`~/.local/bin/cloudvault-deploy-run` — does the work:
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+SHA="$1"
+RESULT="$2"
+REPO="$HOME/cloud-vault"
+COMPOSE_DIR="$REPO/apps/api"
+
+trap 'echo $? > "$RESULT"' EXIT
+
+exec 9>"$HOME/.cloudvault-deploy/lock"
+flock -n 9 || { echo "Another deploy is running"; exit 1; }
 
 cd "$REPO"
 git fetch --quiet origin main
 if ! git merge-base --is-ancestor "$SHA" origin/main; then
-  echo "$SHA is not on main" >&2
+  echo "$SHA is not on main"
   exit 1
 fi
 
@@ -574,18 +601,23 @@ PREVIOUS="$(git rev-parse HEAD)"
 
 deploy() {
   git -c advice.detachedHead=false checkout --quiet "$1"
-  cd "$COMPOSE_DIR"
-  docker compose --profile worker-image build rbi-worker
-  docker compose build
-  docker compose up -d --remove-orphans
-  cd "$REPO"
+  (
+    cd "$COMPOSE_DIR"
+    docker compose --profile worker-image build rbi-worker
+    docker compose build
+    docker compose up -d --remove-orphans
+  )
+}
+
+status_ok() {
+  local code
+  code="$(curl -s -o /dev/null -w "%{http_code}" --max-time 5 "$1" || true)"
+  [[ "$code" =~ ^[234] ]]
 }
 
 healthy() {
   for _ in $(seq 1 36); do
-    if curl -fsS -o /dev/null http://127.0.0.1:4000/ \
-      && curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/ | grep -q '^[234]' \
-      && curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:3001/ | grep -q '^[234]'; then
+    if status_ok http://127.0.0.1:4000/ && status_ok http://127.0.0.1:3000/ && status_ok http://127.0.0.1:3001/; then
       return 0
     fi
     sleep 5
@@ -593,70 +625,77 @@ healthy() {
   return 1
 }
 
-echo "Deploying $SHA (previous $PREVIOUS)"
-deploy "$SHA"
+echo "$(date -u +%FT%TZ) Deploying $SHA (current $PREVIOUS)"
 
-if healthy; then
-  docker image prune -f >/dev/null
-  echo "Deployed $SHA"
+if deploy "$SHA" && healthy; then
+  docker image prune -f > /dev/null
+  docker builder prune -f --filter until=168h > /dev/null
+  echo "$(date -u +%FT%TZ) Deployed $SHA"
   exit 0
 fi
 
-echo "New version unhealthy — rolling back to $PREVIOUS" >&2
-deploy "$PREVIOUS"
-healthy && echo "Rolled back to $PREVIOUS" >&2 || echo "ROLLBACK ALSO UNHEALTHY — check the server" >&2
+echo "$(date -u +%FT%TZ) $SHA failed to build or is unhealthy, rolling back to $PREVIOUS"
+if deploy "$PREVIOUS" && healthy; then
+  echo "$(date -u +%FT%TZ) Rolled back to $PREVIOUS"
+else
+  echo "$(date -u +%FT%TZ) ROLLBACK ALSO FAILED, check the server"
+fi
 exit 1
 ```
 
 ```sh
-sudo nano /usr/local/bin/cloudvault-deploy      # paste the script
-sudo chmod 755 /usr/local/bin/cloudvault-deploy
+chmod 755 ~/.local/bin/cloudvault-deploy ~/.local/bin/cloudvault-deploy-run
 ```
 
-The working copy on the PC must stay clean (no local edits) — keep every change in git and `.env` (which is git-ignored).
+Logs of every deploy are kept in `~/.cloudvault-deploy/<sha>.log`. The working copy on the PC must stay clean (no local edits) — keep every change in git and `.env` (which is git-ignored).
 
 ### 12.3 Deploy key
 
-On your laptop (not the server):
+Generate a key pair anywhere (it is only needed long enough to upload it):
 
 ```sh
-ssh-keygen -t ed25519 -f cloudvault-deploy -N "" -C github-deploy
+ssh-keygen -t ed25519 -N "" -C github-actions-cloudvault-deploy -f ghdeploy
 ```
 
-On the home PC, add the **public** key to `~/.ssh/authorized_keys` as one line, prefixed with the restrictions:
-
-```
-command="/usr/local/bin/cloudvault-deploy",no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty ssh-ed25519 AAAA…your-public-key… github-deploy
-```
-
-Harden SSH on the home PC (`/etc/ssh/sshd_config.d/hardening.conf`), then `sudo systemctl reload ssh`:
-
-```
-PasswordAuthentication no
-PermitRootLogin no
-```
-
-Make sure your own key works before reloading, or you lock yourself out. Optionally `sudo apt -y install fail2ban` to block repeated failed logins on port 2222.
-
-Collect the host key for GitHub to verify the server:
+**Relay:** a user that can only forward to the home PC's SSH:
 
 ```sh
-ssh-keyscan -p 2222 <RELAY_IP>
+sudo adduser --disabled-password --gecos "" --shell /usr/sbin/nologin ghdeploy
+sudo install -d -m 700 -o ghdeploy -g ghdeploy /home/ghdeploy/.ssh
+echo 'restrict,port-forwarding,permitopen="10.66.66.3:22",command="/bin/false" <ghdeploy.pub contents>' \
+  | sudo tee /home/ghdeploy/.ssh/authorized_keys
+sudo chown ghdeploy:ghdeploy /home/ghdeploy/.ssh/authorized_keys
+sudo chmod 600 /home/ghdeploy/.ssh/authorized_keys
+```
+
+**Home PC:** append to `~/.ssh/authorized_keys`, as one line:
+
+```
+restrict,from="10.66.66.1",command="/home/<USER>/.local/bin/cloudvault-deploy" <ghdeploy.pub contents>
+```
+
+**Host keys** for GitHub to verify both machines (the home PC's key is listed under its tunnel address):
+
+```sh
+ssh-keyscan -t ed25519 <RELAY_IP> > known_hosts
+ssh-keyscan -t ed25519 <home PC LAN IP> | sed 's/^[^ ]*/10.66.66.3/' >> known_hosts
 ```
 
 ### 12.4 GitHub secrets
 
-Repository → _Settings → Environments → New environment_ `production` → add secrets:
+Create an environment `production` and its secrets (repository → _Settings → Environments_, or with the GitHub CLI):
 
-| Secret               | Value                                                    |
-| -------------------- | -------------------------------------------------------- |
-| `DEPLOY_HOST`        | `<RELAY_IP>`                                             |
-| `DEPLOY_PORT`        | `2222`                                                   |
-| `DEPLOY_USER`        | `<USER>`                                                 |
-| `DEPLOY_SSH_KEY`     | Contents of the **private** key file `cloudvault-deploy` |
-| `DEPLOY_KNOWN_HOSTS` | Output of `ssh-keyscan` above                            |
+```sh
+gh api -X PUT repos/<owner>/<repo>/environments/production
+gh secret set DEPLOY_SSH_KEY     --env production < ghdeploy
+gh secret set DEPLOY_KNOWN_HOSTS --env production < known_hosts
+gh secret set DEPLOY_RELAY_HOST  --env production --body "<RELAY_IP>"
+gh secret set DEPLOY_HOME_HOST   --env production --body "10.66.66.3"
+gh secret set DEPLOY_HOME_USER   --env production --body "<USER>"
+rm ghdeploy known_hosts
+```
 
-Then delete the private key file from your laptop. Environment secrets are only given to jobs that use that environment, and never to workflows triggered by pull requests from forks.
+Environment secrets are only given to jobs that use that environment, and never to workflows triggered by pull requests from forks. Keeping the IPs in secrets also keeps them out of the public repository and its logs.
 
 ### 12.5 CI workflow
 
@@ -680,6 +719,11 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NEXT_PUBLIC_BASE_BACKEND_URL: https://api.example.com
+      NEXT_PUBLIC_ADMIN_APP_URL: https://admin.example.com
+      NEXT_PUBLIC_WEB_APP_URL: https://app.example.com
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -693,7 +737,7 @@ jobs:
       - run: pnpm build
 ```
 
-`pnpm/action-setup` reads the pnpm version from `packageManager` in `package.json`. If a build step needs `NEXT_PUBLIC_*` values, add placeholder values under an `env:` block on that step. **Lint must be clean before this is useful** — any existing lint error fails every run.
+The `NEXT_PUBLIC_*` placeholders only let the frontends compile; real values are baked into the images on the server. `pnpm/action-setup` reads the pnpm version from `packageManager` in `package.json`.
 
 ### 12.6 Deploy workflow
 
@@ -724,24 +768,40 @@ jobs:
        github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     environment: production
-    timeout-minutes: 45
+    timeout-minutes: 120
     steps:
-      - name: Deploy over SSH
+      - name: Configure SSH
         env:
-          HOST: ${{ secrets.DEPLOY_HOST }}
-          PORT: ${{ secrets.DEPLOY_PORT }}
-          USER: ${{ secrets.DEPLOY_USER }}
           KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
-          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          RELAY_HOST: ${{ secrets.DEPLOY_RELAY_HOST }}
+          HOME_HOST: ${{ secrets.DEPLOY_HOME_HOST }}
+          HOME_USER: ${{ secrets.DEPLOY_HOME_USER }}
         run: |
           install -m 700 -d ~/.ssh
           printf '%s\n' "$KEY" > ~/.ssh/deploy
           chmod 600 ~/.ssh/deploy
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-          ssh -i ~/.ssh/deploy -p "$PORT" \
-            -o ServerAliveInterval=30 -o ServerAliveCountMax=6 \
-            "$USER@$HOST" "$SHA"
+          cat > ~/.ssh/config <<EOF
+          Host relay
+            HostName $RELAY_HOST
+            User ghdeploy
+          Host homepc
+            HostName $HOME_HOST
+            User $HOME_USER
+            ProxyJump relay
+          Host *
+            IdentityFile ~/.ssh/deploy
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            ServerAliveInterval 30
+            ServerAliveCountMax 10
+          EOF
+
+      - name: Deploy
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: ssh homepc "$SHA"
 ```
 
 - It runs only after CI **succeeds** on a **push to `main`** — never for pull requests.
@@ -749,20 +809,14 @@ jobs:
 - _Actions → Deploy → Run workflow_ deploys `main` by hand (e.g. after a server rebuild).
 - A failed deploy (including an automatic rollback) marks the run red and GitHub emails you.
 
-### 12.7 Protect `main`
+### 12.7 Protect `main` (optional)
 
-Repository → _Settings → Branches → Add rule_ for `main`:
-
-- Require a pull request before merging.
-- Require status checks to pass → select **check** (the CI job).
-
-Now a change can only reach `main` — and therefore production — after CI passes.
+If you work through pull requests: repository → _Settings → Branches → Add rule_ for `main` → require a pull request and the **check** status check. A change can then only reach production after CI passes. Skip this while you push straight to `main`; CI still gates the deploy either way.
 
 ### 12.8 Test the pipeline
 
-1. Run `cloudvault-deploy $(git -C ~/cloud-vault rev-parse origin/main)` on the PC once by hand and watch it.
-2. Push a small change to `main` and watch _Actions_: CI → Deploy → green.
-3. Test the rollback: push a commit that breaks the backend on start (in a throwaway branch merged on purpose), confirm the job goes red and the site stays on the previous version, then revert.
+1. Push a small change to `main` and watch _Actions_: CI → Deploy → green.
+2. Test the rollback: push a commit that breaks the backend on start, confirm the job goes red and the site stays on the previous version, then revert.
 
 ---
 
