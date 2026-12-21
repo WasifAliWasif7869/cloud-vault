@@ -125,7 +125,9 @@ const startContainer = async (userId: string, slot: number): Promise<ManagedCont
     slot,
     containerId: container.id,
     workerUrl: `http://${config.rbi.workerReachHost}:${signalPort}`,
-    inputUrl: `ws://${config.rbi.announcedIp}:${signalPort}/input`,
+    inputUrl:
+      config.rbi.publicInputUrl?.replace("{port}", String(signalPort)) ??
+      `ws://${config.rbi.announcedIp}:${signalPort}/input`,
     createdAt: now,
     lastActiveAt: now,
   };

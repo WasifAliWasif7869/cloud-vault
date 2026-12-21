@@ -100,6 +100,7 @@ export const config = {
     workerReachHost: process.env.RBI_WORKER_REACH_HOST ?? "127.0.0.1",
     publishHost: process.env.RBI_PUBLISH_HOST ?? "127.0.0.1",
     announcedIp: process.env.MEDIASOUP_ANNOUNCED_IP ?? "127.0.0.1",
+    publicInputUrl: process.env.RBI_PUBLIC_INPUT_URL || undefined,
     browserChannel: process.env.RBI_BROWSER_CHANNEL ?? "chrome",
     maxRestoredTabs: Number(process.env.RBI_MAX_RESTORED_TABS ?? "8"),
     maxImportBytes: Number(process.env.RBI_MAX_IMPORT_BYTES ?? String(512 * 1024 * 1024)),
