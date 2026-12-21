@@ -203,11 +203,11 @@ PostUp = sysctl -w net.ipv4.conf.all.src_valid_mark=1
 PostUp = ip rule add fwmark 0x51 table 51820 priority 100
 PostUp = ip route add default dev wg0 table 51820
 PostUp = iptables -t mangle -A PREROUTING -i wg0 -j CONNMARK --set-mark 0x51
-PostUp = iptables -t mangle -A PREROUTING -j CONNMARK --restore-mark
+PostUp = iptables -t mangle -A PREROUTING ! -i wg0 -j CONNMARK --restore-mark
 PostUp = iptables -t mangle -A OUTPUT -j CONNMARK --restore-mark
 PostDown = ip rule del fwmark 0x51 table 51820 priority 100
 PostDown = iptables -t mangle -D PREROUTING -i wg0 -j CONNMARK --set-mark 0x51
-PostDown = iptables -t mangle -D PREROUTING -j CONNMARK --restore-mark
+PostDown = iptables -t mangle -D PREROUTING ! -i wg0 -j CONNMARK --restore-mark
 PostDown = iptables -t mangle -D OUTPUT -j CONNMARK --restore-mark
 
 [Peer]
@@ -226,7 +226,7 @@ sudo wg show                # "latest handshake" should be seconds ago
 How it works:
 
 - **`Table = off`** stops WireGuard from routing _all_ of the PC's traffic through the relay. Your normal internet use, Docker image pulls and API calls to Stripe/OpenRouter go out directly from home.
-- **The `CONNMARK` lines** tag every connection that _arrived_ through the tunnel, and **the `ip rule`** sends packets with that tag back through the tunnel. Without this, replies would leave through your home router, the visitor would get them from the wrong IP, and connections would fail. It also covers replies from Docker containers.
+- **The `CONNMARK` lines** tag every connection that _arrived_ through the tunnel, and **the `ip rule`** sends packets with that tag back through the tunnel. Without this, replies would leave through your home router, the visitor would get them from the wrong IP, and connections would fail. It also covers replies from Docker containers. The tag is only restored on packets that did _not_ arrive through the tunnel (`! -i wg0`): otherwise incoming packets for a container would carry it too and be routed straight back into the tunnel instead of to Docker.
 - **`PersistentKeepalive = 25`** sends a tiny packet every 25 s so the ISP's CGNAT doesn't forget the tunnel.
 
 Test from any outside machine (e.g. a phone on mobile data) once Caddy is up in §7: `https://api.yourdomain.com` should respond.
