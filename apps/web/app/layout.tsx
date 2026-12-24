@@ -8,6 +8,7 @@ import NavigationStack from "@/providers/navigation-stack";
 import SocketProvider from "@/providers/socket-provider";
 import GlobalSocketEvents from "@/providers/global-socket-events";
 import MotionProvider from "@/providers/motion-provider";
+import ThemeProvider from "@/providers/theme-provider";
 import { Suspense } from "react";
 import ServiceWorkerRegistration from "@/providers/service-worker-registration";
 import FaroInstrumentation from "@/providers/faro-instrumentation";
@@ -43,7 +44,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: APP_BACKGROUND_COLOR,
-  colorScheme: "dark",
+  colorScheme: "dark light",
 };
 
 const ubuntuSans = Ubuntu_Sans({
@@ -67,25 +68,27 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${ubuntuSans.variable} ${ubuntuSansMono.variable} h-full antialiased font-sans dark overflow-hidden`}
+      className={`${ubuntuSans.variable} ${ubuntuSansMono.variable} h-full antialiased font-sans overflow-hidden`}
     >
       <body className="min-h-full flex flex-col bg-background">
-        <MotionProvider>
-          <NuqsProvider>
-            <ToasterProvider />
-            <ServiceWorkerRegistration />
-            <FaroInstrumentation />
-            <Suspense fallback={null}>
-              <NavigationStack />
-            </Suspense>
-            <ReactQueryProvider>
-              <SocketProvider>
-                <GlobalSocketEvents />
-                {children}
-              </SocketProvider>
-            </ReactQueryProvider>
-          </NuqsProvider>
-        </MotionProvider>
+        <ThemeProvider>
+          <MotionProvider>
+            <NuqsProvider>
+              <ToasterProvider />
+              <ServiceWorkerRegistration />
+              <FaroInstrumentation />
+              <Suspense fallback={null}>
+                <NavigationStack />
+              </Suspense>
+              <ReactQueryProvider>
+                <SocketProvider>
+                  <GlobalSocketEvents />
+                  {children}
+                </SocketProvider>
+              </ReactQueryProvider>
+            </NuqsProvider>
+          </MotionProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

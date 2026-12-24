@@ -16,13 +16,13 @@
     ),
     radial-gradient(
       circle at 78% 78%,
-      color-mix(in oklab, var(--brand-aubergine-mid) 40%, transparent),
+      color-mix(in oklab, var(--backdrop-glow) 40%, transparent),
       transparent 62%
     ),
     linear-gradient(
       160deg,
       var(--surface-1),
-      color-mix(in oklab, var(--brand-aubergine) 30%, var(--surface-0))
+      color-mix(in oklab, var(--backdrop-deep) 30%, var(--surface-0))
     );
 }
 
@@ -35,12 +35,12 @@
     ),
     radial-gradient(
       ellipse 60% 50% at 88% 12%,
-      color-mix(in oklab, var(--brand-aubergine-mid) 30%, transparent),
+      color-mix(in oklab, var(--backdrop-glow) 30%, transparent),
       transparent 68%
     ),
     linear-gradient(
       180deg,
-      color-mix(in oklab, var(--brand-aubergine) 18%, var(--surface-1)),
+      color-mix(in oklab, var(--backdrop-deep) 18%, var(--surface-1)),
       var(--surface-1) 70%
     );
 }
@@ -59,18 +59,18 @@
     ),
     radial-gradient(
       ellipse 80% 70% at 85% 95%,
-      color-mix(in oklab, var(--brand-aubergine-mid) 55%, transparent),
+      color-mix(in oklab, var(--backdrop-glow) 55%, transparent),
       transparent 62%
     ),
     radial-gradient(
       ellipse 60% 55% at 8% 92%,
-      color-mix(in oklab, var(--brand-aubergine-mid) 35%, transparent),
+      color-mix(in oklab, var(--backdrop-glow) 35%, transparent),
       transparent 58%
     ),
     linear-gradient(
       160deg,
-      var(--brand-aubergine) 0%,
-      color-mix(in oklab, var(--brand-aubergine) 55%, var(--surface-0)) 45%,
+      var(--backdrop-deep) 0%,
+      color-mix(in oklab, var(--backdrop-deep) 55%, var(--surface-0)) 45%,
       var(--surface-0) 100%
     );
 }

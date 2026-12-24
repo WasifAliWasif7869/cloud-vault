@@ -97,6 +97,8 @@
   --brand-google-green: #34a853;
   --brand-google-yellow: #fbbc05;
   --brand-google-red: #eb4335;
+  --backdrop-deep: var(--brand-aubergine);
+  --backdrop-glow: var(--brand-aubergine-mid);
 
   --headerbar: var(--surface-3);
   --headerbar-foreground: var(--foreground-strong);
@@ -129,11 +131,115 @@
   --selection: rgb(233 84 32 / 0.3);
   --selection-foreground: var(--foreground-strong);
 
+  --shadow-window-near: rgb(0 0 0 / 0.3);
+  --shadow-window-far: rgb(0 0 0 / 0.45);
+  --shadow-window-highlight: rgb(255 255 255 / 0.08);
+  --shadow-backdrop-ring: rgb(0 0 0 / 0.45);
+  --shadow-backdrop-near: rgb(0 0 0 / 0.22);
+  --shadow-backdrop-far: rgb(0 0 0 / 0.3);
+  --shadow-popover-ring: rgb(0 0 0 / 0.45);
+  --shadow-popover-near: rgb(0 0 0 / 0.3);
+  --shadow-popover-far: rgb(0 0 0 / 0.42);
+  --shadow-dock-ring: rgb(255 255 255 / 0.08);
+  --shadow-dock-near: rgb(0 0 0 / 0.45);
+
   --duration-instant: 70ms;
   --duration-fast: 120ms;
   --duration-normal: 200ms;
   --duration-slow: 250ms;
   --duration-slower: 400ms;
+}
+
+.light {
+  --surface-0: #e9e6ee;
+  --surface-1: #f6f5f8;
+  --surface-2: #ffffff;
+  --surface-3: #efedf3;
+  --surface-4: #ffffff;
+  --surface-5: #ddd9e3;
+
+  --foreground: #2e2a36;
+  --foreground-strong: #120f18;
+
+  --primary-foreground: #ffffff;
+  --primary-text: #c4400f;
+
+  --muted: #eeebf2;
+  --muted-foreground: #5d5668;
+  --secondary: rgb(18 15 24 / 0.06);
+  --accent: rgb(18 15 24 / 0.08);
+
+  --destructive-text: #c01c28;
+  --destructive-muted: rgb(224 27 36 / 0.12);
+  --success-text: #1a7a4b;
+  --success-muted: rgb(38 162 105 / 0.14);
+  --warning-text: #946200;
+  --warning-muted: rgb(229 165 10 / 0.16);
+  --info-text: #1a5fb4;
+  --info-muted: rgb(28 113 216 / 0.12);
+
+  --border: rgb(18 15 24 / 0.1);
+  --border-solid: #d9d5df;
+  --input: rgb(18 15 24 / 0.14);
+  --input-solid: #cfcad7;
+  --ring: #e95420;
+  --overlay: rgb(18 15 24 / 0.32);
+
+  --chart-1: #3584e4;
+  --chart-2: #c88800;
+  --chart-3: #26a269;
+  --chart-4: #9141ac;
+  --chart-5: #1f8296;
+  --chart-6: #986a44;
+  --chart-grid: rgb(18 15 24 / 0.08);
+
+  --folder-base: #a39bb1;
+  --folder-base-dark: #857d93;
+  --folder-base-light: #c3bccf;
+
+  --file-pdf: #e01b24;
+  --file-image: #26a269;
+  --file-sheet: #c88800;
+  --file-doc: #3584e4;
+  --file-audio: #9141ac;
+  --file-video: #1f8296;
+  --file-archive: #986a44;
+
+  --premium-muted: rgb(229 165 10 / 0.16);
+
+  --backdrop-deep: #f3dce8;
+  --backdrop-glow: #e7bcd9;
+
+  --headerbar: #ebe9ef;
+  --headerbar-foreground: var(--foreground-strong);
+  --headerbar-border: rgb(18 15 24 / 0.12);
+  --headerbar-backdrop: var(--surface-1);
+  --window-border: rgb(18 15 24 / 0.1);
+  --window-outline: rgb(18 15 24 / 0.14);
+  --chrome-control: rgb(18 15 24 / 0.06);
+  --chrome-control-hover: rgb(18 15 24 / 0.1);
+
+  --dock: rgb(255 255 255 / 0.74);
+  --dock-border: rgb(18 15 24 / 0.08);
+  --dock-hover: rgb(18 15 24 / 0.07);
+  --dock-indicator-inactive: rgb(18 15 24 / 0.3);
+  --topbar: rgb(255 255 255 / 0.72);
+  --topbar-foreground: var(--foreground-strong);
+  --overview-scrim: rgb(18 15 24 / 0.28);
+
+  --selection: rgb(233 84 32 / 0.22);
+
+  --shadow-window-near: rgb(18 15 24 / 0.08);
+  --shadow-window-far: rgb(18 15 24 / 0.1);
+  --shadow-window-highlight: rgb(255 255 255 / 0.6);
+  --shadow-backdrop-ring: rgb(18 15 24 / 0.12);
+  --shadow-backdrop-near: rgb(18 15 24 / 0.05);
+  --shadow-backdrop-far: rgb(18 15 24 / 0.07);
+  --shadow-popover-ring: rgb(18 15 24 / 0.1);
+  --shadow-popover-near: rgb(18 15 24 / 0.08);
+  --shadow-popover-far: rgb(18 15 24 / 0.1);
+  --shadow-dock-ring: rgb(18 15 24 / 0.06);
+  --shadow-dock-near: rgb(18 15 24 / 0.12);
 }
 
 @theme inline {
@@ -250,16 +356,17 @@
   --color-selection-foreground: var(--selection-foreground);
 
   --shadow-window:
-    0 0 0 1px var(--window-outline), 0 8px 24px rgb(0 0 0 / 0.3),
-    0 24px 64px rgb(0 0 0 / 0.45), inset 0 1px 0 0 rgb(255 255 255 / 0.08);
+    0 0 0 1px var(--window-outline), 0 8px 24px var(--shadow-window-near),
+    0 24px 64px var(--shadow-window-far),
+    inset 0 1px 0 0 var(--shadow-window-highlight);
   --shadow-window-backdrop:
-    0 0 0 1px rgb(0 0 0 / 0.45), 0 4px 12px rgb(0 0 0 / 0.22),
-    0 12px 32px rgb(0 0 0 / 0.3);
+    0 0 0 1px var(--shadow-backdrop-ring), 0 4px 12px var(--shadow-backdrop-near),
+    0 12px 32px var(--shadow-backdrop-far);
   --shadow-popover:
-    0 0 0 1px rgb(0 0 0 / 0.45), 0 4px 12px rgb(0 0 0 / 0.3),
-    0 12px 32px rgb(0 0 0 / 0.42);
+    0 0 0 1px var(--shadow-popover-ring), 0 4px 12px var(--shadow-popover-near),
+    0 12px 32px var(--shadow-popover-far);
   --shadow-dock:
-    0 0 0 1px rgb(255 255 255 / 0.08), 0 4px 16px rgb(0 0 0 / 0.45);
+    0 0 0 1px var(--shadow-dock-ring), 0 4px 16px var(--shadow-dock-near);
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);

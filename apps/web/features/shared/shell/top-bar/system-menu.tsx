@@ -16,6 +16,7 @@ import AccountSettingsMenuItem from "./account-settings-menu-item";
 import AdminPortalMenuItem from "./admin-portal-menu-item";
 import SignOut from "./sign-out";
 import TakeTourMenuItem from "./take-tour-menu-item";
+import ThemeMenuItem from "./theme-menu-item";
 
 const AVATAR_BASE_CLASSES =
   "group/avatar relative shrink-0 overflow-hidden rounded-full select-none after:absolute after:inset-0 after:z-10 after:rounded-full after:border after:border-border after:mix-blend-darken dark:after:mix-blend-lighten";
@@ -101,6 +102,7 @@ export default function SystemMenu() {
         <ActionMenuSeparator />
         <AccountSettingsMenuItem />
         <AdminPortalMenuItem />
+        <ThemeMenuItem />
         <TakeTourMenuItem />
         <SignOut />
       </ActionMenuContent>
